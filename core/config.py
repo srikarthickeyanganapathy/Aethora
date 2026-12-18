@@ -5,6 +5,7 @@ Responsibilities: Ports, environment paths, default schemas, MIME types, and key
 
 import os
 import secrets
+import sys
 
 __all__ = [
     "HTTP_PORT",
@@ -16,7 +17,6 @@ __all__ = [
     "BRAVE_PROFILE_DIR",
     "TV_URL",
     "SMART_TV_UA",
-    "DESKTOP_UA",
     "BROWSER_CANDIDATES",
     "DEFAULT_APPS",
     "CUSTOM_APPS_FILE",
@@ -39,29 +39,29 @@ TEST_MODE = os.environ.get('MOM_TV_TEST_MODE') == '1'
 # BASE_DIR points to the root of the project (parent of core/)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Dynamic Session Authentication Token (Protects LAN & Drive-By attacks)
-_token_file = os.path.join(BASE_DIR, ".token")
-AUTH_TOKEN = os.environ.get("MOMTV_TOKEN")
-if not AUTH_TOKEN:
-    try:
-        with open(_token_file, "r") as f:
-            AUTH_TOKEN = f.read().strip()
-    except FileNotFoundError:
-        AUTH_TOKEN = secrets.token_hex(16)
-        try:
-            with open(_token_file, "w") as f:
-                f.write(AUTH_TOKEN)
-        except Exception:
-            pass
+WEB_DIR = os.path.join(BASE_DIR, "web")
 
-BRAVE_PROFILE_DIR = os.path.join(BASE_DIR, ".brave_tv_profile")
-TV_URL = f"http://localhost:{HTTP_PORT}/tv?token={AUTH_TOKEN}"
+# Process-local launcher credential. Pairing never exposes it.
+AUTH_TOKEN = secrets.token_urlsafe(32)
+DESKTOP_CONTROL = os.environ.get("MOMTV_ALLOW_DESKTOP") == "1"
+LIVE_SCREEN = os.environ.get("MOMTV_LIVE_SCREEN") == "1"
+LIVE_MEASURE = os.environ.get("MOMTV_LIVE_MEASURE") == "1"
+MAX_INPUT_BYTES = 16 * 1024
+
+DATA_DIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else BASE_DIR
+BRAVE_PROFILE_DIR = os.path.join(DATA_DIR, ".brave_tv_profile")
+TLS_CERT = os.environ.get("MOMTV_TLS_CERT")
+TLS_KEY = os.environ.get("MOMTV_TLS_KEY")
+HTTP_SCHEME = "https" if TLS_CERT else "http"
+TV_URL = f"{HTTP_SCHEME}://localhost:{HTTP_PORT}/tv?token={AUTH_TOKEN}"
 
 # Allowed static files and directories for secure HTTP serving
 ALLOWED_STATIC_FILES = {
     "index.html",
     "tv.html",
-    "tv-engine.js",
+    "remote-input.js",
+    "aethvyr-remote.js",
+    "live-screen.js",
     "manifest.json",
     "sw.js",
     "icon.svg",
@@ -76,9 +76,6 @@ SMART_TV_UA = (
     "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/537.36 "
     "(KHTML, like Gecko) SamsungBrowser/4.0 Chrome/108.0.0.0 TV Safari/537.36"
 )
-
-# Desktop User-Agent for standard web viewing
-DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 BROWSER_CANDIDATES = [
     ("Brave", r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe"),
@@ -108,7 +105,18 @@ DEFAULT_APPS = [
     }
 ]
 
-CUSTOM_APPS_FILE = os.path.join(BASE_DIR, "apps.json")
+for key, title, url, color in (
+    ("hotstar", "JioHotstar", "https://www.hotstar.com/in", "#588BFF"),
+    ("airtelxstream", "Airtel Xstream", "https://www.airtelxstream.in/", "#FF5454"),
+    ("zee5", "ZEE5", "https://www.zee5.com/", "#BC90FF"),
+    ("netflix", "Netflix", "https://www.netflix.com/", "#E50914"),
+    ("netmirror", "NetMirror", "https://net11.cc/", "#37DCCA"),
+):
+    DEFAULT_APPS.append(dict(id=key, app=key, name=title, url=url, icon=key,
+                             poster="", category="Streaming", accent=color,
+                             glow=color + "55", description=f"Open {title} on TV"))
+
+CUSTOM_APPS_FILE = os.path.join(DATA_DIR, "apps.json")
 
 # MIME Types for Static File Serving
 MIME_TYPES = {
@@ -176,6 +184,13 @@ KEY_TABLE = {
     "fastforward": {"dom_key": "ArrowRight", "code": "ArrowRight", "windowsVirtualKeyCode": 39},
     "fullscreen": {"dom_key": "F11", "code": "F11", "windowsVirtualKeyCode": 122},
 }
+
+# Trusted browser key definitions for ordinary editing and page navigation.
+for name, dom in {
+    "tab": "Tab", "backspace": "Backspace", "delete": "Delete", "pageup": "PageUp",
+    "pagedown": "PageDown", "home_key": "Home", "end": "End", "f5": "F5", "f6": "F6",
+}.items():
+    KEY_TABLE[name].update(dom_key=dom, code=dom)
 
 # Windows Virtual Key Codes
 VK_MAP = {k: v['vk'] for k, v in KEY_TABLE.items() if 'vk' in v}

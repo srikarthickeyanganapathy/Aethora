@@ -103,6 +103,11 @@
     .app-subtitle { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.68); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .app-card.focused { transform: translateY(-14px) scale(1.12); border-color: transparent; outline: 3px solid var(--focus-ring); outline-offset: 2px; box-shadow: 0 0 20px var(--card-glow, rgba(0, 240, 255, 0.45)), 0 18px 34px rgba(0, 0, 0, 0.55); z-index: 5; }
+    .app-card.wordmark {background:linear-gradient(135deg,var(--card-glow),#121724)}
+    .wordmark .app-card-text {opacity:1;transform:none}
+    .wordmark .app-name {font-size:20px;font-weight:750}
+    .wordmark .app-card-content {justify-content:center;align-items:center;text-align:center}
+    .wordmark .app-icon-wrapper,.wordmark .app-subtitle {display:none}
     .app-card.focused .app-card-scrim { opacity: 1; }
     .app-card.focused .app-card-text { opacity: 1; transform: translateY(0); }
     .app-card.launching { animation: launch-pop 0.35s ease forwards; }
@@ -306,9 +311,10 @@
     <div class="modal-card" onclick="event.stopPropagation()">
       <div class="qr-header-tag">INSTANT PHONE PAIRING</div>
       <h2 class="qr-modal-title">Connect Phone Remote</h2>
-      <p class="qr-modal-subtitle">Open the camera app, point it at this QR code, and tap the banner to connect instantly.</p>
-      <div class="qr-frame"><img id="qr-image" alt="Pairing QR Code" src="/api/qr.svg" /></div>
-      <div class="qr-url-pill" id="qr-url-text">http://127.0.0.1:8765</div>
+      <p class="qr-modal-subtitle">In MOM TV, check the laptop ID and enter the code once. Or scan for browser access.</p>
+      <label id="desktop-pairing" hidden><input type="checkbox" id="desktop-pairing-check"> Allow Windows control and Live Screen</label>
+      <div class="qr-frame"><img id="qr-image" alt="Pairing QR Code"  /></div>
+      <span id="host-id" style="font-family:monospace;margin-bottom:6px"></span><strong id="app-pin" style="font-size:26px;letter-spacing:4px;margin-bottom:10px"></strong><div class="qr-url-pill" id="qr-url-text">http://127.0.0.1:8765</div>
       <div class="modal-dismiss-hint"><span class="keycap-icon">OK</span> or <span class="keycap-icon">ESC</span> to return</div>
     </div>
   </div>
@@ -378,6 +384,7 @@
     <div class="toast-text" id="toast-text">Launching YouTube TV...</div>
   </div>
 
+  <script src="/remote-input.js"></script>
   <script>
   /**
    * TVLauncher — 10-foot Smart Hub controller.
@@ -386,13 +393,7 @@
    */
   const TVLauncher = (() => {
 
-    const urlParams = new URLSearchParams(window.location.search);
-    let authToken = urlParams.get('token') || localStorage.getItem('momtv_token') || '';
-    if (urlParams.get('token')) {
-      authToken = urlParams.get('token');
-      try { localStorage.setItem('momtv_token', authToken); } catch (_) {}
-    }
-    function authHeaders(extra = {}) { return authToken ? { ...extra, 'X-Auth-Token': authToken } : extra; }
+    function authHeaders(extra = {}) { return extra; }
 
     const state = {
       activeRow: 0,
@@ -481,11 +482,15 @@
     };
     const GLOBE_ICON = (c) => `<svg class="icon" viewBox="0 0 24 24" stroke="${c}"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/></svg>`;
 
+    function escapeText(value) {
+      return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+    }
+
     function appIconHtml(iconKey, accent) {
-      const col = accent || '#148CFF';
+      const col = /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#148CFF';
       if (iconKey === 'bhajans') return '<span style="font-size:18px;">🪔</span>'; // deliberate cultural accent, not UI chrome
-      if (BRAND_ICONS[iconKey]) return BRAND_ICONS[iconKey](col);
-      if (iconKey && /^https?:\/\//.test(iconKey)) return `<img src="${iconKey}" alt="" onerror="this.outerHTML = GLOBE_ICON(col)">`;
+      if (Object.hasOwn(BRAND_ICONS, iconKey)) return BRAND_ICONS[iconKey](col);
+      if (iconKey && /^https?:\/\//.test(iconKey)) return `<img src="${escapeText(iconKey)}" alt="" onerror="this.hidden=true">`;
       return GLOBE_ICON(col);
     }
 
@@ -518,7 +523,7 @@
 
       apps.forEach((app, idx) => {
         const card = document.createElement('div');
-        card.className = 'app-card';
+        card.className = app.poster ? 'app-card' : 'app-card wordmark';
         Object.assign(card.dataset, {
           index: idx, row: '0', col: idx,
           app: app.app || app.id || `app_${idx}`,
@@ -532,15 +537,15 @@
         card.style.setProperty('--card-accent', card.dataset.accent);
         card.style.setProperty('--card-glow', card.dataset.glow);
 
-        const posterHtml = app.poster ? `<img class="app-card-poster" src="${app.poster}" alt="${app.name}" onerror="this.style.display='none'">` : '';
+        const posterHtml = app.poster ? `<img class="app-card-poster" src="${escapeText(app.poster)}" alt="${escapeText(app.name)}" onerror="this.style.display='none'">` : '';
         card.innerHTML = `
           ${posterHtml}
           <div class="app-card-scrim"></div>
           <div class="app-card-content">
             <div class="app-icon-wrapper">${appIconHtml(app.icon || app.app, app.accent)}</div>
             <div class="app-card-text">
-              <div class="app-name">${app.name}</div>
-              <div class="app-subtitle">${app.category || 'Channel'}</div>
+              <div class="app-name">${escapeText(app.name)}</div>
+              <div class="app-subtitle">${escapeText(app.category || 'Channel')}</div>
             </div>
           </div>`;
 
@@ -572,8 +577,6 @@
       const heroCategory = document.getElementById('hero-category');
       const heroDescription = document.getElementById('hero-description');
 
-      let lastStepAt = 0;
-      const STEP_DEBOUNCE_MS = 160;
 
       function updateFocus() {
         appCards.forEach(c => c.classList.remove('focused'));
@@ -602,9 +605,6 @@
       }
 
       function step(direction) {
-        const now = Date.now();
-        if (now - lastStepAt < STEP_DEBOUNCE_MS) return;
-        lastStepAt = now;
         Screensaver.resetInactivityTimer();
 
         if (state.isAddModalOpen) { AddWebsite.navigateFields(direction); return; }
@@ -667,8 +667,8 @@
         if (cardEl) { cardEl.classList.add('launching'); setTimeout(() => cardEl.classList.remove('launching'), 450); }
         showToast(`Launching ${title}...`);
 
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ cmd: 'launch', target, app, url: target }));
+        if (ws?.ready) {
+          ws.send({ cmd: 'launch', app, url: target });
         } else {
           fetch('/api/launch', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ url: target, app }) }).catch(() => {});
         }
@@ -680,14 +680,13 @@
         document.getElementById('mute-label').textContent = state.isMuted ? 'Unmute Audio' : 'Mute Audio';
         document.getElementById('mute-icon').innerHTML = state.isMuted ? MUTE_STATE_ICONS.off : MUTE_STATE_ICONS.on;
         showToast(state.isMuted ? 'TV Audio Muted' : 'TV Audio Unmuted');
-        if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ cmd: 'volume', action: 'mute' }));
+        if (ws?.ready) ws.send({ cmd: 'volume', action: 'mute' });
       }
 
       function exitToWindows() {
         Audio.chime();
         showToast('Returning to Windows Desktop...');
-        if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ cmd: 'kiosk_close' }));
-        else fetch('/api/kiosk/close', { method: 'POST', headers: authHeaders() }).catch(() => {});
+        fetch('/api/kiosk/close', { method: 'POST', headers: authHeaders() }).catch(() => {});
       }
 
       return { showToast, launchApp, toggleMute, exitToWindows };
@@ -802,9 +801,47 @@
     })();
 
     const QrModal = (() => {
-      function open() { Audio.chime(); state.isQrModalOpen = true; document.getElementById('qr-modal').classList.add('active'); }
-      function close() { Audio.back(); state.isQrModalOpen = false; document.getElementById('qr-modal').classList.remove('active'); }
-      function setUrl(ip, port) { document.getElementById('qr-url-text').textContent = `http://${ip}:${port}`; }
+      let refreshTimer;
+      function open() {
+        Audio.chime();
+        state.isQrModalOpen = true;
+        document.getElementById('desktop-pairing-check').checked = false;
+        clearInterval(refreshTimer);
+        refresh();
+        refreshTimer = setInterval(refresh, 90000);
+        document.getElementById('qr-modal').classList.add('active');
+      }
+      function close() {
+        Audio.back();
+        state.isQrModalOpen = false;
+        clearInterval(refreshTimer);
+        document.getElementById('qr-modal').classList.remove('active');
+      }
+      let pending;
+      async function refresh() {
+        pending?.abort();
+        const request = pending = new AbortController();
+        const desktop = document.getElementById('desktop-pairing-check').checked;
+        const image = document.getElementById('qr-image');
+        const label = document.getElementById('app-pin');
+        image.removeAttribute('src');
+        label.textContent = '…';
+        try {
+          const response = await fetch('/api/qr?app=1' + (desktop ? '&desktop=1' : ''),
+            {signal: request.signal, cache: 'no-store'});
+          if (!response.ok) throw Error();
+          const data = await response.json();
+          if (pending !== request) return;
+          image.src = 'data:image/svg+xml;base64,' + data.image;
+          document.getElementById('host-id').textContent = data.host_id ?
+            'Laptop ID ' + data.host_id.match(/.{4}/g).join(' ').toUpperCase() : 'Android discovery unavailable';
+          label.textContent = data.pin.slice(0,5) + ' ' + data.pin.slice(5);
+        } catch (_) {
+          if (pending === request) label.textContent = 'Reopen pairing';
+        }
+      }
+      document.getElementById('desktop-pairing-check').addEventListener('change', refresh);
+      function setUrl(ip, port) { document.getElementById('qr-url-text').textContent = `${location.protocol}//${ip}:${port}`; }
       return { open, close, setUrl };
     })();
 
@@ -901,18 +938,13 @@
     }
 
     function connectSocket() {
-      const wsUrl = authToken ? `ws://${window.location.hostname || 'localhost'}:8766?token=${encodeURIComponent(authToken)}` : `ws://${window.location.hostname || 'localhost'}:8766`;
-
-      try { ws = new WebSocket(wsUrl); }
+      const port = Number("__MOMTV_WS_PORT__") || 8766;
+      try { ws = new MomTVConnection((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.hostname + ':' + port); }
       catch (_) { setTimeout(connectSocket, 3000); return; }
 
-      ws.onopen = () => { wsReconnectAttempts = 0; updateStatusBadge(true, false); fetchServerInfo(); };
-
-      ws.onmessage = (event) => {
+      ws.onready = () => { wsReconnectAttempts = 0; updateStatusBadge(true, false); fetchServerInfo(); };
+      ws.onmessage = (data) => {
         Screensaver.resetInactivityTimer();
-        let data;
-        try { data = JSON.parse(event.data); } catch (_) { return; }
-
         if (data.type === 'clients_update') {
           const hasRemote = data.has_remote || data.count > 1;
           updateStatusBadge(true, hasRemote);
@@ -942,6 +974,7 @@
         if (res.ok) {
           const data = await res.json();
           if (data.ip) QrModal.setUrl(data.ip, data.http_port || 8765);
+          document.getElementById('desktop-pairing').hidden = !data.desktop_pairing;
         }
       } catch (_) {}
     }

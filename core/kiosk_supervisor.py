@@ -13,6 +13,7 @@ import atexit
 from collections import deque
 from core.config import CDP_PORT, HTTP_PORT, BRAVE_PROFILE_DIR, BASE_DIR, SMART_TV_UA, TV_URL
 from core.win32_input import park_cursor
+from core.aethvyr import configured_extension
 
 try:
     from core.config import BROWSER_CANDIDATES
@@ -130,11 +131,11 @@ class BraveKioskSupervisor:
         target_url = initial_url or TV_URL
         args = [
             self.browser_path,
-            "--kiosk",
             f"--user-data-dir={self.profile_dir}",
             f"--remote-debugging-port={self.port}",
+            "--remote-debugging-address=127.0.0.1",
             # NOTE: No global --user-agent here. The CDP bridge applies per-URL UA overrides
-            # (Smart TV for YouTube TV, Desktop for everything else) via Emulation.setUserAgentOverride.
+            # (Smart TV for YouTube TV, browser defaults elsewhere) via Emulation.setUserAgentOverride.
             # A global UA breaks non-YouTube sites by making them serve TV/mobile layouts.
             "--no-first-run",
             "--disable-pinch",
@@ -149,16 +150,17 @@ class BraveKioskSupervisor:
             "--window-position=0,0",
             "--start-maximized",
         ]
+        args.append("--kiosk")
         if disable_gpu:
             args.append("--disable-gpu")
 
-        extension_dir = os.path.join(BASE_DIR, "mom-tv-extension")
-        if os.path.isdir(extension_dir):
-            args.extend([
-                f"--load-extension={extension_dir}",
-                f"--disable-extensions-except={extension_dir}",
-            ])
-            print(f"🧩 [Kiosk Supervisor] Loaded Brave TV Extension: {extension_dir}")
+        folders = []
+        aethvyr = configured_extension()
+        if aethvyr:
+            folders.append(str(aethvyr.path))
+        if folders:
+            paths = ",".join(folders)
+            args.extend([f"--load-extension={paths}", f"--disable-extensions-except={paths}"])
 
         args.append(target_url)
 

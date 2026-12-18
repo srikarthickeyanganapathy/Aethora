@@ -1,32 +1,146 @@
+"""One-use pairing grants and process-local device sessions."""
+
 import hmac
-from core.config import AUTH_TOKEN
+import secrets
+import ssl
+import threading
+import time
+from http.cookies import CookieError, SimpleCookie
 
-__all__ = ["compare_token", "extract_token_from_headers"]
+from core.config import AUTH_TOKEN, DESKTOP_CONTROL, HTTP_PORT, HTTP_SCHEME, TLS_CERT, TLS_KEY
 
-def compare_token(candidate: str, expected: str = AUTH_TOKEN) -> bool:
-    """Compare tokens securely using hmac.compare_digest."""
-    if not candidate or not expected:
-        return False
-    return hmac.compare_digest(candidate, expected)
+# A browser can block an HTTP response from overwriting a Secure cookie
+# with the same name, host, and path left behind by an earlier HTTPS run.
+COOKIE = "momtv_session" if TLS_CERT else "momtv_lan_session"
+PAIR_SECONDS = 120
+SESSION_SECONDS = 30 * 24 * 3600
+MAX_SESSIONS = 64
 
-def extract_token_from_headers(headers_dict: dict) -> str | None:
-    """Extract token from various possible header locations."""
-    # 1. Check X-Auth-Token header
-    token = headers_dict.get("X-Auth-Token")
-    if token:
+
+def compare_token(candidate, expected=AUTH_TOKEN):
+    return isinstance(candidate, str) and candidate.isascii() and hmac.compare_digest(candidate, expected)
+
+
+def cookie_token(header):
+    try:
+        cookie = SimpleCookie(header or "").get(COOKIE)
+        return cookie.value if cookie else None
+    except CookieError:
+        return None
+
+
+def extract_token_from_headers(headers):
+    return cookie_token(headers.get("Cookie"))
+
+
+def allowed_origins(ip):
+    return {f"{HTTP_SCHEME}://{host}:{HTTP_PORT}" for host in (ip, "localhost", "127.0.0.1")}
+
+
+def local_host(peer, host):
+    return peer in ("127.0.0.1", "::1") and host in {
+        f"localhost:{HTTP_PORT}", f"127.0.0.1:{HTTP_PORT}"
+    }
+
+
+class Pairing:
+    def __init__(self, clock=time.monotonic):
+        self.clock = clock
+        self.lock = threading.Lock()
+        self.grants = {}
+        self.devices = {}
+        self.pin = None
+        self.attempts = 0
+
+    def issue_pin(self, *, desktop=False):
+        with self.lock:
+            self.pin = f"{secrets.randbelow(10**10):010d}"
+            self.pin_expiry = self.clock() + PAIR_SECONDS
+            self.pin_desktop = desktop and DESKTOP_CONTROL
+            self.attempts = 0
+            return self.pin
+
+    def issue(self, *, desktop=False):
+        with self.lock:
+            now = self.clock()
+            self.grants = {code: grant for code, grant in self.grants.items() if grant[0] > now}
+            if len(self.grants) >= 8:
+                self.grants.pop(next(iter(self.grants)))
+            code = secrets.token_urlsafe(24)
+            self.grants[code] = (now + PAIR_SECONDS, desktop and DESKTOP_CONTROL)
+            return code
+
+    def redeem(self, code):
+        if not isinstance(code, str) or len(code) not in (10, 32) or not code.isascii():
+            return None
+        with self.lock:
+            now = self.clock()
+            if len(code) == 10:
+                if not self.pin or self.attempts >= 8:
+                    return None
+                self.attempts += 1
+                if not hmac.compare_digest(self.pin, code):
+                    return None
+                expiry, desktop = self.pin_expiry, self.pin_desktop
+                self.pin = None
+            else:
+                expiry, desktop = self.grants.pop(code, (0, False))
+            if expiry <= now:
+                return None
+            return self._session(now, desktop)
+
+    def resume_phone(self, desktop):
+        with self.lock:
+            return self._session(self.clock(), desktop and DESKTOP_CONTROL)
+
+    def _session(self, now, desktop):
+        self.devices = {key: value for key, value in self.devices.items() if value[1] > now}
+        if len(self.devices) >= MAX_SESSIONS:
+            return None
+        token = secrets.token_urlsafe(32)
+        self.devices[token] = (secrets.token_hex(12), now + SESSION_SECONDS, desktop)
         return token
-        
-    # 2. Check Authorization Bearer
-    auth = headers_dict.get("Authorization")
-    if auth and auth.lower().startswith("bearer "):
-        return auth[7:].strip()
-        
-    # 3. Check Cookie
-    cookie = headers_dict.get("Cookie")
-    if cookie:
-        for part in cookie.split(";"):
-            part = part.strip()
-            if part.startswith("token="):
-                return part[6:]
-                
-    return None
+
+    def identity(self, token, local=False):
+        if local and compare_token(token):
+            return ("launcher", True)
+        with self.lock:
+            device = self.devices.get(token)
+            if device and device[1] > self.clock():
+                return (device[0], device[2])
+        return None
+
+    def revoke(self, token):
+        with self.lock:
+            return self.devices.pop(token, None) is not None
+
+
+pairing = Pairing()
+
+
+def session_cookie(token, max_age=SESSION_SECONDS):
+    secure = "; Secure" if TLS_CERT else ""
+    return f"{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age}{secure}"
+
+
+def server_tls_context():
+    if bool(TLS_CERT) != bool(TLS_KEY):
+        raise ValueError("Configure both MOMTV_TLS_CERT and MOMTV_TLS_KEY")
+    if not TLS_CERT:
+        return None
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(TLS_CERT, TLS_KEY)
+    return context
+
+
+def web_url(value):
+    """Allow browser navigation only to well-formed HTTP(S) URLs."""
+    from urllib.parse import urlsplit
+
+    if not isinstance(value, str) or len(value) > 4096 or any(ord(c) <= 32 for c in value) or "\\" in value:
+        return False
+    try:
+        url = urlsplit(value)
+        return url.scheme in {"http", "https"} and bool(url.hostname) and url.username is None
+    except ValueError:
+        return False

@@ -1,0 +1,4 @@
+-r requirements.txt
+# Capture binding index order is part of the monitor mapping contract.
+windows-capture==2.0.1
+aiortc>=1.17,<2

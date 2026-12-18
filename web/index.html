@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>MOM TV Remote</title>
 
   <!-- PWA & Apple Web App Meta Tags -->
@@ -462,16 +462,6 @@
       border-radius: 22px; padding: 3px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     }
-    .mode-slider {
-      position: absolute; top: 3px; left: 3px;
-      width: calc(50% - 3px); height: calc(100% - 6px);
-      background: linear-gradient(135deg, rgba(35, 211, 238, 0.25) 0%, rgba(49, 103, 255, 0.35) 100%);
-      border: 1px solid rgba(35, 211, 238, 0.45);
-      border-radius: 19px;
-      box-shadow: 0 0 16px rgba(35, 211, 238, 0.3);
-      transition: transform 0.25s var(--ease-spring);
-      pointer-events: none; z-index: 1;
-    }
     .mode-btn {
       position: relative; flex: 1; z-index: 2; height: 38px; border-radius: 19px;
       display: flex; align-items: center; justify-content: center; gap: 7px;
@@ -811,6 +801,267 @@
       display: flex; align-items: center; gap: 8px; white-space: nowrap;
     }
     .toast-pill.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    .live-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+    .live-controls[hidden] { display: none; }
+    #aethvyr-controls { padding: 0 12px; border: 1px solid var(--border-subtle);
+      border-radius: 14px; background: var(--surface-1); }
+    #aethvyr-controls summary { padding: 12px 0; font-weight: 700; cursor: pointer; }
+    #aethvyr-controls [data-aethvyr-status] { margin-bottom: 10px; }
+    .live-controls select { min-width: 0; max-width: 100%; flex: 1 1 60%; }
+    .live-controls button, .live-controls select { font: inherit; padding: 8px; color: inherit;
+      background: #242735; border: 1px solid #737483; border-radius: 8px; }
+    .live-controls button:disabled { opacity: .5; }
+    .live-controls [data-live-start]:not(:disabled) {
+      color: #0c1418; background: var(--accent-cyan); border-color: transparent; font-weight: 700;
+    }
+    .live-stage { position: relative; display: grid; place-items: center; width: 100%;
+      height: min(56vh, 440px); min-height: 180px; overflow: hidden; touch-action: none;
+      background: #08090d; border: 1px solid #353644; border-radius: 12px; }
+    .live-stage video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+    #view-live p { color: var(--ink-2); font-size: .85rem; margin: 8px 0; }
+    #view-live [data-live-metrics] { min-height: 2.4em; }
+    /* Phone remote */
+    .remote-shell { min-width:0; justify-content:flex-start; gap:12px; padding-inline:clamp(10px,4vw,20px); }
+    .ambient-backdrop { background:radial-gradient(ellipse at 15% 0%,#152639,transparent 65%),#090c14; }
+    .ambient-backdrop > *, .top-actions [title="Pairing details"], .mode-btn .icon {display:none}
+    .brand-logo-pill {padding:0;background:none;border:0;box-shadow:none;white-space:nowrap}
+    .status-badge {max-width:38vw;min-height:40px;padding-inline:8px}
+    #status-text,.app-pill span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+    .btn-circle-action {width:44px;height:44px}
+    .mode-switcher-container {margin:0}
+    .mode-switcher-pill {border-radius:16px;background:#141a27}
+    .mode-btn {height:44px;font-size:clamp(11px,3.1vw,14px);letter-spacing:0;border-radius:12px}
+    .mode-btn.active {background:#a2eee3;color:#082722;text-shadow:none}
+    .mode-btn[aria-disabled="true"] {color:#929daf}
+    #access-note {padding:12px;background:#202839;border-radius:12px;line-height:1.5;font-size:14px}
+    #desktop-tools[hidden],.live-stage [hidden] {display:none}
+    .live-stage img {width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;pointer-events:none}
+    .mode-btn:disabled::after {content:"";position:absolute;inset:0}
+    .mode-btn.active {box-shadow:0 2px 8px #05081140}
+    .home-accent .icon,.media-btn-voice .icon {color:#9ceadd}
+    .media-playback-bar .media-btn-play {background:#9ceadd;color:#092622;box-shadow:none}
+    .media-playback-bar .media-btn-voice {background:#233440;border-color:transparent}
+    .remote-view {gap:clamp(8px,1.4dvh,16px);justify-content:space-evenly;min-width:0}
+    .remote-view > *, .live-controls label {min-width:0;max-width:100%}
+    .shelf-container {margin:0;padding:0}
+    .apps-shelf {padding:0;gap:8px}
+    .app-pill {min-height:44px;max-width:60vw;border-radius:14px;background:#192030}
+    .dpad-plate {width:clamp(202px,32dvh,260px);height:auto;aspect-ratio:1;background:linear-gradient(145deg,#263144,#141b29);box-shadow:0 12px 26px #0004}
+    .dpad-center-ok {background:#a2eee3;color:#082722;box-shadow:0 4px 18px #0005}
+    .dpad-center-ok::after {display:none}
+    .rockers-section {gap:8px}
+    .rocker-column {flex:1;min-width:0}
+    .rocker-pillar {width:100%;height:auto;flex-direction:row-reverse;padding:3px;gap:0;border-radius:16px}
+    .rocker-btn,.rocker-mid-btn {width:33.33%;height:44px}
+    .rocker-label {font-size:10px;color:#aeb8ce}
+    .pill-control-btn,.rocker-pillar,.media-playback-bar {background:#171e2c;box-shadow:none;backdrop-filter:none}
+    .trackpad-settings {display:flex;gap:6px;flex-wrap:wrap}
+    .trackpad-settings button,.trackpad-settings label,.pad-options summary {border-radius:12px;padding:10px 8px;min-height:44px;font-size:13px;background:#171e2c;color:#d4ddee}
+    .trackpad-settings button {flex:1}
+    .pad-options summary {padding:13px;cursor:pointer}
+    .pad-options[open] summary {margin-bottom:6px}
+    .trackpad-settings select {color:inherit;background:#202a39;padding:5px}
+    .trackpad-surface-card {min-height:clamp(180px,37dvh,440px)}
+    #view-live {min-width:0}
+    .live-stage {grid-template: minmax(0,1fr) / minmax(0,1fr);height:auto;aspect-ratio:16/9;min-height:0}
+    .live-stage video {min-width:0;min-height:0}
+    .live-controls button,.live-controls select {min-height:44px;font-size:13px;flex-grow:1}
+    .modal-overlay > div {max-height:92dvh;overflow:auto}
+    .toast-pill {max-width:94vw;white-space:normal;text-align:center}
+    @media(max-width:380px){.latency-pill,.brand-logo-pill .icon {display:none!important}.top-actions {gap:4px}.pill-control-btn span {font-size:10px}}
+    @media(max-height:680px) and (orientation:portrait) {
+      .remote-shell {padding-block: max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom));gap:6px}
+      .remote-view {gap:6px}
+      .pill-control-btn {padding-block:5px}
+      .rocker-label {display:none}
+      .dpad-section {padding:0}
+      .media-playback-bar {padding-block:2px}
+    }
+    @media(min-width:620px) and (orientation:landscape) {
+      .remote-shell {max-width:920px;gap:8px}
+      #view-remote {display:grid!important;grid-template-columns:40% minmax(0,1fr);align-items:center}
+      #view-remote[style*="none"] {display:none!important}
+      .dpad-section {grid-column:1;grid-row:1/6}
+      #view-live {display:grid;grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);gap:12px}
+      #view-live[hidden] {display:none}
+      .live-stage {grid-column:1;grid-row:1/7}
+    }
+    /* Keep the complete monitor visible in either orientation. */
+    body.preview-open {overflow:hidden}
+    body.preview-open .remote-shell {z-index:500}
+    #view-live .live-stage.expanded {
+      position:fixed;inset:0;z-index:1000;width:100%;height:100%;max-width:none;
+      aspect-ratio:auto;border:0;border-radius:0;background:#000;
+    }
+    .live-stage [data-live-exit] {
+      display:none;position:absolute;z-index:3;left:50%;transform:translateX(-50%);white-space:nowrap;
+      top:max(10px,env(safe-area-inset-top));border-radius:24px;padding:0 16px;
+      min-height:46px;font-size:15px;font-weight:650;background:#101622db;
+      color:white;border:1px solid #ffffff70;touch-action:manipulation
+    }
+    .live-stage.expanded [data-live-exit] {display:block}
+    .live-stage.expanded:is(:fullscreen) {width:100vw;height:100vh}
+    #desktop-tools .browser-link {flex-basis:100%;color:#9ceadd}
+    /* Phone navigation and surfaces */
+    [hidden], #btn-exit-top, .preview-open #dock,
+    main:not([data-page="laptop"]) .mode-switcher-container,
+    main:not([data-page="remote"]) #view-remote {display:none!important}
+    :root {--surface-1:#1c1e22;--surface-2:#24272d;--bg-oled:#111214;--ink-1:#fafafa;--accent-cyan:#fff}
+    .ambient-backdrop {background:#111214}
+    .remote-shell {padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+    #dock {position:fixed;bottom:0;z-index:10;width:min(100%,560px);display:flex;
+      padding:5px 5px calc(5px + env(safe-area-inset-bottom));background:#191b1f;border-top:1px solid #ffffff17}
+    #dock button {display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:5px;min-height:58px;font-size:clamp(12px,3.3vw,14px);font-weight:600;
+      flex:1;color:#b3b6bf;border-radius:14px;cursor:pointer}
+    #dock button[aria-current=true] {color:white;background:#303339}
+    #dock svg {width:22px;height:22px}
+    .btn-power {width:auto;border-radius:24px;padding-inline:14px;gap:7px;font-size:15px;font-weight:650;color:#ff827d}
+    .brand-logo-pill,.latency-pill {display:none!important}
+    .status-badge {max-width:52vw;font-size:14px}
+    .dpad-plate {width:clamp(200px,min(71vw,34dvh),290px);background:linear-gradient(#292c31,#1d2024);border:1px solid #ffffff17}
+    .dpad-center-ok,.media-playback-bar .media-btn-play,.mode-btn.active,[data-launch] {background:#fafafa;color:#141518}
+    .home-accent .icon,.media-btn-voice .icon {color:white}
+    .pill-control-btn,.rocker-pillar,.media-playback-bar,.trackpad-settings button,.mode-switcher-pill,
+    .app-pill,#aethvyr-controls {background:#1c1e22;border:1px solid #ffffff17}
+    .media-playback-bar .media-btn-voice {background:#32353b}
+    .trackpad-settings button,.pill-control-btn span {color:#e4e5e8;font-size:clamp(12px,3.4vw,15px)}
+    .rocker-label {font-size:12px;letter-spacing:1px;color:#bbbfc8}
+    #apps-page,#player-page {min-width:0;width:100%}
+    main h1 {font-size:24px;margin:14px 0 20px}
+    .apps-shelf {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:12px;overflow:visible}
+    .apps-shelf .app-pill {width:100%;min-width:0;max-width:none;height:96px;justify-content:center;flex-direction:column;gap:10px;font-size:15px}
+    #player-page .live-controls {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+    #player-page :is(select,button) {min-width:0;max-width:100%;font-size:15px;border-radius:12px;padding:9px;background:#303339;color:white}
+    #player-page [data-launch] {background:white;color:#111}
+    #player-page p,#confirm-off p {font-size:15px;line-height:1.55;color:#c9cbd1}
+    #player-options label {display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;min-height:56px;border-top:1px solid #ffffff17}
+    #player-options select {max-width:50%;min-height:44px}
+    #player-options input {width:24px;height:24px;accent-color:white}
+    #player-page summary {font-size:18px}
+    @media(max-height:700px) {
+      .remote-shell {padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+      #dock button {min-height:50px}
+      .remote-view {gap:6px}
+      .dpad-plate {width:min(190px,65vw)}
+      .dpad-section {padding:0}
+    }
+    @media(min-width:620px) and (orientation:landscape) {
+      .remote-shell {padding-bottom:6px;padding-right:96px}
+      #dock {inset:0 0 0 auto;width:82px;flex-direction:column}
+      #view-live .live-stage.expanded {grid-area:auto}
+    }
+    .app-pill :is(img,svg) {width:25px;height:25px}
+    .app-pill span {max-width:100%}
+    .search-hub-card,.modal-card {background:#1c1e22;padding-inline:clamp(12px,4vw,20px)}
+    .search-hub-card > *,.modal-card > * {flex-shrink:0}
+    .hub-live-type-card {display:grid;grid-template-columns:1fr 1fr;padding:0;gap:6px;border:0}
+    .hub-live-type-btn {min-height:44px;font-size:14px}
+    .hub-live-type-btn:first-child {grid-column:1/-1;background:white;color:#111}
+    .hub-dest-sub {display:none}
+    .hub-destinations-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+    .hub-dest-chip {padding:10px 2px;min-width:0}
+    .hub-voice-section {padding:6px;gap:8px;flex-wrap:wrap}
+    .hub-voice-info {min-width:115px}
+    .hub-voice-status {white-space:normal;font-size:14px}
+    .hub-lang-row {margin-left:auto}
+    .hub-lang-chip {min-height:40px}
+    .hub-btn-go,.hub-mic-btn:not(.listening) {background:#34383f;box-shadow:none}
+    .hub-input-wrapper {min-width:0}
+    .hub-search-input::placeholder {font-size:14px}
+    .power-action-item {font-size:16px}
+    /* Keep scrolling on one document root. Only the input surfaces own swipes. */
+    html {display:block;overflow-x:clip;overflow-y:auto;overscroll-behavior-y:contain}
+    body {overflow:visible;display:block}
+    .remote-shell {margin:auto}
+    #dock {left:50%;transform:translateX(-50%)}
+    html:has(.preview-open),html:has(.modal-overlay.active) {overflow:hidden}
+    .modal-overlay > div {overscroll-behavior:contain}
+    .modal-overlay.active {z-index:600}
+    .mode-switcher-container h1 {margin:4px 0 14px}
+    #btn-mode-remote {display:none}
+    .mode-switcher-pill {background:#1d1f23;box-shadow:none;padding:4px}
+    .mode-btn {font-size:14px;font-weight:650}
+    #view-trackpad {justify-content:flex-start;gap:12px}
+    .trackpad-hint-bar {background:none;padding:0;border:0;font-size:14px}
+    .trackpad-hint-text {color:#c3c6ce}
+    .sens-pill {font-size:13px;min-width:40px;text-align:center;padding:10px;box-shadow:none}
+    .pad-toolbar {display:grid;grid-template-columns:1.65fr repeat(3,1fr);gap:6px}
+    .pad-toolbar button,.btn-scroll-helper,.pad-options summary,.trackpad-settings label,
+    #desktop-tools button,#view-live .live-controls :is(select,button) {
+      border-radius:14px;background:#22252a;color:#eceef2;font-size:14px;font-weight:600;
+      border:1px solid #ffffff10;min-height:46px;letter-spacing:0}
+    .pad-toolbar [aria-pressed=true],#view-live [aria-pressed=true] {background:white;color:#18191b}
+    #desktop-tools {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+    #desktop-tools .browser-link {grid-column:1/-1;background:transparent}
+    .trackpad-surface-card {min-height:clamp(162px,30dvh,340px);max-height:370px;
+      background:#1c1e22;border:1px solid #ffffff21;border-radius:24px;box-shadow:inset 0 1px 1px #ffffff09}
+    .trackpad-laser-grid {background:radial-gradient(#ffffff29 1px,transparent 1px) center / 17px 17px}
+    .trackpad-center-mark {margin-right:54px;color:#c2c7ce;opacity:1;font-size:13px;gap:8px}
+    .trackpad-center-label {letter-spacing:0;text-transform:none;font-size:18px}
+    .trackpad-scroll-strip {width:54px;background:#ffffff08;border-left:1px solid #ffffff14;color:#d8dce3;letter-spacing:0;font-size:12px}
+    .trackpad-scroll-strip .icon {width:20px;height:20px}
+    .trackpad-surface-card.scrolling {border-color:white}
+    .btn-mouse-click {flex:1;box-shadow:none;letter-spacing:0;font-size:16px;font-weight:650;background:#24272d;color:white;border:0}
+    .btn-left-click {background:#f8f9fa;color:#141518}
+    .trackpad-nav-row button {min-width:0}
+    .pad-options summary {text-align:left;padding-inline:16px}
+    .pad-options .trackpad-settings label {display:flex;gap:8px;align-items:center;flex-grow:1}
+    .pad-options input[type=checkbox] {width:20px;height:20px;accent-color:white}
+    #view-live .live-actions {display:grid;grid-template-columns:1.35fr 1.2fr 1fr;gap:8px}
+    #view-live .live-actions select {grid-column:1/-1;width:100%;min-width:0;text-overflow:ellipsis}
+    #view-live .live-actions button {padding-inline:4px}
+    #view-live .live-actions [data-live-start]:enabled {background:white;color:#111}
+    .live-stage [data-live-drag] {position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;z-index:3;
+      color:white;font-size:14px;min-height:44px;min-width:72px;border:1px solid #ffffff4d;background:#111214d9;border-radius:24px}
+    #view-live p {font-size:15px;line-height:1.5;margin:14px 0}
+    #view-live .live-controls label {display:flex;gap:10px;align-items:center;min-height:44px;flex-wrap:wrap}
+    #player-page .live-controls > * {min-width:0;max-width:100%}
+    #player-page .live-controls label {display:grid;gap:8px;flex:1 1 130px;padding:10px 0}
+    #player-page input[type=range] {width:100%;accent-color:white}
+    #player-page details {border-radius:20px}
+    #player-page [data-launch] {width:100%;font-weight:700}
+    #player-page [data-streams] select {width:100%}
+    @media(max-width:350px) {
+      .pad-toolbar button,.btn-scroll-helper,.trackpad-nav-row span,#view-live .live-actions button {font-size:12px}
+      .trackpad-center-label {font-size:16px}
+    }
+    @media(min-width:620px) and (orientation:landscape) {
+      #dock {left:auto;transform:none}
+      .mode-switcher-container h1 {display:none}
+      #view-trackpad:not([style*="none"]) {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+      .trackpad-surface-card {grid-column:1;grid-row:2/5;height:50dvh}
+      #desktop-tools {grid-column:1/-1;grid-row:1}
+      #view-trackpad:has(#desktop-tools[hidden]) .trackpad-surface-card {grid-row:1/5}
+      #view-trackpad .pad-options {grid-column:1/-1}
+      #view-live {grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+      #view-live p {margin:0}
+    }
+    .trackpad-hint-bar .sens-pill:not(.active) {color:#c1c4cb}
+    .trackpad-hint-bar .sens-pill.active {box-shadow:none}
+    #view-trackpad .home-accent {border-color:#ffffff17}
+    .live-stage:has([data-live-exit]) {background:#101114}
+    .live-stage:not(.streaming) [data-live-drag] {display:none}
+    .live-stage:not(.streaming)::after {content:"Laptop preview";position:absolute;color:#989da6;font-size:16px}
+    #view-trackpad .pad-options {margin-bottom:8px}
+    @media(orientation:portrait) {
+      #view-trackpad {gap:9px}
+      #view-trackpad .trackpad-surface-card {min-height:clamp(155px,26dvh,312px)}
+      #view-trackpad #desktop-tools {order:2}
+      #view-trackpad .pad-options {order:3}
+      #view-trackpad:has(#desktop-tools:not([hidden])) .trackpad-hint-bar {order:1}
+      #view-trackpad:has(#desktop-tools:not([hidden])) .trackpad-actions-container {display:contents}
+      #view-trackpad:has(#desktop-tools:not([hidden])) .trackpad-nav-row {order:3}
+      #view-trackpad:has(#desktop-tools:not([hidden])) .trackpad-scroll-helpers {order:3}
+      #view-trackpad:has(#desktop-tools:not([hidden])) #desktop-tools {order:0}
+    }
+    @media(orientation:portrait) and (max-height:740px) {
+      .mode-switcher-container h1 {display:none}
+      #view-trackpad .trackpad-hint-bar {order:2}
+      #view-trackpad .trackpad-surface-card {min-height:155px;max-height:29dvh}
+      .btn-mouse-click {height:48px}
+    }
   </style>
 </head>
 <body>
@@ -829,10 +1080,10 @@
   <div class="volume-osd" id="volume-osd" aria-hidden="true">
     <span class="vol-osd-icon" id="vol-osd-icon"></span>
     <span class="vol-osd-meter"><span class="vol-osd-fill" id="vol-osd-fill"></span></span>
-    <span class="vol-osd-label" id="vol-osd-label">VOL</span>
+    <span class="vol-osd-label" id="vol-osd-label">Volume</span>
   </div>
 
-  <main class="remote-shell">
+  <main class="remote-shell" data-page="remote">
 
     <!-- TOP BAR -->
     <header class="top-bar">
@@ -856,31 +1107,59 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="8" rx="1"/><rect x="13" y="4" width="8" height="8" rx="1"/><rect x="3" y="14" width="8" height="6" rx="1"/><rect x="13" y="12" width="8" height="8" rx="1"/></svg>
         </button>
         <button class="btn-circle-action btn-power" onclick="RemoteApp.power.openModal()" title="Power &amp; sleep" aria-label="Power and sleep controls">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v9"/><path d="M17.65 5.35a8 8 0 1 1-11.3 0"/></svg>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v9"/><path d="M17.65 5.35a8 8 0 1 1-11.3 0"/></svg>Power
         </button>
       </div>
     </header>
 
-    <!-- MODE SWITCHER -->
+    <!-- Laptop workspace -->
     <div class="mode-switcher-container">
+      <h1>Laptop</h1>
       <div class="mode-switcher-pill" id="mode-switcher">
-        <div class="mode-slider" id="mode-slider"></div>
+
         <button class="mode-btn active" id="btn-mode-remote" onclick="RemoteApp.mode.switch('remote')">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="12" rx="3"/><circle cx="8" cy="13" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="13" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="13" r="1.4" fill="currentColor" stroke="none"/></svg>
-          <span>Remote</span>
+          <span>Smart TV</span>
         </button>
         <button class="mode-btn" id="btn-mode-trackpad" onclick="RemoteApp.mode.switch('trackpad')">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="12" y1="15" x2="12" y2="21"/></svg>
-          <span>Magic Trackpad</span>
+          <span>Trackpad</span>
         </button>
+      <button class="mode-btn" id="btn-mode-desktop" disabled onclick="RemoteApp.mode.switch('desktop')">Desktop</button>
+      <button class="mode-btn" id="btn-mode-live" disabled title="Requires host-enabled Live Screen and an approved desktop pairing" onclick="RemoteApp.mode.switch('live')">Live Screen</button>
       </div>
     </div>
-    <!-- VIEW 1: REMOTE -->
-    <div class="remote-view" id="view-remote">
-
+      <p id="access-note" role="status" hidden></p>
+    <section id="apps-page" hidden>
+      <h1>Watch on TV</h1>
       <div class="shelf-container">
         <div class="apps-shelf" id="remote-apps-shelf" aria-label="Quick launch apps"><!-- populated from apps.json --></div>
       </div>
+
+    </section>
+    <section id="player-page" hidden>
+      <h1>Aethvyr</h1>
+      <details id="aethvyr-controls" open>
+        <summary>Player controls</summary>
+        <p data-aethvyr-status role="status"></p>
+        <div class="live-controls">
+          <button data-aethvyr-refresh>Refresh</button>
+          <button data-rescan>Scan for videos</button>
+        </div>
+        <div class="live-controls" data-streams hidden>
+          <select aria-label="Detected video"></select>
+          <button data-launch>Play in Aethvyr</button>
+        </div>
+        <details id="player-options" hidden>
+          <summary>Player settings</summary>
+          <div data-fields></div>
+        </details>
+      </details>
+    </section>
+
+    <!-- VIEW 1: REMOTE -->
+    <div class="remote-view" id="view-remote">
+
 
       <div class="dpad-section">
         <div class="dpad-plate" id="dpad-plate" role="application" aria-label="Directional pad — tap or hold directions, center is OK">
@@ -918,7 +1197,7 @@
             <button class="rocker-mid-btn" onclick="RemoteApp.commands.sendVolume('mute')" title="Mute toggle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="4,9 8,9 12,5 12,19 8,15 4,15" fill="currentColor" stroke="none"/><line x1="17" y1="8" x2="22" y2="16"/><line x1="22" y1="8" x2="17" y2="16"/></svg></button>
             <button class="rocker-btn" id="btn-vol-down" title="Volume down — hold to repeat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
           </div>
-          <span class="rocker-label">VOL</span>
+          <span class="rocker-label">Volume</span>
         </div>
 
         <div class="rocker-column">
@@ -927,7 +1206,7 @@
             <button class="rocker-mid-btn" onclick="RemoteApp.commands.sendKey('reload')" title="Reload page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6"/><path d="M20 20v-6h-6"/><path d="M5 15a8 8 0 0 0 14 3l1-2M19 9a8 8 0 0 0-14-3l-1 2"/></svg></button>
             <button class="rocker-btn" id="btn-page-down" title="Page down — hold to repeat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           </div>
-          <span class="rocker-label">PAGE</span>
+          <span class="rocker-label">Page</span>
         </div>
       </div>
 
@@ -947,13 +1226,18 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="9" y1="22" x2="15" y2="22"/></svg>
         </button>
       </div>
+      <div class="trackpad-settings">
+        <button onclick="RemoteApp.commands.sendKey('speed_down')">Slower</button>
+        <button onclick="RemoteApp.commands.sendKey('speed_up')">Faster</button>
+        <button onclick="RemoteApp.commands.sendKey('subtitles')">Captions</button>
+      </div>
     </div>
 
     <!-- VIEW 2: MAGIC TRACKPAD -->
     <div class="remote-view" id="view-trackpad" style="display: none;">
 
       <div class="trackpad-hint-bar">
-        <div class="trackpad-hint-text"><span>Swipe to move &bull; tap to click</span></div>
+        <div class="trackpad-hint-text"><span>Tap to click</span></div>
         <div class="sens-toggle-group" title="Pointer sensitivity">
           <span class="sens-pill" id="sens-1" onclick="RemoteApp.trackpad.setSensitivity(1.0)">1x</span>
           <span class="sens-pill active" id="sens-15" onclick="RemoteApp.trackpad.setSensitivity(1.5)">1.5x</span>
@@ -961,15 +1245,22 @@
         </div>
       </div>
 
+      <div class="pad-toolbar">
+        <button id="pad-scroll" aria-pressed="false" onclick="RemoteApp.trackpad.toggleScroll()">Scroll mode</button>
+        <button onclick="RemoteApp.commands.sendKey('tab')">Tab</button>
+        <button onclick="RemoteApp.commands.sendKey('enter')">Enter</button>
+        <button onclick="RemoteApp.commands.sendKey('escape')">Esc</button>
+      </div>
       <div class="trackpad-surface-card" id="trackpad-card">
         <div class="trackpad-laser-grid"></div>
         <div class="trackpad-center-mark">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
-          <span class="trackpad-center-label">MOM TV TRACKPAD</span>
+          <span class="trackpad-center-label">Swipe to move</span>
+          <span id="pad-caption">Two fingers to scroll</span>
         </div>
         <div class="trackpad-scroll-strip" id="trackpad-scroll-strip" title="Slide thumb to scroll page">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
-          <span>SCROLL</span>
+          <span>Scroll</span>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </div>
         <div class="trackpad-thumb-dot" id="trackpad-thumb-dot"></div>
@@ -980,11 +1271,11 @@
         <div class="trackpad-clicks-row">
           <button class="btn-mouse-click btn-left-click" onclick="RemoteApp.trackpad.leftClick()" title="Left click (select / play)">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3a5 5 0 0 0-5 5v8a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5V8a5 5 0 0 0-5-5H9z"/><line x1="12" y1="3" x2="12" y2="10"/></svg>
-            <span>LEFT CLICK</span>
+            <span>Left click</span>
           </button>
           <button class="btn-mouse-click btn-right-click" onclick="RemoteApp.trackpad.rightClick()" title="Right click (context menu)">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3a5 5 0 0 0-5 5v8a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5V8a5 5 0 0 0-5-5H9z"/><line x1="12" y1="3" x2="12" y2="10"/><line x1="12" y1="10" x2="19" y2="10"/></svg>
-            <span>RIGHT</span>
+            <span>Right click</span>
           </button>
         </div>
 
@@ -1003,25 +1294,79 @@
           </button>
           <button class="pill-control-btn" onclick="RemoteApp.commands.sendKey('f11')" title="Toggle fullscreen">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M20 9V5a1 1 0 0 0-1-1h-4"/><path d="M4 15v4a1 1 0 0 0 1 1h4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/></svg>
-            <span>Full Scr</span>
+            <span>Fullscreen</span>
           </button>
         </div>
 
         <div class="trackpad-scroll-helpers">
           <button class="btn-scroll-helper" id="btn-scroll-up" title="Scroll page up">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg> Scroll Up
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg> Up
           </button>
           <button class="btn-scroll-helper" onclick="RemoteApp.trackpad.recenter()" title="Center cursor on TV">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg> Center
           </button>
           <button class="btn-scroll-helper" id="btn-scroll-down" title="Scroll page down">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg> Scroll Down
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg> Down
           </button>
         </div>
       </div>
+      <div id="desktop-tools" class="trackpad-settings" hidden>
+        <button onclick="RemoteApp.trackpad.combo(['win','d'])">Show desktop</button>
+        <button onclick="RemoteApp.trackpad.combo(['alt','tab'])">Switch app</button>
+        <button onclick="RemoteApp.trackpad.combo(['win','e'])">Files</button>
+        <button class="browser-link" onclick="RemoteApp.commands.netmirrorBrowser()">Open NetMirror in Windows browser</button>
+      </div>
+      <details class="pad-options"><summary>Pointer settings &amp; shortcuts</summary><div class="trackpad-settings">
+        <label><input type="checkbox" id="trackpad-precision"> Precision</label>
+        <label><input type="checkbox" id="trackpad-acceleration"> Acceleration</label>
+        <label><input type="checkbox" id="trackpad-haptics" checked> Haptics</label>
+        <label><input type="checkbox" id="trackpad-keyboard"> Forward hardware keyboard</label>
+        <label>Two-finger tap
+          <select id="trackpad-two-tap"><option value="right">Right click</option><option value="middle">Middle click</option><option value="">Off</option></select>
+        </label>
+        <button onclick="RemoteApp.trackpad.middleClick()">Middle click</button>
+        <button onclick="RemoteApp.trackpad.combo(['ctrl','a'])">Select all</button>
+        <button onclick="RemoteApp.trackpad.combo(['ctrl','c'])">Copy</button>
+        <button onclick="RemoteApp.trackpad.combo(['ctrl','v'])">Paste</button>
+      </div></details>
     </div>
 
+    <section id="view-live" hidden aria-label="Live Screen">
+      <div class="live-controls live-actions">
+        <select aria-label="Windows display"></select>
+        <button data-live-start disabled>Start preview</button>
+        <button data-live-full disabled>Full screen</button>
+        <button data-live-stop disabled>Stop</button>
+      </div>
+      <p data-live-status role="status">Choose a display, then tap Start preview.</p>
+      <div class="live-controls" data-live-probe hidden>
+        <button data-live-probe-start>Measure fixture taps</button>
+        <button data-live-probe-finish disabled>Show result</button>
+        <output data-live-probe-status></output>
+      </div>
+      <div class="live-stage">
+        <button type="button" data-live-drag aria-pressed="false">Drag</button>
+        <button data-live-exit type="button">Exit full screen</button>
+        <img hidden alt="Windows display preview">
+        <video autoplay muted playsinline aria-label="Selected Windows display"></video>
+      </div>
+      <p class="gesture-hint">Tap to click · Swipe to scroll · Hold and move to drag</p>
+      <details class="pad-options live-options"><summary>Display settings</summary>
+      <div class="live-controls">
+        <label><input type="checkbox" data-live-frames> Compatibility mode</label>
+        <button data-live-refresh>Refresh displays</button>
+        <label>Preview zoom <input type="range" min="1" max="2" step=".1" value="1"></label>
+      </div>
+      <p data-live-metrics></p></details>
+    </section>
   </main>
+  <nav aria-label="Remote sections" id="dock">
+    <button data-page="remote" aria-current="true" onclick="RemoteApp.page('remote')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z M10 6h4 M10 11h4 M10 16h4"/></svg>Remote</button>
+    <button data-page="apps" aria-current="false" onclick="RemoteApp.page('apps')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Apps</button>
+    <button data-page="type" aria-current="false" onclick="RemoteApp.page('type')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2z M6 10h.1 M10 10h.1 M14 10h.1 M18 10h.1 M8 15h8"/></svg>Type</button>
+    <button data-page="player" aria-current="false" onclick="RemoteApp.page('player')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L12 3l8 17-8-5z"/></svg>Aethvyr</button>
+    <button data-page="laptop" aria-current="false" onclick="RemoteApp.page('laptop')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3z M12 17v4 M8 21h8"/></svg>Laptop</button>
+  </nav>
 
   <!-- MODAL: SEARCH & VOICE HUB -->
   <div class="modal-overlay" id="search-hub-modal" role="dialog" aria-modal="true" aria-label="TV Search and Voice Hub" onclick="RemoteApp.ui.closeOnOverlay(event, 'search-hub-modal')">
@@ -1031,7 +1376,7 @@
       <div class="modal-header">
         <div class="modal-title">
           <svg class="icon" style="color:var(--accent-cyan);" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          TV Search &amp; Voice Hub
+          Type or speak
         </div>
         <button class="modal-close-btn" onclick="RemoteApp.searchHub.close()" aria-label="Close search hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg></button>
       </div>
@@ -1068,21 +1413,21 @@
         </button>
       </div>
 
-      <div class="hub-chips-section-title">1-Tap Instant Search</div>
+      <div class="hub-chips-section-title">Search on</div>
       <div class="hub-destinations-grid">
         <button class="hub-dest-chip chip-youtube" onclick="RemoteApp.searchHub.executeDestination('youtube')" title="Search on YouTube">
           <div class="hub-dest-icon"><svg viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></div>
-          <span class="hub-dest-name">Search YouTube</span>
+          <span class="hub-dest-name">YouTube</span>
           <span class="hub-dest-sub">Videos &amp; music</span>
         </button>
         <button class="hub-dest-chip chip-hotstar" onclick="RemoteApp.searchHub.executeDestination('hotstar')" title="Search on Disney+ Hotstar">
           <div class="hub-dest-icon"><span class="gold-star">&#9733;</span></div>
-          <span class="hub-dest-name">Search Hotstar</span>
+          <span class="hub-dest-name">JioHotstar</span>
           <span class="hub-dest-sub">Movies &amp; serials</span>
         </button>
         <button class="hub-dest-chip chip-web" onclick="RemoteApp.searchHub.executeDestination('web')" title="Search on Google Web">
           <div class="hub-dest-icon"><svg class="icon" viewBox="0 0 24 24" stroke="#FFFFFF" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/></svg></div>
-          <span class="hub-dest-name">Search Web</span>
+          <span class="hub-dest-name">Google</span>
           <span class="hub-dest-sub">Google search</span>
         </button>
       </div>
@@ -1090,15 +1435,16 @@
       <div class="hub-live-type-card">
         <button class="hub-live-type-btn" onclick="RemoteApp.searchHub.sendLiveText()" title="Type current text directly into the active field on TV">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><line x1="7" y1="8" x2="7" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
-          <span>Type Live on TV</span>
+          <span>Send text to TV</span>
         </button>
-        <label class="hub-sync-toggle" title="When ON, keystrokes are sent straight to TV">
-          <input type="checkbox" id="hub-sync-toggle-cb" class="hub-sync-checkbox">
-          <span>Live Sync</span>
-        </label>
+        <button class="hub-live-type-btn" onclick="RemoteApp.commands.sendKey('backspace')">Backspace</button>
+        <button class="hub-live-type-btn" onclick="RemoteApp.commands.sendKey('enter')">Enter</button>
+        <button class="hub-live-type-btn" onclick="RemoteApp.commands.sendKey('delete')">Delete</button>
+        <button class="hub-live-type-btn" onclick="RemoteApp.commands.sendKey('escape')">Escape</button>
+
       </div>
 
-      <div class="hub-chips-section-title">Mom's Quick Favorites</div>
+      <div class="hub-chips-section-title">Quick searches</div>
       <div class="hub-quick-shortcuts">
         <button class="hub-quick-pill" onclick="RemoteApp.searchHub.quickFill('Aarti Bhajans', 'youtube')">Bhajans</button>
         <button class="hub-quick-pill" onclick="RemoteApp.searchHub.quickFill('DD News Live', 'youtube')">DD News Live</button>
@@ -1115,13 +1461,19 @@
       <div class="modal-handle"></div>
       <div class="modal-header">
         <div class="modal-title" style="color:#FF5252;">
-          <svg class="icon" style="color:#FF5252;" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v9"/><path d="M17.65 5.35a8 8 0 1 1-11.3 0"/></svg>
-          TV Power &amp; Screen Control
+          <svg class="icon" style="color:#FF5252;" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v9"/><path d="M17.65 5.35a8 8 0 1 1-11.3 0"/></svg>Power
         </div>
         <button class="modal-close-btn" onclick="RemoteApp.power.closeModal()" aria-label="Close power menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg></button>
       </div>
 
+      <div id="confirm-off" class="power-actions-list" hidden>
+        <h2>Shut down this laptop?</h2>
+        <p>Save your work first. You’ll need to turn the laptop back on in person.</p>
+        <button class="power-action-item" onclick="RemoteApp.power.closeModal()">Cancel</button>
+        <button class="power-action-item danger" onclick="RemoteApp.power.confirm('shutdown')">Shut down now</button>
+      </div>
       <div class="power-actions-list" id="power-actions-list">
+        <button class="power-action-item danger" onclick="RemoteApp.power.askShutdown()">Shut down laptop</button>
         <div class="power-action-item action-exit-windows" role="button" tabindex="0" onclick="RemoteApp.power.exitToWindows()">
           <div class="action-icon-wrapper">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="8" rx="1"/><rect x="13" y="4" width="8" height="8" rx="1"/><rect x="3" y="14" width="8" height="6" rx="1"/><rect x="13" y="12" width="8" height="8" rx="1"/></svg>
@@ -1137,15 +1489,15 @@
 
         <div class="power-action-item danger" role="button" tabindex="0" onclick="RemoteApp.power.confirm('sleep')">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-          Put TV / Laptop to Sleep (Standby)
+          Sleep laptop
         </div>
         <div class="power-action-item" role="button" tabindex="0" onclick="RemoteApp.power.confirm('screen_off')">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-          Blank / Turn Off TV Screen
+          Turn off screen
         </div>
         <div class="power-action-item" role="button" tabindex="0" onclick="RemoteApp.power.confirm('wake')">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.2" y1="4.2" x2="5.6" y2="5.6"/><line x1="18.4" y1="18.4" x2="19.8" y2="19.8"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.2" y1="19.8" x2="5.6" y2="18.4"/><line x1="18.4" y1="5.6" x2="19.8" y2="4.2"/></svg>
-          Wake / Turn On TV Screen
+          Wake screen
         </div>
       </div>
     </div>
@@ -1164,8 +1516,8 @@
       </div>
 
       <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0;">
-        <div style="background:#FFF;padding:12px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,0.5);">
-          <img id="pairing-qr-img" src="/api/qr.svg" alt="Pairing QR" style="width:160px;height:160px;display:block;">
+        <div style="background:#FFF;color:#111;padding:12px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,0.5);">
+          <p>Open Pairing on the TV to scan a fresh code.</p>
         </div>
         <div style="text-align:center;font-size:13px;color:var(--ink-2);">Scan QR code with another phone to open this remote</div>
       </div>
@@ -1177,6 +1529,9 @@
       </div>
     </div>
   </div>
+  <script src="/aethvyr-remote.js?v=6"></script>
+  <script src="/remote-input.js"></script>
+  <script src="/live-screen.js?v=6"></script>
   <script>
   /**
    * MOM TV Remote — application module (v2.1).
@@ -1194,8 +1549,7 @@
    */
   const RemoteApp = (() => {
     const CONFIG = {
-      WS_PORT: 8766,
-      DEBOUNCE_MS: 180,
+      WS_PORT: Number("__MOMTV_WS_PORT__") || 8766,
       HOLD_DELAY_MS: 400,
       REPEAT_MS: 150,
       EXIT_ARM_WINDOW_MS: 2600,
@@ -1220,14 +1574,29 @@
     /* ---------------------------------------------------------------------
        0b. Auth token persistence
        --------------------------------------------------------------------- */
-    const urlParams = new URLSearchParams(window.location.search);
-    let authToken = urlParams.get('token') || localStorage.getItem('momtv_token') || '';
-    if (urlParams.get('token')) {
-      authToken = urlParams.get('token');
-      try { localStorage.setItem('momtv_token', authToken); } catch (_) { /* storage unavailable */ }
-    }
-    function authHeaders(extra = {}) {
-      return authToken ? { ...extra, 'X-Auth-Token': authToken } : extra;
+    function authHeaders(extra = {}) { return extra; }
+
+    let pairingNotice = "";
+
+    async function redeemPairingLink() {
+      const code = new URLSearchParams(location.hash.slice(1)).get('pair');
+      if (!code) return;
+      history.replaceState(null, '', location.pathname + location.search);
+      try {
+        const response = await fetch('/api/pair', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code })
+        });
+        if (!response.ok) {
+          pairingNotice = response.status === 401 ? 'Scan a fresh QR code' : 'Pairing failed';
+          Toast.show(response.status === 401
+            ? 'This code is expired or already used. Scan a fresh QR code on the laptop.'
+            : 'MOM TV could not accept the pairing request.', 'error');
+        }
+      } catch (_) {
+        pairingNotice = 'MOM TV unreachable';
+        Toast.show('Could not reach MOM TV. Scan the pairing code again.', 'error');
+      }
     }
 
     /* ---------------------------------------------------------------------
@@ -1386,40 +1755,58 @@
 
       onMessage(fn) { this.listeners.add(fn); }
 
-      get isConnected() { return this.ws && this.ws.readyState === WebSocket.OPEN; }
+      get isConnected() { return Boolean(this.ws?.ready); }
 
       connect(force = false) {
         if (this.stopped) return;
-        if (!force && this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) return;
+        if (this.ws && [WebSocket.OPEN, WebSocket.CONNECTING].includes(this.ws.ws.readyState)) return;
 
         clearTimeout(this.reconnectTimer);
         clearInterval(this.pingInterval);
 
         const host = window.location.hostname || 'localhost';
-        const url = authToken ? `ws://${host}:${CONFIG.WS_PORT}?token=${encodeURIComponent(authToken)}` : `ws://${host}:${CONFIG.WS_PORT}`;
+        const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + host + ':' + CONFIG.WS_PORT;
 
         this._setStatus('reconnecting', 'Connecting...');
 
         try {
-          this.ws = new WebSocket(url);
+          this.ws = new MomTVConnection(url);
         } catch (_) {
           this._scheduleReconnect();
           return;
         }
 
-        this.ws.onopen = () => {
+        this.ws.onready = (data) => {
+          this.phoneId = data.phone_id;
+          LiveView.onExpand = expanded => {
+            if (this.ws?.ws instanceof PhoneChannel) this.ws.ws.setPreview(expanded);
+          };
+          Mode.authorize(data);
+          const showPlayback = new URLSearchParams(location.search).has('aethvyr');
+          MomAethvyrControls.configure(data.aethvyr_enabled, (data, done) => this.send(data, done));
+          if (showPlayback || !qs('player-page').hidden) page('player');
+          const measure = data.live_measure && new URLSearchParams(location.search).has('measure');
+          LiveView.allowProbe(data.live_measure, measure);
+          if (measure) Mode.switch('live');
+          Mode.sync();
+          fetchApps();
           this.reconnectAttempts = 0;
           this.lastPongAt = Date.now();
+          pairingNotice = '';
           this._setStatus('connected', 'Connected');
-          Toast.show('Connected to MOM TV', 'success');
+
           this.pingInterval = setInterval(() => this._ping(), CONFIG.PING_INTERVAL_MS);
           this._ping();
         };
 
-        this.ws.onmessage = (event) => {
-          let data;
-          try { data = JSON.parse(event.data); } catch (_) { return; }
-
+        this.ws.onmessage = (data) => {
+          if (data.type === 'live_ended' && data.stream_id === LiveView.stream) {
+            if (data.reason === 'The video connection ended') LiveView.recover(data.reason);
+            else LiveView.stop(data.reason, false);
+          }
+          if (data.status === 'error' && !data.cmd?.startsWith('live_') && !['mouse_move', 'mouse_scroll'].includes(data.cmd)) {
+            Toast.show(data.error?.message || 'Input failed', 'error');
+          }
           if (data.pong && this.lastPingAt > 0) {
             const rtt = Date.now() - this.lastPingAt;
             this.lastPongAt = Date.now();
@@ -1445,14 +1832,21 @@
           }
         };
 
-        this.ws.onclose = () => {
+        this.ws.onclose = (event) => {
           clearInterval(this.pingInterval);
+          Trackpad.cancel(false);
+          Keyboard.cancel(false);
+          MomAethvyrControls.configure(false);
+          if (LiveView.peer || LiveView.frames) LiveView.stop('Disconnected from MOM TV', false);
+          if (event.code === 4001) {
+            this._setStatus('offline', pairingNotice || 'Pair on the TV');
+            return;
+          }
           if (this.stopped) return;
           this._setStatus('reconnecting', 'Reconnecting...');
           this._scheduleReconnect();
         };
 
-        this.ws.onerror = () => { try { this.ws.close(); } catch (_) {} };
       }
 
       shutdown() {
@@ -1476,13 +1870,11 @@
         this.reconnectTimer = setTimeout(() => this.connect(true), delay);
       }
 
-      send(payload) {
-        if (this.isConnected) {
-          this.ws.send(JSON.stringify(payload));
-          return true;
+      send(payload, done) {
+        if (this.isConnected && this.ws.send(payload, done)) return true;
+        if (!payload.cmd.startsWith('live_') && !['mouse_move', 'mouse_scroll', 'release_all'].includes(payload.cmd)) {
+          Toast.show(this.isConnected ? 'Input busy. Try again.' : 'Connect or pair with the TV first.', 'error');
         }
-        Toast.show('TV disconnected — retrying...', 'error');
-        if (this.state !== 'reconnecting') this.connect(true);
         return false;
       }
 
@@ -1500,7 +1892,7 @@
             this._missedPings = 0;
           }
           this.lastPingAt = Date.now();
-          this.ws.send(JSON.stringify({ cmd: 'ping', ts: this.lastPingAt }));
+          this.ws.send({ cmd: 'ping' });
         }
       }
 
@@ -1530,6 +1922,10 @@
     );
 
     async function fetchApps() {
+      if (location.origin === 'https://momtv.invalid') {
+        socket.send({cmd:'get_apps'}, data => renderApps(data.apps || []));
+        return;
+      }
       try {
         const res = await fetch('/api/apps', { headers: authHeaders() });
         if (res.ok) {
@@ -1552,7 +1948,7 @@
 
       for (const app of apps) {
         const id = app.id || app.app || 'app';
-        const pill = document.createElement('div');
+        const pill = document.createElement('button');
         pill.className = `app-pill pill-${esc(id)}`;
         pill.onclick = () => Commands.launchApp(app.url || id, app.name || id);
 
@@ -1574,24 +1970,9 @@
        6. Command dispatch — key presses, home, volume, app launch
        --------------------------------------------------------------------- */
     const Commands = (() => {
-      const DISCRETE_KEYS = new Set(['up', 'down', 'left', 'right', 'ok', 'enter', 'back']);
-      const DEBOUNCE_MS = CONFIG.DEBOUNCE_MS;
-      let lastSentAt = 0;
-
-      function sendKey(rawKey, opts = {}) {
+      function sendKey(rawKey) {
         const key = (rawKey || '').toLowerCase();
-        const now = Date.now();
-        const isRepeat = Boolean(opts.repeat);
-
-        // Intentional auto-repeat bypasses the accidental-double-tap debounce;
-        // the server still applies its own 80ms per-session debounce.
-        if (!isRepeat && DISCRETE_KEYS.has(key)) {
-          if (now - lastSentAt < DEBOUNCE_MS) return;
-          lastSentAt = now;
-        }
-
-        if (isRepeat) Haptics.trigger('light');
-        else if (key === 'ok' || key === 'enter') Haptics.trigger('firm');
+        if (key === 'ok' || key === 'enter') Haptics.trigger('firm');
         else if (key === 'back' || key === 'f11') Haptics.trigger('double');
         else Haptics.trigger('light');
 
@@ -1613,12 +1994,20 @@
 
       function launchApp(target, displayName) {
         Haptics.trigger('medium');
-        socket.send({ cmd: 'launch', app: target, url: target });
+        socket.send({ cmd: 'launch', app: target, url: target }, ack => {
+          if (ack.status === 'ok' && !qs('apps-page').hidden) page('remote');
+        });
         const name = displayName || target;
         Toast.show(`Launching ${name.charAt(0).toUpperCase()}${name.slice(1)}...`, 'info');
       }
 
-      return { sendKey, sendHome, sendVolume, launchApp };
+      function netmirrorBrowser() {
+        socket.send({cmd:'netmirror_browser'}, ack => {
+          if (ack.status === 'ok') Toast.show('Complete any verification in the Windows browser.', 'info');
+        });
+      }
+
+      return { sendKey, sendHome, sendVolume, launchApp, netmirrorBrowser };
     })();
 
     /* ---------------------------------------------------------------------
@@ -1645,6 +2034,8 @@
         el.addEventListener('pointerup', stop);
         el.addEventListener('pointerleave', stop);
         el.addEventListener('pointercancel', stop);
+        el.addEventListener('lostpointercapture', stop);
+        window.addEventListener('blur', stop);
       }
     }
 
@@ -1713,7 +2104,7 @@
       function beginHold() {
         stopRepeat();
         holdTimer = setTimeout(() => {
-          repeatTimer = setInterval(() => Commands.sendKey(currentKey, { repeat: true }), CONFIG.REPEAT_MS);
+          repeatTimer = setInterval(() => Commands.sendKey(currentKey), CONFIG.REPEAT_MS);
         }, CONFIG.HOLD_DELAY_MS);
       }
 
@@ -1728,7 +2119,7 @@
           currentKey = resolveKey(e.clientX, e.clientY);
           setActiveVisual(currentKey);
           Commands.sendKey(currentKey);
-          beginHold();
+          if (currentKey !== "ok") beginHold();
         });
 
         // Finger sliding across the wheel changes zones instantly, exactly
@@ -1736,7 +2127,7 @@
         plate.addEventListener('pointermove', (e) => {
           if (e.pointerId !== activePointerId) return;
           const key = resolveKey(e.clientX, e.clientY);
-          if (key !== currentKey) {
+          if (key !== currentKey && key !== "ok" && currentKey !== "ok") {
             currentKey = key;
             setActiveVisual(key);
             Commands.sendKey(key);
@@ -1753,6 +2144,8 @@
         };
         plate.addEventListener('pointerup', endPointer);
         plate.addEventListener('pointercancel', endPointer);
+        plate.addEventListener('lostpointercapture', endPointer);
+        window.addEventListener('blur', () => endPointer({pointerId:activePointerId}));
         // Safety net if pointer capture is unavailable on old engines.
         window.addEventListener('pointerup', endPointer);
       }
@@ -1803,18 +2196,30 @@
 
       function openModal() {
         Haptics.trigger('medium');
+        qs('confirm-off').hidden = true;
+        qs('power-actions-list').hidden = false;
         qs('power-modal').classList.add('active');
         const closeBtn = qs('power-modal').querySelector('.modal-close-btn');
         if (closeBtn) setTimeout(() => closeBtn.focus(), 120);
       }
       function closeModal() { qs('power-modal').classList.remove('active'); disarmExit(); }
 
+      function askShutdown() {
+        qs('power-actions-list').hidden = true;
+        qs('confirm-off').hidden = false;
+        qs('confirm-off').querySelector('button').focus();
+      }
+
       function confirmAction(action) {
+        if (action === 'shutdown' && qs('confirm-off').hidden) return;
         Haptics.trigger('long');
-        socket.send({ cmd: 'power', action });
+        if (Mode.current() === 'live') Mode.switch('remote');
         closeModal();
-        const labels = { sleep: 'TV Standby', screen_off: 'Screen Blanked', wake: 'Screen Woken' };
-        Toast.show(labels[action] || 'Power Action Sent', 'success');
+        qs('confirm-off').hidden = true;
+        socket.send({ cmd: 'power', action, confirmed: action === 'shutdown' }, ack => {
+          if (ack.status === 'ok') Toast.show('Power request accepted', 'success');
+          else Toast.show(ack.error?.message || 'Power request failed', 'error');
+        });
       }
 
       function disarmExit() {
@@ -1843,7 +2248,6 @@
         Haptics.trigger('long');
         closeModal();
         socket.send({ cmd: 'kiosk_close' });
-        fetch('/api/kiosk/close', { method: 'POST', headers: authHeaders() }).catch(() => {});
         Toast.show('Returned to Windows Desktop', 'success');
       }
 
@@ -1858,7 +2262,7 @@
         });
       }
 
-      return { openModal, closeModal, confirm: confirmAction, exitToWindows, init };
+      return { openModal, closeModal, askShutdown, confirm: confirmAction, exitToWindows, init };
     })();
 
     /* ---------------------------------------------------------------------
@@ -1868,7 +2272,6 @@
       let recognition = null;
       let isListening = false;
       let currentLang = 'en-IN';
-      let lastTypedLength = 0;
 
       const modalEl = qs('search-hub-modal');
       const inputEl = qs('hub-search-input');
@@ -1895,26 +2298,21 @@
         inputEl.value = '';
         inputEl.focus();
         clearBtn.style.display = 'none';
-        lastTypedLength = 0;
       }
 
       function onInput(value) {
         clearBtn.style.display = value ? 'flex' : 'none';
-        const syncCb = qs('hub-sync-toggle-cb');
-        if (syncCb && syncCb.checked) {
-          if (value.length > lastTypedLength) socket.send({ cmd: 'text', value: value.slice(lastTypedLength) });
-          else if (value.length < lastTypedLength) socket.send({ cmd: 'key', key: 'backspace' });
-        }
-        lastTypedLength = value.length;
       }
 
       function sendLiveText() {
-        const text = inputEl.value.trim();
-        if (!text) { Toast.show('Type text first to send to TV', 'error'); inputEl.focus(); return; }
-        Haptics.trigger('firm');
-        socket.send({ cmd: 'text', value: text });
-        Toast.show(`Typed on TV: "${text}"`, 'success');
-        close();
+        const text = inputEl.value;
+        if (!text) { inputEl.focus(); return; }
+        if (socket.send({ cmd: 'text', value: text }, (ack) => {
+          if (ack.status === 'ok') Toast.show('Sent to TV', 'success');
+        })) {
+          inputEl.value = '';
+          close();
+        }
       }
 
       function setLanguage(lang) {
@@ -1928,11 +2326,30 @@
 
       function toggleListening() { isListening ? stopListening() : startListening(); }
 
+      function voiceResult(text, error) {
+        stopListening();
+        if (!modalEl.classList.contains('active')) return;
+        if (text) {
+          inputEl.value = text;
+          onInput(text);
+        }
+        statusEl.textContent = error || (text ? 'Check your words and choose where to search.' : 'Tap the mic to try again.');
+      }
+
       function startListening() {
+        if (location.origin === 'https://momtv.invalid') {
+          const port = socket.ws?.ws?.port;
+          if (!port) return voiceResult('', 'Connect to the laptop first.');
+          isListening = true;
+          micBtn.classList.add('listening');
+          statusEl.textContent = 'Opening voice search…';
+          port.postMessage('voice:' + currentLang);
+          return;
+        }
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) {
-          statusEl.textContent = 'Voice not supported. Please use Chrome/Safari';
-          Toast.show('Voice search not supported on this browser', 'error');
+        if (!SR || !window.isSecureContext) {
+          statusEl.textContent = 'Use the mic on your phone keyboard or open the Android app.';
+          inputEl.focus();
           return;
         }
 
@@ -1990,7 +2407,6 @@
         Haptics.trigger('firm');
         stopListening();
         socket.send({ cmd: 'search', query, destination });
-        fetch(`/api/search?query=${encodeURIComponent(query)}&destination=${destination}`, { method: 'POST', headers: authHeaders() }).catch(() => {});
 
         const names = { youtube: 'YouTube', hotstar: 'Hotstar', web: 'Google Web' };
         Toast.show(`Searching ${names[destination] || destination}: "${query}"`, 'info');
@@ -2006,7 +2422,7 @@
         executeDestination(destination);
       }
 
-      return { open, close, clearInput, onInput, sendLiveText, setLanguage, toggleListening, stopListening, executeDestination, execute, quickFill };
+      return { open, close, clearInput, onInput, sendLiveText, setLanguage, toggleListening, stopListening, voiceResult, executeDestination, execute, quickFill };
     })();
 
     /* ---------------------------------------------------------------------
@@ -2017,9 +2433,15 @@
         Haptics.trigger('light');
         qs('pairing-modal').classList.add('active');
         const host = window.location.hostname || 'localhost';
+        if (location.origin === 'https://momtv.invalid') {
+          qs('info-remote-url').previousElementSibling.textContent = 'Phone ID';
+          qs('info-remote-url').textContent = socket.phoneId || 'Connecting';
+          qs('info-ws-url').previousElementSibling.textContent = 'Connection';
+          qs('info-ws-url').textContent = 'Pinned TLS';
+          return;
+        }
         qs('info-remote-url').textContent = `http://${host}:8765/`;
         qs('info-ws-url').textContent = `ws://${host}:8766`;
-        qs('pairing-qr-img').src = `/api/qr.svg?t=${Date.now()}`;
       }
       function close() { qs('pairing-modal').classList.remove('active'); }
       return { open, close };
@@ -2028,45 +2450,98 @@
     /* ---------------------------------------------------------------------
        13. Mode switcher (D-Pad remote <-> Magic trackpad)
        --------------------------------------------------------------------- */
+    const LiveView = new MomTVLive.LiveScreenView(qs('view-live'), (data, done) => socket.send(data, done));
+
+    function setPage(name) {
+      document.querySelector('main').dataset.page = name;
+      qs('apps-page').hidden = name !== 'apps';
+      qs('player-page').hidden = name !== 'player';
+      for (const button of qs('dock').children)
+        button.setAttribute('aria-current', String(button.dataset.page === name));
+      window.scrollTo(0, 0);
+    }
+
+    function page(name) {
+      if (name === 'type') {
+        if (Mode.current() === 'live') Mode.switch('remote');
+        return SearchHub.open();
+      }
+      if (name === 'laptop') return Mode.switch('trackpad');
+      Mode.switch('remote');
+      setPage(name);
+      if (name === 'player') MomAethvyrControls.refresh();
+    }
+
     const Mode = (() => {
       let current = 'remote';
 
       function switchTo(mode) {
+        const tab = qs('btn-mode-' + mode);
+        const note = qs('access-note');
+        if (tab.getAttribute('aria-disabled') === 'true') {
+          note.textContent = tab.title;
+          note.hidden = false;
+          return;
+        }
+        note.hidden = true;
+        setPage(mode === 'remote' ? 'remote' : 'laptop');
         if (mode === current) return;
+        if (current === 'live') LiveView.stop();
+        Trackpad.cancel();
+        Keyboard.cancel(false);
         current = mode;
         Haptics.trigger('click');
 
-        const slider = qs('mode-slider');
-        const btnRemote = qs('btn-mode-remote');
-        const btnTrackpad = qs('btn-mode-trackpad');
-        const viewRemote = qs('view-remote');
-        const viewTrackpad = qs('view-trackpad');
+        const isRemote = mode === 'remote';
+        const isLive = mode === 'live';
+        qs('btn-mode-remote').classList.toggle('active', isRemote);
+        qs('btn-mode-trackpad').classList.toggle('active', mode === 'trackpad');
+        qs('btn-mode-desktop').classList.toggle('active', mode === 'desktop');
+        qs('btn-mode-live').classList.toggle('active', isLive);
+        qs('view-remote').style.display = isRemote ? 'flex' : 'none';
+        qs('view-trackpad').style.display = isRemote || isLive ? 'none' : 'flex';
+        qs('view-live').hidden = !isLive;
+        qs('desktop-tools').hidden = mode !== 'desktop';
+        qs('pad-scroll').setAttribute('aria-pressed','false');
+        qs('trackpad-card').classList.remove('scrolling');
+        document.querySelector('.trackpad-center-label').textContent = 'Swipe to move';
+        qs('pad-caption').textContent = 'Two fingers to scroll';
 
-        if (mode === 'trackpad') {
-          slider.style.transform = 'translateX(100%)';
-          slider.style.background = 'linear-gradient(135deg, rgba(35, 211, 238, 0.25) 0%, rgba(49, 103, 255, 0.35) 100%)';
-          slider.style.borderColor = 'rgba(35, 211, 238, 0.45)';
-          slider.style.boxShadow = '0 0 16px rgba(35, 211, 238, 0.3)';
-          btnRemote.classList.remove('active');
-          btnTrackpad.classList.add('active');
-          viewRemote.style.display = 'none';
-          viewTrackpad.style.display = 'flex';
-          Toast.show('Magic Trackpad Active', 'info');
-          socket.send({ cmd: 'mouse_move', dx: 0, dy: 0 });
-        } else {
-          slider.style.transform = 'translateX(0)';
-          slider.style.background = 'linear-gradient(135deg, rgba(229, 37, 29, 0.25) 0%, rgba(255, 176, 32, 0.25) 100%)';
-          slider.style.borderColor = 'rgba(229, 37, 29, 0.45)';
-          slider.style.boxShadow = '0 0 16px rgba(229, 37, 29, 0.3)';
-          btnRemote.classList.add('active');
-          btnTrackpad.classList.remove('active');
-          viewTrackpad.style.display = 'none';
-          viewRemote.style.display = 'flex';
-          Toast.show('Remote D-Pad Active', 'info');
-          socket.send({ cmd: 'cursor' });
+        if (isLive) LiveView.listDisplays();
+        else if (socket.isConnected) sync();
+        if (!isLive) {
+          try { localStorage.setItem('momtv_remote_mode', mode); } catch (_) {}
         }
+      }
 
-        try { localStorage.setItem('momtv_remote_mode', mode); } catch (_) {}
+      function sync() {
+        if (current === 'live') return;
+        socket.send({ cmd: 'mode', mode: current }, (ack) => {
+          if (ack.status === 'error' && current !== 'remote') switchTo('remote');
+        });
+      }
+
+      function authorize(data) {
+        const desktop = qs('btn-mode-desktop'), live = qs('btn-mode-live');
+        const upgrade = data.phone_id && !data.desktop_enabled ?
+          'Restart MOM TV on Windows. Enable Windows access and approve phone ' + data.phone_id + ' if prompted.' :
+          data.phone_id ?
+          'On Windows, restart MOM TV and answer Y for Windows access and phone ' + data.phone_id + '. Then reopen the app.' :
+          'Enable Windows access at startup, then pair again using the TV checkbox.';
+        const reason = !data.desktop_allowed ? upgrade : !data.live_enabled ?
+          'Enable Live Screen at Windows startup.' : 'Use the Android app or HTTPS and check capture dependencies.';
+        for (const [tab, allowed] of [[desktop,data.desktop_allowed], [live,data.live_allowed]]) {
+          tab.disabled = false;
+          tab.setAttribute('aria-disabled', String(!allowed));
+          tab.title = allowed ? '' : reason;
+        }
+        qs('access-note').hidden = true;
+        LiveView.configure(data.frame_preview);
+        if (!data.desktop_allowed && current === 'desktop') switchTo('trackpad');
+        if (current === 'live') {
+          if (!data.live_allowed) switchTo('remote');
+          else LiveView.listDisplays();
+        }
       }
 
       function restore() {
@@ -2075,7 +2550,7 @@
         } catch (_) {}
       }
 
-      return { switch: switchTo, restore, current: () => current };
+      return { switch: switchTo, restore, sync, authorize, current: () => current };
     })();
 
     /* ---------------------------------------------------------------------
@@ -2083,188 +2558,186 @@
            sensitivity persistence, mouse-drag support for desktop testing
        --------------------------------------------------------------------- */
     const Trackpad = (() => {
-      const SENS_KEY = 'momtv_sens';
-      let sensitivity = 1.5;
       const card = qs('trackpad-card');
-      const scrollStrip = qs('trackpad-scroll-strip');
-      const thumbDot = qs('trackpad-thumb-dot');
-      const tapRipple = qs('trackpad-tap-ripple');
-      if (!card) return { init() {}, setSensitivity() {}, restore() {}, leftClick() {}, rightClick() {}, scrollBy() {}, recenter() {} };
+      const strip = qs('trackpad-scroll-strip');
+      const pointers = new Map();
+      let sensitivity = 1.5;
+      let gesture = null, dragging = false, hold = 0, frame = 0, previousTap = 0;
+      let batch = null, motionInFlight = 0, generation = 0;
 
-      let startX = 0, startY = 0, lastX = 0, lastY = 0, startTime = 0, totalDistance = 0;
-      let scrollStripActive = false, twoFingerScroll = false, lastTwoFingerY = 0;
+      function flush(force = false) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        if (!batch || (!force && motionInFlight)) return;
+        const payload = batch;
+        const epoch = generation;
+        if (socket.send(payload, () => {
+          if (epoch !== generation) return;
+          motionInFlight--;
+          if (batch && !frame) frame = requestAnimationFrame(() => flush());
+        })) {
+          batch = null;
+          motionInFlight++;
+        } else if (force || !socket.isConnected) {
+          batch = null;
+        } else {
+          frame = requestAnimationFrame(() => flush());
+        }
+      }
 
-      // rAF batching for move/scroll packets keeps the socket from being flooded.
-      let pendingDx = 0, pendingDy = 0, moveQueued = false;
-      let pendingScroll = 0, scrollQueued = false;
+      function queue(cmd, dx, dy) {
+        if (batch && batch.cmd !== cmd) flush(true);
+        batch ??= { cmd, dx: 0, dy: 0 };
+        const limit = cmd === 'mouse_move' ? 8192 : 4096;
+        batch.dx = Math.max(-limit, Math.min(limit, batch.dx + dx));
+        batch.dy = Math.max(-limit, Math.min(limit, batch.dy + dy));
+        if (!frame) frame = requestAnimationFrame(() => flush());
+      }
 
-      function queueMove(dx, dy) {
-        pendingDx += dx; pendingDy += dy;
-        if (moveQueued) return;
-        moveQueued = true;
-        requestAnimationFrame(() => {
-          if (Math.abs(pendingDx) > 0.05 || Math.abs(pendingDy) > 0.05) {
-            socket.send({ cmd: 'mouse_move', dx: Math.round(pendingDx * 10) / 10, dy: Math.round(pendingDy * 10) / 10 });
+      function feedback(type) {
+        if (qs('trackpad-haptics').checked) Haptics.trigger(type);
+      }
+
+      function click(button) {
+        flush(true);
+        feedback('firm');
+        socket.send({ cmd: 'mouse_click', button });
+      }
+
+      function begin(event) {
+        if (event.button !== 0 || !socket.isConnected || pointers.has(event.pointerId)) return;
+        if (pointers.size >= 2) { cancel(); return; }
+        card.setPointerCapture(event.pointerId);
+        const point = { x: event.clientX, y: event.clientY };
+        pointers.set(event.pointerId, point);
+        if (pointers.size === 2) {
+          clearTimeout(hold);
+          flush(true);
+          if (dragging) endDrag();
+          gesture.two = true;
+          gesture.twoAt = performance.now();
+          return;
+        }
+        const now = performance.now();
+        gesture = { start: now, distance: 0, two: false, strip: card.classList.contains('scrolling') || Boolean(strip?.contains(event.target)) };
+        if (event.pointerType === 'touch' && !gesture.strip && now - previousTap < 350) {
+          hold = setTimeout(() => {
+            if (!gesture || gesture.two || gesture.distance > 7) return;
+            flush(true);
+            dragging = socket.send({ cmd: 'mouse_button', button: 'left', action: 'down' });
+            previousTap = 0;
+            if (dragging) feedback('medium');
+          }, 180);
+        }
+      }
+
+      function move(event) {
+        const point = pointers.get(event.pointerId);
+        if (!point || !gesture) return;
+        const dx = event.clientX - point.x, dy = event.clientY - point.y;
+        point.x = event.clientX;
+        point.y = event.clientY;
+        const distance = Math.hypot(dx, dy);
+        gesture.distance += distance;
+        if (gesture.distance > 7) clearTimeout(hold);
+        if (pointers.size === 2 || gesture.strip) {
+          if (gesture.distance > 5) {
+            const scale = gesture.strip ? 3 : 1.5;
+            const vertical = gesture.strip || Math.abs(dy) >= Math.abs(dx);
+            queue('mouse_scroll', vertical ? 0 : -dx * scale, vertical ? -dy * scale : 0);
           }
-          pendingDx = 0; pendingDy = 0; moveQueued = false;
-        });
+        } else if (!gesture.two) {
+          const precision = qs('trackpad-precision').checked;
+          const acceleration = qs('trackpad-acceleration').checked && !precision ? 1 + Math.min(distance / 30, 1) : 1;
+          const scale = sensitivity * acceleration * (precision ? 0.35 : 1);
+          queue('mouse_move', dx * scale, dy * scale);
+        }
       }
 
-      function queueScroll(dy) {
-        pendingScroll += dy;
-        if (scrollQueued) return;
-        scrollQueued = true;
-        requestAnimationFrame(() => {
-          if (Math.abs(pendingScroll) > 0.5) socket.send({ cmd: 'mouse_scroll', dy: Math.round(pendingScroll) });
-          pendingScroll = 0; scrollQueued = false;
-        });
+      function endDrag() {
+        flush(true);
+        socket.send({ cmd: 'mouse_button', button: 'left', action: 'up' });
+        dragging = false;
       }
 
-      function showTapRipple(x, y) {
-        const rect = card.getBoundingClientRect();
-        tapRipple.style.left = `${x - rect.left}px`;
-        tapRipple.style.top = `${y - rect.top}px`;
-        tapRipple.classList.remove('pulse');
-        void tapRipple.offsetWidth; // force reflow to restart animation
-        tapRipple.classList.add('pulse');
+      function end(event) {
+        if (!pointers.delete(event.pointerId)) return;
+        clearTimeout(hold);
+        if (pointers.size) return;
+        flush(true);
+        const now = performance.now();
+        if (dragging) endDrag();
+        else if (gesture && !gesture.strip && gesture.distance < 8 && now - gesture.start < 420) {
+          if (gesture.two && now - gesture.twoAt < 300) {
+            const shortcut = qs('trackpad-two-tap').value;
+            if (shortcut === 'right' || shortcut === 'middle') click(shortcut);
+          } else if (!gesture.two && now - gesture.start < 250) {
+            click('left');
+            previousTap = now;
+          }
+        }
+        gesture = null;
       }
 
-      function setSensitivity(val, opts = {}) {
-        sensitivity = val;
-        if (!opts.silent) Haptics.trigger('light');
-        qs('sens-1').classList.toggle('active', val === 1.0);
-        qs('sens-15').classList.toggle('active', val === 1.5);
-        qs('sens-2').classList.toggle('active', val === 2.0);
-        try { localStorage.setItem(SENS_KEY, String(val)); } catch (_) {}
-        if (!opts.silent) Toast.show(`Trackpad speed: ${val}x`, 'info');
+      function cancel(release = true) {
+        clearTimeout(hold);
+        cancelAnimationFrame(frame);
+        frame = 0;
+        batch = null;
+        generation++;
+        motionInFlight = 0;
+        const captured = [...pointers.keys()];
+        pointers.clear();
+        for (const id of captured) if (card.hasPointerCapture(id)) card.releasePointerCapture(id);
+        gesture = null;
+        dragging = false;
+        previousTap = 0;
+        if (release && socket.isConnected) socket.send({ cmd: 'release_all' });
+      }
+
+      function setSensitivity(value) {
+        if (![1, 1.5, 2].includes(value)) return;
+        sensitivity = value;
+        for (const [id, option] of [['sens-1', 1], ['sens-15', 1.5], ['sens-2', 2]]) {
+          qs(id).classList.toggle('active', option === value);
+        }
+        try { localStorage.setItem('momtv_sens', String(value)); } catch (_) {}
       }
 
       function restore() {
-        try {
-          const saved = parseFloat(localStorage.getItem(SENS_KEY));
-          if ([1.0, 1.5, 2.0].includes(saved)) setSensitivity(saved, { silent: true });
-        } catch (_) {}
+        try { setSensitivity(Number(localStorage.getItem('momtv_sens')) || 1.5); } catch (_) {}
       }
-
-      function leftClick() { Haptics.trigger('firm'); socket.send({ cmd: 'mouse_click', button: 'left' }); }
-      function rightClick() { Haptics.trigger('medium'); socket.send({ cmd: 'mouse_click', button: 'right' }); }
-      function scrollBy(dy) { Haptics.trigger('light'); socket.send({ cmd: 'mouse_scroll', dy }); }
-      function recenter() { Haptics.trigger('medium'); socket.send({ cmd: 'mouse_move', dx: 0, dy: 0 }); Toast.show('Cursor Centered', 'info'); }
 
       function init() {
-        /* ---- Touch (phone) ---- */
-        card.addEventListener('touchstart', (e) => {
-          const touches = e.touches;
-          startTime = performance.now();
-          totalDistance = 0;
-          card.classList.add('active-touch');
-
-          if (touches.length === 1) {
-            const t = touches[0];
-            startX = lastX = t.clientX;
-            startY = lastY = t.clientY;
-
-            const stripRect = scrollStrip.getBoundingClientRect();
-            scrollStripActive = t.clientX >= stripRect.left;
-            scrollStrip.classList.toggle('active-scroll', scrollStripActive);
-            if (scrollStripActive) Haptics.trigger('light');
-
-            const cardRect = card.getBoundingClientRect();
-            thumbDot.style.left = `${t.clientX - cardRect.left}px`;
-            thumbDot.style.top = `${t.clientY - cardRect.top}px`;
-            thumbDot.style.opacity = '1';
-            twoFingerScroll = false;
-          } else if (touches.length >= 2) {
-            twoFingerScroll = true;
-            lastTwoFingerY = (touches[0].clientY + touches[1].clientY) / 2;
-            thumbDot.style.opacity = '0';
-            Haptics.trigger('light');
-          }
-        }, { passive: false });
-
-        card.addEventListener('touchmove', (e) => {
-          e.preventDefault();
-          const touches = e.touches;
-
-          if (touches.length === 1 && !twoFingerScroll) {
-            const t = touches[0];
-            const dx = t.clientX - lastX;
-            const dy = t.clientY - lastY;
-            lastX = t.clientX; lastY = t.clientY;
-            totalDistance += Math.hypot(dx, dy);
-
-            const cardRect = card.getBoundingClientRect();
-            thumbDot.style.left = `${t.clientX - cardRect.left}px`;
-            thumbDot.style.top = `${t.clientY - cardRect.top}px`;
-
-            if (scrollStripActive) {
-              queueScroll(-dy * 2.8);
-            } else {
-              const stepDist = Math.hypot(dx, dy);
-              const accel = stepDist > 2.5 ? Math.min(2.5, 1.0 + stepDist * 0.045) : 1.0;
-              queueMove(dx * sensitivity * accel, dy * sensitivity * accel);
-            }
-          } else if (touches.length >= 2) {
-            const curAvgY = (touches[0].clientY + touches[1].clientY) / 2;
-            const deltaY = lastTwoFingerY - curAvgY;
-            lastTwoFingerY = curAvgY;
-            totalDistance += Math.abs(deltaY);
-            queueScroll(deltaY * 2.4);
-          }
-        }, { passive: false });
-
-        const onTouchEnd = () => {
-          card.classList.remove('active-touch');
-          scrollStrip.classList.remove('active-scroll');
-          thumbDot.style.opacity = '0';
-
-          const elapsed = performance.now() - startTime;
-          if (elapsed < 200 && totalDistance < 10 && !twoFingerScroll && !scrollStripActive) {
-            Haptics.trigger('click');
-            socket.send({ cmd: 'mouse_click', button: 'left' });
-            showTapRipple(lastX, lastY);
-          }
-          scrollStripActive = false;
-          twoFingerScroll = false;
-        };
-
-        card.addEventListener('touchend', onTouchEnd, { passive: true });
-        card.addEventListener('touchcancel', onTouchEnd, { passive: true });
-
-        /* ---- Mouse (desktop testing): drag to move, quick click to select ---- */
-        let mouseDrag = null;
-
-        card.addEventListener('pointerdown', (e) => {
-          if (e.pointerType !== 'mouse') return;
-          e.preventDefault();
-          try { card.setPointerCapture(e.pointerId); } catch (_) {}
-          mouseDrag = { x: e.clientX, y: e.clientY, dist: 0, t: performance.now() };
+        card.style.touchAction = 'none';
+        card.addEventListener('pointerdown', begin);
+        card.addEventListener('pointermove', move);
+        card.addEventListener('pointerup', end);
+        for (const event of ['pointercancel', 'lostpointercapture']) {
+          card.addEventListener(event, (e) => { if (pointers.has(e.pointerId)) cancel(); });
+        }
+        card.addEventListener('contextmenu', (e) => e.preventDefault());
+        window.addEventListener('resize', () => cancel());
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) cancel();
         });
-
-        card.addEventListener('pointermove', (e) => {
-          if (e.pointerType !== 'mouse' || !mouseDrag) return;
-          const dx = e.clientX - mouseDrag.x;
-          const dy = e.clientY - mouseDrag.y;
-          mouseDrag.x = e.clientX; mouseDrag.y = e.clientY;
-          mouseDrag.dist += Math.hypot(dx, dy);
-          queueMove(dx * sensitivity * 1.8, dy * sensitivity * 1.8);
-        });
-
-        const endMouseDrag = (e) => {
-          if (e.pointerType !== 'mouse' || !mouseDrag) return;
-          const quick = performance.now() - mouseDrag.t < 250 && mouseDrag.dist < 8;
-          mouseDrag = null;
-          if (quick) {
-            Haptics.trigger('click');
-            socket.send({ cmd: 'mouse_click', button: 'left' });
-            showTapRipple(e.clientX, e.clientY);
-          }
-        };
-        card.addEventListener('pointerup', endMouseDrag);
-        card.addEventListener('pointercancel', endMouseDrag);
       }
 
-      return { init, setSensitivity, restore, leftClick, rightClick, scrollBy, recenter };
+      return {
+        init, cancel, restore, setSensitivity,
+        toggleScroll() {
+          cancel();
+          const scroll = card.classList.toggle('scrolling');
+          qs('pad-scroll').setAttribute('aria-pressed', String(scroll));
+          card.querySelector('.trackpad-center-label').textContent = scroll ? 'Swipe to scroll' : 'Swipe to move';
+          qs('pad-caption').textContent = scroll ? 'Tap Scroll mode to finish' : 'Two fingers to scroll';
+        },
+        leftClick: () => click('left'), rightClick: () => click('right'),
+        middleClick: () => click('middle'),
+        scrollBy: (dy) => { flush(true); socket.send({ cmd: 'mouse_scroll', dy }); },
+        recenter: () => { flush(true); socket.send({ cmd: 'mouse_center' }); },
+        combo: (keys) => socket.send({ cmd: 'combo', keys }),
+      };
     })();
 
     /* ---------------------------------------------------------------------
@@ -2282,6 +2755,34 @@
         return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable);
       }
 
+      const forwarded = new Map();
+      const physicalKeys = {
+        ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+        Enter: 'enter', Escape: 'escape', Backspace: 'backspace', Delete: 'delete',
+        Tab: 'tab', Home: 'home_key', End: 'end', Space: 'space',
+        PageUp: 'pageup', PageDown: 'pagedown',
+      };
+
+      function physicalKey(code) {
+        if (/^(Key[A-Z]|Digit[0-9])$/.test(code)) return code.at(-1).toLowerCase();
+        if (/^(F[1-9]|F1[0-2]|(Shift|Control|Alt)(Left|Right)|Insert|CapsLock|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Backquote|Comma|Period|Slash)$/.test(code)) {
+          return code.toLowerCase();
+        }
+        return physicalKeys[code];
+      }
+
+      function onKeyup(e) {
+        if (!forwarded.has(e.code)) return;
+        e.preventDefault();
+        socket.send({ cmd: 'key', key: forwarded.get(e.code), action: 'up' });
+        forwarded.delete(e.code);
+      }
+
+      function cancel(release = true) {
+        if (forwarded.size && release) socket.send({ cmd: 'release_all' });
+        forwarded.clear();
+      }
+
       function onKeydown(e) {
         const modalId = UI.topOpenModal();
         if (modalId) {
@@ -2289,7 +2790,15 @@
           else if (e.key === 'Tab') UI.trapTab(modalId, e);
           return;
         }
-        if (isTyping()) return;
+        if (isTyping() || e.isComposing || Mode.current() === 'live') return;
+        if (Mode.current() !== 'remote' && qs('trackpad-keyboard').checked) {
+          const key = physicalKey(e.code);
+          if (!key || e.metaKey) return;
+          e.preventDefault();
+          const action = forwarded.has(e.code) ? 'repeat' : 'down';
+          if (socket.send({ cmd: 'key', key, action })) forwarded.set(e.code, key);
+          return;
+        }
 
         const alias = KEY_ALIASES[e.key];
         if (alias) { e.preventDefault(); Commands.sendKey(alias); return; }
@@ -2306,8 +2815,14 @@
         }
       }
 
-      function init() { window.addEventListener('keydown', onKeydown); }
-      return { init };
+      function init() {
+        window.addEventListener('keydown', onKeydown);
+        window.addEventListener('keyup', onKeyup);
+        window.addEventListener('blur', () => cancel());
+        document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
+        qs('trackpad-keyboard').addEventListener('change', () => cancel());
+      }
+      return { init, cancel };
     })();
 
     /* ---------------------------------------------------------------------
@@ -2318,6 +2833,7 @@
         window.addEventListener('offline', () => {
           Toast.show('Network offline — check Wi-Fi', 'error');
           socket.markOffline();
+          if (LiveView.peer || LiveView.frames) LiveView.stop('Network offline');
         });
         window.addEventListener('online', () => {
           Toast.show('Back online — reconnecting', 'info');
@@ -2371,7 +2887,7 @@
       });
     }
 
-    function boot() {
+    async function boot() {
       DPad.init();
       Trackpad.init();
       Trackpad.restore();
@@ -2385,10 +2901,10 @@
       socket.onMessage((data) => {
         if (data.type === 'apps_updated') fetchApps();
       });
+      await redeemPairingLink();
       socket.connect();
-      fetchApps();
 
-      registerServiceWorker();
+      if (location.origin !== 'https://momtv.invalid') registerServiceWorker();
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
@@ -2396,7 +2912,10 @@
           if (!socket.isConnected && Net.isOnline()) socket.connect(true);
         }
       });
-      window.addEventListener('pagehide', () => socket.shutdown());
+      window.addEventListener('pagehide', () => { Trackpad.cancel(); socket.shutdown(); });
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) { socket.stopped = false; socket.connect(); }
+      });
       window.addEventListener('load', requestWakeLock);
       document.addEventListener('touchstart', requestWakeLock, { once: true });
     }
@@ -2408,7 +2927,7 @@
     }
 
     return {
-      commands: Commands,
+      page, commands: Commands,
       searchHub: SearchHub,
       power: Power,
       pairing: Pairing,

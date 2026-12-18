@@ -7,6 +7,7 @@ Security: SSRF protection, DNS rebinding mitigation, thread-safe atomic file ope
 import os
 import json
 import time
+import uuid
 import re
 import html
 import socket
@@ -40,6 +41,9 @@ CORE_SHORTCUTS = {
     "youtube": "https://www.youtube.com/tv",
     "youtubetv": "https://www.youtube.com/tv",
 }
+for entry in DEFAULT_APPS:
+    for field in ("id", "app", "name"):
+        CORE_SHORTCUTS[entry[field].lower()] = entry["url"]
 RESERVED_SHORTCUTS = set(CORE_SHORTCUTS.keys())
 APP_SHORTCUTS = dict(CORE_SHORTCUTS)
 
@@ -77,7 +81,7 @@ def _atomic_write_apps(custom_data: list | dict) -> bool:
 
 
 def load_all_apps() -> list[dict]:
-    """Load default app (YouTube TV) combined with custom user apps from apps.json."""
+    """Load default apps combined with custom user apps from apps.json."""
     with _APPS_LOCK:
         apps = [dict(a) for a in DEFAULT_APPS]
         seen_ids = {a["id"].lower() for a in DEFAULT_APPS}
@@ -166,12 +170,18 @@ def save_custom_app(app_data: dict) -> dict:
     if not (raw_url.startswith("http://") or raw_url.startswith("https://") or raw_url.startswith("file://")):
         raw_url = "https://" + raw_url
 
+    from core.auth import web_url
+    if not web_url(raw_url):
+        return {"status": "error", "message": "Enter a valid HTTP or HTTPS address"}
+    if any(raw_url.lower().rstrip("/") == app["url"].lower().rstrip("/") for app in DEFAULT_APPS):
+        return {"status": "error", "message": "This website is already on the TV"}
+
     raw_name = str(app_data.get("name", "")).strip()
     parsed_url = urllib.parse.urlparse(raw_url)
     if not raw_name:
         raw_name = parsed_url.netloc.replace("www.", "").capitalize()
 
-    app_id = str(app_data.get("id") or ("custom_" + str(int(time.time()))))
+    app_id = str(app_data.get("id") or ("custom_" + uuid.uuid4().hex))
     slug = re.sub(r'[^a-zA-Z0-9_]+', '_', raw_name.lower()).strip('_') or app_id
 
     # Guard against reserved key hijacking
@@ -221,10 +231,12 @@ def save_custom_app(app_data: dict) -> dict:
                         custom_list = [x for x in data if x.get("id") != app_id and x.get("url") != raw_url]
                     elif isinstance(data, dict):
                         for k, v in data.items():
-                            if isinstance(v, str) and k != app_id and v != raw_url:
+                            if isinstance(v, dict) and k != app_id and v.get("url") != raw_url:
+                                custom_list.append({"id": k, "app": k, "name": k.capitalize(), "custom": True, **v})
+                            elif isinstance(v, str) and k != app_id and v != raw_url:
                                 custom_list.append({"id": k, "name": k.capitalize(), "app": k, "url": v, "custom": True})
             except Exception as e:
-                print(f"[-] Warning reading apps.json during save: {e}")
+                return {"status": "error", "message": "Cannot read apps.json. Existing data preserved."}
 
         # Check for duplicate url warning
         new_host = parsed_url.hostname or ""

@@ -7,29 +7,22 @@
  *    occlusion checks, carousel pagination and focus recovery on SPA re-renders
  *  - Text entry mode (physical keyboard or phone remote via typeText/backspace/submit)
  *  - Video remote with seek acceleration, per-site profiles, skip-intro, volume, speed, subtitles
- *  - Virtual cursor for trackpad mode
  *
  * Public API: window.MomTV.handleKey(name) plus helpers (see bottom).
  */
 (function () {
   'use strict';
 
-  // Only bail if our own superior engine already ran (our API is frozen + non-configurable).
-  // If the CDP-injected tv-engine.js set __MOM_TV_ENGINE_LOADED__, we STILL run — we are
-  // the better engine with Shadow DOM, counter-scaling, trail memory, modal trapping, etc.
-  const _desc = Object.getOwnPropertyDescriptor(window, 'MomTV');
-  if (_desc && !_desc.configurable && _desc.value && Object.isFrozen(_desc.value)) return;
-  window.__MOM_TV_ENGINE_LOADED__ = true;
-  window.__MomTVLoaded = true; // older host builds check this flag
+  if (window.MomTV?.engineVersion === 4) return;
+  let managed = false;
+  let homeUrl = 'http://localhost:8765/tv';
+  const topFrame = window === window.top;
 
-  const HOME_URL = 'http://localhost:8765/tv';
-  const HOME_ORIGIN = new URL(HOME_URL).origin;
-  const KEY_DEBOUNCE_MS = 70;
   const OVERLAY_SIZE = 1; // overlay size relative to a 100%-zoom screen (try 1.15 for a bigger TV UI)
   const DIRS = ['up', 'down', 'left', 'right'];
   const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
   // FIX: hoisted so the engine and the player-bar logic share one list (was declared too late for Video).
-  const MEDIA_KEYS = ['play', 'pause', 'playpause', 'rewind', 'forward'];
+  const MEDIA_KEYS = ['play', 'pause', 'playpause', 'rewind', 'forward', 'speed_up', 'speed_down', 'subtitles'];
 
   /* ==========================================================================
      0. HELPERS
@@ -38,8 +31,8 @@
   const path = () => (location.pathname || '').toLowerCase();
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
   const noop = () => {};
-  const isHomePage = () => (host() === 'localhost' || host() === '127.0.0.1') && (location.port === '8765' || path().startsWith('/tv'));
-  const isYouTubeTV = () => host().includes('youtube.com') && path().startsWith('/tv');
+  const isHomePage = () => location.origin === new URL(homeUrl).origin && /^\/(tv|remote)?\/?$/.test(path());
+  const isYouTubeTV = () => /(^|\.)youtube\.com$/.test(host()) && path().startsWith('/tv');
   const isNativeTV = () => isHomePage() || isYouTubeTV() || Boolean(document.querySelector && document.querySelector('.tv-shell'));
 
   function fmt(sec) {
@@ -338,11 +331,11 @@
      6. CARD / ELEMENT DISCOVERY
      ========================================================================== */
   const Discovery = (() => {
-    let cache = null, cacheAt = 0, timer = null;
+    let cache = null, cacheAt = 0;
 
     const INTERACTIVE = 'a[href],button:not([disabled]),input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,' +
       '[role="button"]:not([aria-disabled="true"]),[role="link"],[role="tab"],[role="menuitem"],[role="option"],[role="checkbox"],[role="radio"],[role="switch"],[role="slider"],[role="searchbox"],' +
-      '[tabindex]:not([tabindex="-1"]),[onclick],[contenteditable="true"]';
+      '[tabindex]:not([tabindex="-1"]),[onclick],[contenteditable="true"],iframe,[role="option"],[role="switch"],[role="combobox"]';
     const HINTS = 'article,[role="article"],[data-testid*="card" i],[data-testid*="tile" i],[data-testid*="poster" i],[data-testid*="thumb" i],[data-uia*="card" i],[data-card],' +
       '[class*="card" i],[class*="poster" i],[class*="tile" i],[class*="thumb" i],[class*="slider-item" i],[class*="tray-item" i],' +
       'ytd-rich-item-renderer,ytd-video-renderer,ytd-grid-video-renderer,ytd-compact-video-renderer,ytd-playlist-renderer';
@@ -352,26 +345,43 @@
     const MODAL = '[aria-modal="true"],dialog[open],[role="dialog"],[role="alertdialog"],#onetrust-banner-sdk,#onetrust-consent-sdk,#CybotCookiebotDialog,' +
       '[id*="cookie" i][id*="banner" i],[class*="cookie" i][class*="banner" i],[class*="consent" i][class*="banner" i],[class*="cookie-notice" i]';
 
-    function reset() { cache = null; cacheAt = 0; }
-    function invalidate() { clearTimeout(timer); timer = setTimeout(reset, 120); }
+    let redraw = () => {}, modalNodes = null;
+    const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => { reset(); redraw(); });
+    const observed = new WeakSet();
 
-    if (typeof MutationObserver !== 'undefined') {
-      const attach = () => {
-        const r = document.body || document.documentElement;
-        if (r) try { new MutationObserver(invalidate).observe(r, { childList: true, subtree: true }); } catch (_) {}
-      };
-      if (document.body) attach(); else document.addEventListener('DOMContentLoaded', attach, { once: true });
+    function observe(root) {
+      if (!observer || !root || observed.has(root)) return;
+      observed.add(root);
+      observer.observe(root, { subtree: true, childList: true, attributes: true,
+        attributeFilter: ['open', 'hidden', 'disabled', 'inert', 'aria-hidden', 'aria-modal'] });
     }
+
+    function* discover(root, selector) {
+      yield* root.querySelectorAll(selector);
+      for (const node of root.querySelectorAll('*')) {
+        if (node.shadowRoot && node.id !== 'momtv-overlay') {
+          observe(node.shadowRoot);
+          yield* discover(node.shadowRoot, selector);
+        }
+      }
+    }
+
+    function reset() { cache = null; cacheAt = 0; modalNodes = null; }
+    function invalidate() { redraw(); }
+
+    if (document.documentElement) observe(document.documentElement);
+    else document.addEventListener('DOMContentLoaded', () => observe(document.documentElement), { once: true });
     window.addEventListener('scroll', invalidate, { capture: true, passive: true });
     window.addEventListener('resize', invalidate, { passive: true });
 
     /** Topmost visible modal / cookie banner: when present, navigation is trapped inside it. */
     function modalScope() {
       let found = null;
-      for (const m of document.querySelectorAll(MODAL)) {
+      modalNodes ??= Array.from(discover(document, MODAL));
+      for (const m of modalNodes) {
         const r = m.getBoundingClientRect();
-        if (r.width < 150 || r.height < 40 || !isVisible(m) || !m.querySelector(INTERACTIVE)) continue;
-        if (m.matches('dialog[open]') || /fixed|sticky|absolute/.test(getComputedStyle(m).position)) found = m;
+        if (!r.width || !r.height || !isVisible(m)) continue;
+        if (m.matches('dialog[open],[aria-modal="true"]') || /fixed|sticky|absolute/.test(getComputedStyle(m).position)) found = m;
       }
       return found;
     }
@@ -406,7 +416,7 @@
       }
       const scope = modalScope();
       const vw = innerWidth, vh = innerHeight, found = [];
-      for (const el of (scope || document).querySelectorAll(SELECTOR)) {
+      for (const el of discover(scope || document, SELECTOR)) {
         const r = el.getBoundingClientRect();
         if (r.width < 16 || r.height < 16) continue;
         if (r.bottom < -vh * 0.5 || r.top > vh * 2 || r.right < -vw || r.left > vw * 2) continue; // cheap window before costly checks
@@ -414,7 +424,7 @@
         if (el.matches(INTERACTIVE)) {
           if (r.width > vw * 0.9 && r.height > vh * 0.6 && !el.matches('a,button,input,select,textarea')) continue;
         } else if (r.width > vw * 0.6 || r.height > vh * 0.7 || !looksClickable(el)) continue;
-        if (isJunk(el) || !isVisible(el)) continue;
+        if (el.matches(':disabled,[aria-disabled="true"]') || isJunk(el) || !isVisible(el)) continue;
         found.push(el);
       }
       // Collapse nested candidates: a card wins over the link/button inside it when they're similar in size.
@@ -442,7 +452,7 @@
       return a || el.querySelector('button:not([disabled]),[role="button"]') || el;
     }
 
-    return { scan, reset, invalidate, modalScope, actionTarget };
+    return { scan, reset, invalidate, modalScope, actionTarget, onRedraw(fn) { redraw = fn; } };
   })();
 
   /* ==========================================================================
@@ -522,23 +532,6 @@
   /* ==========================================================================
      8. ACTIVATION (one real click, not two)
      ========================================================================== */
-  function pointerSeq(t, x, y) {
-    if (x == null) { const r = t.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
-    const base = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y };
-    const ptr = { pointerId: 1, pointerType: 'mouse', isPrimary: true };
-    // FIX: many players only enable click targets once hovered — send the natural pre-click hover
-    // sequence first so hover-gated controls actually respond to activation.
-    t.dispatchEvent(new PointerEvent('pointerover', { ...base, ...ptr, buttons: 0 }));
-    t.dispatchEvent(new MouseEvent('mouseover', { ...base, buttons: 0 }));
-    t.dispatchEvent(new PointerEvent('pointermove', { ...base, ...ptr, buttons: 0 }));
-    t.dispatchEvent(new MouseEvent('mousemove', { ...base, buttons: 0 }));
-    t.dispatchEvent(new PointerEvent('pointerdown', { ...base, ...ptr, button: 0, buttons: 1 }));
-    t.dispatchEvent(new MouseEvent('mousedown', { ...base, button: 0, buttons: 1 }));
-    t.dispatchEvent(new PointerEvent('pointerup', { ...base, ...ptr, button: 0, buttons: 0 }));
-    t.dispatchEvent(new MouseEvent('mouseup', { ...base, button: 0, buttons: 0 }));
-    // NOTE: the click itself is sent by the caller via .click() exactly once.
-  }
-
   function openSelect(sel) {
     try { sel.showPicker(); return; } catch (_) {}
     if (!sel.options.length) return;
@@ -553,7 +546,8 @@
     if (Text.isField(t)) { Text.start(t); return true; }
     if (t.tagName === 'SELECT') { openSelect(t); return true; }
     if (t.tagName === 'INPUT' && t.type === 'range') return true;
-    try { pointerSeq(t); t.click(); } catch (err) { console.warn('[MOM TV] activate failed', err); try { t.click(); } catch (_) {} }
+    if (typeof t.click !== 'function') return false;
+    t.click();
     return true;
   }
 
@@ -584,6 +578,31 @@
   /* ==========================================================================
      9. SPATIAL NAVIGATION
      ========================================================================== */
+  function parentOf(el) {
+    return el.parentElement || el.getRootNode()?.host || null;
+  }
+
+  function within(el, ancestor) {
+    for (let node = el; node; node = parentOf(node)) if (node === ancestor) return true;
+    return false;
+  }
+
+  function hitPoint(el) {
+    const r = el.getBoundingClientRect();
+    for (const [fx, fy] of [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]]) {
+      const x = r.left + r.width * fx, y = r.top + r.height * fy;
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+      let hit = document.elementFromPoint(x, y);
+      while (hit?.shadowRoot) {
+        const child = hit.shadowRoot.elementFromPoint(x, y);
+        if (!child || child === hit) break;
+        hit = child;
+      }
+      if (within(hit, el)) return { x, y };
+    }
+    return null;
+  }
+
   const Nav = (() => {
     let focused = null, lastRect = null, rafId = 0, glideTimer = null, hoverTimer = null, hovered = null, lastUrl = location.pathname + location.search;
     let moveToken = 0;                       // FIX: cancels stale edge() retries that could steal focus back
@@ -592,14 +611,22 @@
 
     const ring = () => (ringEl && ringEl.isConnected ? ringEl : (ringEl = UI.$('ring')));
 
+    Discovery.onRedraw(() => {
+      if (focused && !rafId) rafId = requestAnimationFrame(loop);
+    });
+
+    window.addEventListener('pointermove', (event) => {
+      if (event.isTrusted && focused) setFocus(null);
+    }, { passive: true });
+
     function loop() {
       rafId = 0; // PERF: the loop now self-terminates when idle instead of spinning at 60fps forever
       const rEl = ring();
       if (!rEl) return;
       if (!focused) { rEl.style.opacity = '0'; drawn = null; return; }
-      if (!focused.isConnected) { recover(); if (!rafId) rafId = requestAnimationFrame(loop); return; }
+      if (!focused.isConnected || !isVisible(focused)) { recover(); return; }
       const r = focused.getBoundingClientRect();
-      if (!r.width || !r.height) { rEl.style.opacity = '0'; if (!rafId) rafId = requestAnimationFrame(loop); return; }
+      if (!r.width || !r.height) { rEl.style.opacity = '0'; return; }
       lastRect = r;
       rEl.style.opacity = '1';
       const pad = 6 * UI.scale;
@@ -611,7 +638,6 @@
         rEl.style.height = h + 'px';
         rEl.style.transform = `translate(${x}px,${y}px)`;
       }
-      if (!rafId) rafId = requestAnimationFrame(loop);
     }
 
     /** The focused element was removed by a re-render: jump to whatever is nearest to where it was. */
@@ -655,7 +681,7 @@
       if (focused && focused !== el) Text.stop();
       focused = el;
       drawn = null;
-      if (!el) return;
+      if (!el) { const rEl = ringEl; if (rEl) rEl.style.opacity = '0'; return; }
       if (!rafId) rafId = requestAnimationFrame(loop);
       const rEl = ring();
       if (rEl && !opts.instant) {
@@ -665,21 +691,12 @@
       }
       try { el.focus({ preventScroll: true }); } catch (_) {}
       reveal(el);
-      scheduleHover(el);
+      if (!managed) scheduleHover(el);
       if (!opts.silent) playSound('focus');
     }
 
-    /** Sample several points: a hover popup can cover a neighbour's centre while its corners stay hittable. */
     function reachable(el, r) {
-      let sampled = 0;
-      for (const [fx, fy] of [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]]) {
-        const x = r.left + r.width * fx, y = r.top + r.height * fy;
-        if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue; // off-screen: cannot be tested
-        sampled++;
-        const t = document.elementFromPoint(x, y);
-        if (!t || t === el || el.contains(t) || t.contains(el)) return true;
-      }
-      return sampled === 0;
+      return r.right <= 0 || r.left >= innerWidth || r.bottom <= 0 || r.top >= innerHeight || Boolean(hitPoint(el));
     }
 
     const describe = (el) => el.tagName.toLowerCase() + ' "' + (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 28) + '"';
@@ -946,13 +963,25 @@
       playSound('select');
     }
 
-    function toggleFullscreen(v) {
-      if (document.fullscreenElement) { document.exitFullscreen().catch(noop); HUD.show('Windowed', 'windowed'); }
-      else {
-        const t = (v && v.parentElement) || v || document.documentElement;
-        if (t.requestFullscreen) { t.requestFullscreen().catch(noop); HUD.show('Fullscreen', 'fullscreen'); }
-      }
-      playSound('select');
+    function toggleFullscreen(v, wait = false) {
+      const exiting = Boolean(document.fullscreenElement);
+      const candidates = [...document.querySelectorAll('iframe, video')];
+      if (v) candidates.unshift(v);
+      const area = el => {
+        const r = el.getBoundingClientRect();
+        return Math.max(0, Math.min(innerWidth,r.right)-Math.max(0,r.left)) *
+               Math.max(0, Math.min(innerHeight,r.bottom)-Math.max(0,r.top));
+      };
+      const target = candidates.filter(el => area(el) > 0 &&
+        (el.tagName === 'VIDEO' || area(el) > innerWidth*innerHeight*.12))
+        .sort((a,b) => area(b)-area(a))[0];
+      if (!exiting && !target) return false;
+      const pending = exiting ? document.exitFullscreen() : target.requestFullscreen?.();
+      if (!pending) return false;
+      const show = () => { HUD.show(exiting ? 'Windowed' : 'Fullscreen', 'fullscreen'); return true; };
+      if (wait) return pending.then(show).catch(() => false);
+      pending.then(show).catch(noop);
+      return true;
     }
 
     function volume(v, d) {
@@ -999,7 +1028,7 @@
       if (c) c.classList.toggle('focus', idx === 0);
       if (e) e.classList.toggle('focus', idx === 1);
     };
-    const goHome = () => { playSound('select'); location.href = HOME_URL; };
+    const goHome = () => { playSound('select'); location.href = homeUrl; };
     function show() {
       if (isHomePage() || open) return;
       const el = UI.$('exit');
@@ -1080,58 +1109,6 @@
   /* ==========================================================================
      12. VIRTUAL CURSOR (Magic Trackpad mode)
      ========================================================================== */
-  const Cursor = (() => {
-    let x = Math.round(innerWidth / 2), y = Math.round(innerHeight / 2), timer = null;
-
-    function render() {
-      const c = UI.$('cur');
-      if (!c) return;
-      const sc = UI.scale;
-      c.style.transform = `translate(${x - 4 * sc}px,${y - 3 * sc}px) scale(${sc})`;
-      c.classList.add('on');
-      clearTimeout(timer);
-      timer = setTimeout(hide, 4000);
-    }
-    function hide() { const c = UI.$('cur'); if (c) c.classList.remove('on'); }
-    const under = () => {
-      const t = document.elementFromPoint(x, y);
-      return t && t.tagName !== 'MOMTV-ROOT' ? t : null;
-    };
-
-    function set(nx, ny) { x = clamp(Math.round(nx), 0, innerWidth - 1); y = clamp(Math.round(ny), 0, innerHeight - 1); render(); }
-    function moveBy(dx, dy) {
-      set(x + dx, y + dy);
-      if (y > innerHeight - 40 && dy > 0) window.scrollBy(0, 40);      // edge scrolling
-      else if (y < 40 && dy < 0) window.scrollBy(0, -40);
-      try {
-        const t = under();
-        if (t) {
-          const base = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, buttons: 0 };
-          t.dispatchEvent(new PointerEvent('pointermove', { ...base, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
-          t.dispatchEvent(new MouseEvent('mousemove', base));
-        }
-      } catch (_) {}
-    }
-    function click() {
-      render();
-      const c = UI.$('cur');
-      if (c) { c.classList.add('click'); setTimeout(() => c.classList.remove('click'), 160); }
-      playSound('select');
-      try {
-        const t = under();
-        if (!t) return;
-        if (Text.isField(t)) Text.start(t, true);
-        pointerSeq(t, x, y);
-        t.click();
-      } catch (err) { console.warn('[MOM TV] cursor click failed', err); }
-    }
-    function scroll(dy) {
-      const t = under();
-      scrollParent(t || document.body).scrollBy({ top: dy });
-    }
-    return { set, moveBy, click, scroll, hide };
-  })();
-
   /* ==========================================================================
      13. ENGINE — key normalisation and dispatch
      ========================================================================== */
@@ -1143,19 +1120,14 @@
   };
   const normKey = (raw) => { const k = String(raw || '').toLowerCase(); return ALIASES[k] || k; };
 
-  let lastHandledAt = 0;
 
-  function handleKey(raw) {
+  function handleKey(raw, trustedActivation = false) {
     const k = normKey(raw);
 
     if (ExitDialog.isOpen) return ExitDialog.handleKey(k);
-    if (isNativeTV()) return false; // launcher / Cobalt handle their own input
-
-    if (DIRS.includes(k)) Cursor.hide();
-
-    const now = Date.now();
-    if (now - lastHandledAt < KEY_DEBOUNCE_MS) return true;
-    lastHandledAt = now;
+    if (!topFrame) return false;
+    if (k === 'fullscreen') return Video.toggleFullscreen(Video.active(), trustedActivation);
+    if (isNativeTV()) return false;
 
     if (Text.editing) {
       if (k === 'back') { Text.stop(); return true; }
@@ -1165,6 +1137,33 @@
     }
 
     const v = Video.active();
+    const modal = Discovery.modalScope();
+    if (modal && !within(Nav.getFocused(), modal)) {
+      const first = Discovery.scan(true)[0];
+      if (first) Nav.setFocus(first);
+      if (DIRS.includes(k)) return Boolean(first);
+    }
+    if (modal && k === 'ok' && !Discovery.scan().length) return false;
+    if (v && (k === 'speed_up' || k === 'speed_down')) {
+      v.playbackRate = clamp(v.playbackRate + (k === 'speed_up' ? 0.25 : -0.25), 0.25, 4);
+      HUD.show(String(v.playbackRate) + '×');
+      return true;
+    }
+    if (trustedActivation && v && !modal && ['play', 'pause', 'playpause'].includes(k)) {
+      const playing = k === 'play' || (k === 'playpause' && v.paused);
+      if (playing) return v.play().then(() => { HUD.progress(v, 'Play', 'play'); return true; });
+      v.pause();
+      HUD.progress(v, 'Pause', 'pause');
+      return true;
+    }
+    if (v && k === 'subtitles') {
+      const tracks = Array.from(v.textTracks).filter((track) => ['captions', 'subtitles'].includes(track.kind));
+      if (!tracks.length) return false;
+      const next = tracks.findIndex((track) => track.mode === 'showing') + 1;
+      tracks.forEach((track, index) => { track.mode = index === next ? 'showing' : 'disabled'; });
+      HUD.show(tracks[next]?.label || 'Captions off');
+      return true;
+    }
 
     // FIX: the action bar keeps owning the remote even if its <video> was removed mid-playback
     // (previously the bar went dead because the video check gated it).
@@ -1177,9 +1176,8 @@
       return true;
     }
 
-    if (v && (MEDIA_KEYS.includes(k) || Video.inMode(v)) && Video.handleKey(k, v)) return true;
+    if (!modal && v && (MEDIA_KEYS.includes(k) || Video.inMode(v)) && Video.handleKey(k, v)) return true;
 
-    if (k === 'fullscreen') { Video.toggleFullscreen(v); return true; }
     if (k === 'zoomin' || k === 'zoomout') { Zoom.change(k === 'zoomin' ? 1 : -1); return true; }
     if (k === 'devtools') return toggleDevTools();
     if (k === 'debug') return Debug.toggle();
@@ -1191,7 +1189,11 @@
       const f = Nav.getFocused();
       if (!f) return false;
       playSound('select');
-      return activate(f);
+      if (!trustedActivation) return activate(f);
+      const target = Discovery.actionTarget(f);
+      if (Text.isField(target)) { Text.start(target); return true; }
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      return hitPoint(target) || { blocked: true };
     }
 
     if (k === 'back') return BackNav.goBack();
@@ -1218,7 +1220,7 @@
         return true;
       }
       const s = document.createElement('script');
-      s.src = HOME_ORIGIN + '/static/eruda.min.js';
+      s.src = new URL(homeUrl).origin + '/static/eruda.min.js';
       s.onload = () => { try { window.eruda.init(); window.eruda.show(); window.__erudaActive = true; } catch (_) {} };
       (document.head || document.documentElement).appendChild(s);
       return true;
@@ -1233,7 +1235,7 @@
   function consume(e) { e.preventDefault(); e.stopImmediatePropagation(); }
 
   window.addEventListener('keydown', (e) => {
-    if (!e.isTrusted) return; // ignore synthetic events (ours and the page's) — prevents feedback loops
+    if (!e.isTrusted || managed || !topFrame) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     const key = e.key || '';
@@ -1293,7 +1295,10 @@
      15. PUBLIC API
      ========================================================================== */
   const API = {
+    engineVersion: 4,
+    configureHost(url) { managed = true; homeUrl = url; },
     handleKey,
+    handleRemoteKey: (key) => handleKey(key, true),
     goBack: BackNav.goBack,
     isExitDialogOpen: () => ExitDialog.isOpen,
     showExitDialog: ExitDialog.show,
@@ -1316,11 +1321,6 @@
     invalidateCardsCache: Discovery.reset,
     executeCardAction: activate,
     emulateMouseHover: (el) => emulateHover(el, true),
-    // trackpad mode
-    moveCursor: Cursor.moveBy,
-    setCursor: Cursor.set,
-    clickCursor: Cursor.click,
-    scrollBy: Cursor.scroll,
     // zoom
     zoomIn: () => Zoom.change(1),
     zoomOut: () => Zoom.change(-1),
@@ -1345,7 +1345,7 @@
   /* ==========================================================================
      16. BOOT
      ========================================================================== */
-  const boot = () => { UI.ensure(); Nav.startAutoFocus(); };
+  const boot = () => { if (topFrame && !managed && !isNativeTV()) Nav.startAutoFocus(); };
   if (document.readyState === 'complete') setTimeout(boot, 350);
   else window.addEventListener('load', () => setTimeout(boot, 350), { once: true });
 

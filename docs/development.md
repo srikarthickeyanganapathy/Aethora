@@ -1,0 +1,84 @@
+# Development and builds
+
+Run commands at the repository root on Windows. The runtime source ZIP is for launching the Windows host. Use the full Git checkout for tests and packaging.
+
+## Project layout
+
+- `web/` holds the remote and TV launcher served by the Windows host. The Android build bundles the same remote.
+- `android/` contains Wi-Fi discovery, TLS pairing and the WebView shell.
+- `core/` contains server, authentication, capture, input and kiosk modules.
+- `scripts/` contains build tools. Generated files go in `build/` and releases go in `dist/`.
+- `tests/` contains maintained tests. Historical diagnostics remain under `scratch/`.
+
+## Start and pair from source
+
+Run these commands from the repository on the Windows laptop connected to the TV.
+
+~~~powershell
+python -m pip install -r requirements.txt
+python app.py
+~~~
+
+Scan the startup QR code or open **Pairing** on the TV launcher for a fresh code. Each QR code expires after two minutes and can be redeemed once. The paired browser keeps its device session across Wi-Fi interruptions and reloads. Restarting the host clears browser sessions. Android pairings are independent. Open the launcher from the kiosk if the console code has expired.
+
+- **Remote** sends ordinary keyboard shortcuts to the focused player or website. Use Trackpad if arrow keys do not move focus.
+- **Trackpad** moves the Windows pointer. Bring the MOM TV browser to the foreground before clicking, scrolling, or entering text. Tap twice for a Windows double-click. Tap, then hold the second touch to start a drag. Swipe with two fingers, use the right strip or turn on **Scroll mode** for one-finger scrolling. The two-finger tap action, acceleration, precision, sensitivity, and haptics are configurable on the phone.
+- **Desktop** works against the foreground Windows application. To approve a device for this mode, set `$env:MOMTV_ALLOW_DESKTOP = "1"` before starting the host and select **Allow Windows control and Live Screen** when generating that device's TV QR code. Normal QR codes still pair without desktop permissions.
+- **Live Screen** previews one selected Windows display and sends tap, drag and scroll input to it. See [Live Screen setup and measurement](live-screen.md).
+
+On a device with a physical keyboard, enable **Forward hardware keyboard** in Trackpad or Desktop mode for key-down, repeat and key-up forwarding. Use the phone’s text composer to insert committed text at the target caret. This supports text produced through the phone keyboard’s input method. Clear or edit the draft on the phone before sending. Use the remote’s edit keys or native shortcuts to edit text that has already been inserted.
+
+## Website verification
+
+The kiosk uses the installed browser’s default user agent on ordinary sites. YouTube TV keeps its TV configuration. If Cloudflare repeats a verification challenge on NetMirror, select **Desktop → Open NetMirror in Windows browser** and complete verification there. This opens the fixed net11.cc address in your Windows default browser, which has its own cookies and history. The kiosk session stays separate. Use Desktop or Live Screen to interact with the regular browser. Verification is controlled by the website.
+
+## Aethvyr playback
+
+The EXE includes only Aethvyr 2.10.6. See [Aethvyr controls](aethvyr.md).
+
+## Network and credentials
+
+The default ports are 8765 for the remote page, 8766 for input WebSockets, and 9222 for loopback CDP. HTTP and WebSocket ports can be set with `MOMTV_HTTP_PORT` and `MOMTV_WS_PORT`. Android discovery and encrypted control use UDP and TCP 8767.
+
+For encrypted transport, set `MOMTV_TLS_CERT` and `MOMTV_TLS_KEY` to PEM files before launch. The certificate must be trusted by the laptop and phone and cover the LAN IP in the QR code and the local launcher name `localhost`. The host then serves HTTPS and WSS and marks device cookies Secure. Plain HTTP is intended for a trusted private LAN. Pairings are bearer credentials and can be intercepted without TLS. Keep these ports off the public internet.
+
+The old shared token is no longer accepted or loaded from disk. Never reuse legacy credentials from Git history.
+
+## Input protocol and tests
+
+The host issues a new connection ID in the authenticated WebSocket welcome. A command carries `cmd`, `session_id`, an increasing `seq` starting at one, and the ID `session_id:seq`. Acknowledgements carry the command identity, the result or structured error, and `host_ms`. Commands from a closed connection cannot be replayed. Pointer updates accumulate within the active connection and are flushed before position-dependent discrete actions. Mode changes, cancellation and disconnects release input held by the remote.
+
+MOM TV sends browser key events to the focused website. Aethvyr settings and stream selection use the extension popup in a background tab.
+
+~~~powershell
+python -m pip install pytest
+python -m pytest -q
+python -m tests.benchmark_input 1000
+~~~
+
+Set `MOMTV_TEST_BROWSER` if Brave or Edge is not installed at the usual path. Chromium integration tests start a headless browser with a temporary profile. See the [verification matrix and benchmark scope](compatibility.md).
+
+Build the Windows source distribution with `python scripts/package_windows.py`. The ZIP contains the runtime and installation instructions. Device sessions, browser profile data, and TLS keys are excluded.
+
+## Build Windows
+
+Use a clean virtual environment. Place the Aethvyr checkout next to this repository as `playerstreamextension`, or set `MOMTV_PLAYER_SOURCE` to its folder. It must contain LICENSE and dist/aethvyr-chrome-2.10.6.zip. Follow the [player guide](aethvyr.md) to verify the version.
+
+~~~powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-live.txt pyinstaller pytest
+.\scripts\build_windows.ps1
+.venv\Scripts\python scripts/package_windows.py
+~~~
+
+The build uses an isolated staging folder, preserves the unpacked extension ID and runs the host's `--check` smoke test. Only the selected player folder is packaged. The console remains available for permissions and diagnostics.
+
+## Build Android
+
+Place JDK 17, Android platform 35 and Build Tools 35 under .venv/android as jdk-*, android-35 and android-15 respectively. Run `.\scripts\build_android.ps1`. The build compiles Remote.java, packages the web assets, aligns the APK and verifies its signature.
+
+The script uses a local test keystore at .venv/android/remote.p12. Preserve the key for local upgrades. Never commit the key. Use a protected release signing process before public Android distribution. An APK signed with another certificate cannot update this test build in place.
+
+## Repository hygiene
+
+Keep build output, profiles, phone data, private keys, logs and local app lists out of Git. The legacy mom-tv-extension folder remains a historical browser fixture for navigation tests. It is not loaded by the production host. The scratch folder contains earlier experiments. Neither folder ships in the EXE.

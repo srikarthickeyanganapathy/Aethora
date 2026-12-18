@@ -44,3 +44,16 @@ Desktop.ini
 .vscode/
 *.swp
 *.swo
+
+.token
+
+/MOM-TV.spec
+
+# Local browser and release artifacts
+_metadata/
+*.p12
+*.jks
+*.apk
+*.idsig
+*.pem
+phones.json

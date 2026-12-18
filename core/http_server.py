@@ -7,27 +7,27 @@ anti-directory-traversal with os.path.commonpath, and strict public asset allowl
 
 import os
 import sys
+import ssl
 import time
 import json
 import urllib.parse
 import asyncio
 import logging
-import hmac
-from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from core.config import (
     HTTP_PORT,
+    HTTP_SCHEME,
     WS_PORT,
-    CDP_PORT,
     AUTH_TOKEN,
-    BASE_DIR,
     MIME_TYPES,
     ALLOWED_STATIC_FILES,
     ALLOWED_STATIC_DIRS,
-    TV_URL,
+    WEB_DIR,
 )
-from core.auth import compare_token, extract_token_from_headers
+from core.auth import (allowed_origins, compare_token, extract_token_from_headers,
+                       local_host, pairing, session_cookie, web_url)
+from core.config import DESKTOP_CONTROL, MAX_INPUT_BYTES
 from core.loop_registry import get_loop
-from core.win32_input import user32, park_cursor
 from core.apps_manager import (
     APP_SHORTCUTS,
     load_all_apps,
@@ -37,9 +37,10 @@ from core.apps_manager import (
 )
 from core.kiosk_supervisor import kiosk_supervisor
 from core.cdp_bridge import cdp_bridge
-from core.launcher import launch_target
 from core.net_utils import LOCAL_IP, get_qr_svg_data
-from core.ws_controller import notify_apps_updated
+from core.ws_controller import handle_websocket_message, navigate_to, notify_apps_updated
+from core.input_controller import RemoteInput
+from core.input_protocol import InputError
 
 __all__ = [
     "SmartTVHTTPRequestHandler",
@@ -52,68 +53,47 @@ START_TIME = time.time()
 _RATE_LIMITS = {}
 
 
-def _get_main_loop():
-    # Helper backward compat
-    app_mod = sys.modules.get("app")
-    if app_mod and getattr(app_mod, "MAIN_LOOP", None):
-        return app_mod.MAIN_LOOP
-    try:
-        return asyncio.get_running_loop()
-    except RuntimeError:
-        return None
+class SmartTVHTTPRequestHandler(BaseHTTPRequestHandler):
+    """Custom HTTP Handler serving Remote, TV Launcher, PWA assets & APIs."""
 
-class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
-    """Custom HTTP Handler serving Remote, TV Launcher, tv-engine.js, PWA assets & APIs."""
+    timeout = 8
 
     def log_message(self, format, *args):
         # Suppress verbose GET logging to keep terminal clean
         pass
 
-    def _is_origin_allowed(self) -> tuple[bool, str]:
-        """Check if request origin is authorized (LAN client, localhost, or same-origin)."""
-        origin = self.headers.get("Origin") or self.headers.get("Referer")
-        if not origin:
-            # Direct browser load / no Origin header sent
-            return True, "*"
-        try:
-            p = urllib.parse.urlsplit(origin)
-            host = (p.hostname or "").lower()
-            allowed_hosts = {"localhost", "127.0.0.1", LOCAL_IP.lower()}
-            if host in allowed_hosts:
-                exact_origin = f"{p.scheme}://{p.netloc}"
-                return True, exact_origin
-            return False, ""
-        except Exception:
-            return False, ""
+    def _is_origin_allowed(self):
+        origin = self.headers.get("Origin")
+        return origin in allowed_origins(LOCAL_IP), origin
 
-    def _verify_token(self, body_json: dict = None) -> bool:
-        """Verify presence of valid session AUTH_TOKEN."""
-        token = extract_token_from_headers(dict(self.headers))
-        if token and hmac.compare_digest(token, AUTH_TOKEN):
-            return True
+    def _is_local(self):
+        return local_host(self.client_address[0], self.headers.get("Host"))
 
-        # 4. Query param ?token=
-        parsed = urllib.parse.urlparse(self.path)
-        q_params = urllib.parse.parse_qs(parsed.query)
-        token_q = q_params.get("token", [""])[0]
-        if token_q and hmac.compare_digest(token_q.strip(), AUTH_TOKEN):
-            return True
+    def _verify_token(self):
+        hosts = {origin.split("://", 1)[1] for origin in allowed_origins(LOCAL_IP)}
+        if self.headers.get("Host") not in hosts:
+            return None
+        return pairing.identity(extract_token_from_headers(self.headers), local=self._is_local())
 
-        # 5. In JSON body
-        if body_json and isinstance(body_json, dict):
-            token_b = body_json.get("token")
-            if token_b and hmac.compare_digest(str(token_b).strip(), AUTH_TOKEN):
-                return True
-
-        return False
+    def _json(self, status, body, cookie=None):
+        self.send_response(status)
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        payload = json.dumps(body).encode()
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers_with_cors("application/json; charset=utf-8")
+        self.wfile.write(payload)
 
     def end_headers_with_cors(self, content_type: str):
         allowed, origin_str = self._is_origin_allowed()
         self.send_header("Content-Type", content_type)
         if allowed:
             self.send_header("Access-Control-Allow-Origin", origin_str)
-            if origin_str != "*":
-                self.send_header("Access-Control-Allow-Credentials", "true")
+            self.send_header("Access-Control-Allow-Credentials", "true")
+            self.send_header("Vary", "Origin")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Auth-Token, Authorization")
         self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
@@ -126,68 +106,22 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
         except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
             pass
 
-    def _resolve_static_path(self, raw_path: str) -> str | None:
-        """
-        NOTE: This method is currently unused but kept as a utility;
-        the actual static serving in _handle_get reimplements similar logic inline.
-        """
+    def serve_file_or_fallback(self, filename: str, content_type: str, fallback_bytes: bytes):
         try:
-            clean_path = raw_path.split("?", 1)[0].split("#", 1)[0]
-            if clean_path in ("/", ""):
-                clean_path = "/index.html"
-            elif clean_path in ("/tv", "/tv/"):
-                clean_path = "/tv.html"
-
-            decoded_path = urllib.parse.unquote(clean_path)
-            if "\x00" in decoded_path:
-                return None
-
-            clean_rel = decoded_path.lstrip("/\\").replace("\\", "/")
-            path_segments = [seg for seg in clean_rel.split("/") if seg]
-
-            if not path_segments or any(seg.startswith(".") for seg in path_segments):
-                return None
-
-            is_allowed = False
-            if len(path_segments) == 1 and path_segments[0].lower() in {f.lower() for f in ALLOWED_STATIC_FILES}:
-                is_allowed = True
-            elif len(path_segments) > 1 and path_segments[0].lower() in ALLOWED_STATIC_DIRS:
-                is_allowed = True
-
-            if not is_allowed:
-                return None
-
-            base_dir = os.path.normpath(os.path.abspath(BASE_DIR))
-            norm_path = os.path.normpath(os.path.abspath(os.path.join(base_dir, clean_rel)))
-
-            if os.path.commonpath([norm_path, base_dir]).lower() != base_dir.lower():
-                return None
-
-            ext = os.path.splitext(norm_path)[1].lower()
-            if ext not in MIME_TYPES:
-                return None
-
-            if os.path.isfile(norm_path):
-                return norm_path
-
-            return None
-        except Exception:
-            return None
-
-    def serve_file_or_fallback(self, filename: str, content_type: str, fallback_bytes: bytes, set_auth_cookie: bool = False):
-        try:
-            filepath = os.path.join(BASE_DIR, filename)
+            root = WEB_DIR
+            filepath = os.path.join(root, filename)
             data = fallback_bytes
             if os.path.isfile(filepath):
                 try:
                     with open(filepath, "rb") as f:
                         data = f.read()
+                    if filename in {"index.html", "tv.html"}:
+                        data = data.replace(b"__MOMTV_WS_PORT__", str(WS_PORT).encode())
                 except Exception as e:
                     print(f"[-] Error reading {filename}: {e}")
 
             self.send_response(200)
-            if set_auth_cookie:
-                self.send_header("Set-Cookie", f"momtv_token={AUTH_TOKEN}; Path=/; SameSite=Lax; Max-Age=86400")
+            self.send_header("Content-Length", str(len(data)))
             self.end_headers_with_cors(content_type)
             self.wfile.write(data)
         except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
@@ -218,19 +152,39 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
                 self.wfile.write(b'{"status": "error", "message": "Cross-origin request rejected"}')
                 return
 
-            content_len = int(self.headers.get("Content-Length", 0))
-            post_data = self.rfile.read(content_len) if content_len > 0 else b"{}"
             try:
-                body_json = json.loads(post_data.decode("utf-8")) if post_data else {}
-            except Exception:
-                body_json = {}
+                content_len = int(self.headers.get("Content-Length", 0))
+            except ValueError:
+                content_len = -1
+            if not 0 <= content_len <= MAX_INPUT_BYTES:
+                return self._json(413, {"status": "error", "message": "Invalid body size"})
+            try:
+                content_type = self.headers.get_content_type()
+                raw = self.rfile.read(content_len)
+                if content_type == "application/x-www-form-urlencoded" and path == "/api/search":
+                    form = urllib.parse.parse_qs(raw.decode("utf-8"), max_num_fields=12)
+                    body_json = {key: values[0] for key, values in form.items()}
+                else:
+                    body_json = json.loads(raw or b"{}")
+                if not isinstance(body_json, dict):
+                    raise ValueError
+            except (ValueError, RecursionError):
+                return self._json(400, {"status": "error", "message": "Invalid request body"})
 
-            # Enforce authentication on all state-changing endpoints
-            if not self._verify_token(body_json):
-                self.send_response(401)
-                self.end_headers_with_cors("application/json; charset=utf-8")
-                self.wfile.write(b'{"status": "error", "message": "Unauthorized: valid AUTH_TOKEN required"}')
-                return
+            if path == "/api/pair":
+                token = pairing.redeem(body_json.get("code"))
+                if token:
+                    return self._json(200, {"status": "ok"}, session_cookie(token))
+                return self._json(401, {"status": "error", "message": "Pairing code expired or invalid"})
+
+            identity = self._verify_token()
+            if not identity:
+                return self._json(401, {"status": "error", "message": "Pair this device on the TV"})
+            if path == "/api/unpair":
+                pairing.revoke(extract_token_from_headers(self.headers))
+                return self._json(200, {"status": "ok"}, session_cookie("", 0))
+            if path in ("/api/kiosk/close", "/api/kiosk_close", "/api/exit") and identity[0] != "launcher":
+                return self._json(403, {"status": "error", "message": "Desktop control disabled"})
 
             client_ip = self.client_address[0]
             now = time.time()
@@ -292,90 +246,39 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
 
     def _post_launch(self, body_json, parsed):
         target = body_json.get("url") or body_json.get("app") or body_json.get("target", "")
+        if not isinstance(target, str):
+            return self._json(400, {"status": "error", "message": "Invalid launch URL"})
         resolved = APP_SHORTCUTS.get(target.lower(), target)
+        if not web_url(resolved):
+            return self._json(400, {"status": "error", "message": "Only HTTP(S) websites can be launched"})
 
-        if not kiosk_supervisor.is_running:
-            kiosk_supervisor.start(initial_url=resolved)
-            park_cursor()
-            res = {"status": "ok", "target": resolved, "method": "kiosk_launch"}
-            body = json.dumps(res, indent=2).encode("utf-8")
-            self.send_response(200)
-            self.end_headers_with_cors("application/json; charset=utf-8")
-            self.wfile.write(body)
-            return
+        return self._run_command(navigate_to(resolved))
 
-        loop = _get_main_loop()
-        success = False
-        if loop and loop.is_running():
-            future = asyncio.run_coroutine_threadsafe(cdp_bridge.navigate(resolved), loop)
-            try:
-                success = future.result(timeout=6.0)
-            except Exception:
-                success = False
-
-        if not success:
-            launch_target(resolved)
-        park_cursor()
-
-        res = {"status": "ok", "target": resolved, "method": "cdp" if success else "fallback"}
-        body = json.dumps(res, indent=2).encode("utf-8")
-        self.send_response(200)
-        self.end_headers_with_cors("application/json; charset=utf-8")
-        self.wfile.write(body)
+    def _run_command(self, command):
+        loop = get_loop()
+        if not loop or not loop.is_running():
+            command.close()
+            return self._json(503, {"status": "error", "message": "Input service unavailable"})
+        future = asyncio.run_coroutine_threadsafe(command, loop)
+        try:
+            return self._json(200, {"status": "ok", **future.result(timeout=20)})
+        except InputError as error:
+            return self._json(400, {"status": "error", "message": str(error)})
+        except TimeoutError:
+            future.cancel()
+            return self._json(504, {"status": "error", "message": "Host did not finish in time"})
 
     def _post_kiosk_close(self, body_json, parsed):
-        print("💻 [HTTP API] Exit to Windows requested. Stopping Brave Kiosk...")
         kiosk_supervisor.stop()
-        try:
-            user32.SetCursorPos(500, 500)
-        except Exception:
-            pass
-        payload = {
-            "status": "ok",
-            "cmd": "kiosk_close",
-            "message": "Brave Kiosk closed, returned to Windows desktop",
-        }
-        body = json.dumps(payload, indent=2).encode("utf-8")
-        self.send_response(200)
-        self.end_headers_with_cors("application/json; charset=utf-8")
-        self.wfile.write(body)
+        return self._json(200, {"status": "ok", "cmd": "kiosk_close"})
 
     def _post_search(self, body_json, parsed):
         q_params = urllib.parse.parse_qs(parsed.query)
-        query = body_json.get("query") or body_json.get("q") or q_params.get("q", [""])[0] or q_params.get("query", [""])[0]
-        destination = (body_json.get("destination") or q_params.get("destination", ["youtube"])[0] or "youtube").lower()
-        encoded = urllib.parse.quote_plus(str(query).strip())
-
-        if destination in ("hotstar", "disney"):
-            target_url = f"https://www.hotstar.com/in/explore?search_query={encoded}"
-        elif destination in ("web", "google"):
-            target_url = f"https://www.google.com/search?q={encoded}"
-        else:
-            target_url = f"https://www.youtube.com/results?search_query={encoded}"
-
-        if query:
-            loop = _get_main_loop()
-            if kiosk_supervisor.is_running and loop and loop.is_running():
-                try:
-                    asyncio.run_coroutine_threadsafe(cdp_bridge.navigate(target_url), loop)
-                except Exception:
-                    launch_target(target_url)
-            else:
-                launch_target(target_url)
-            park_cursor()
-
-        payload = {
-            "status": "ok",
-            "cmd": "search",
-            "query": query,
-            "destination": destination,
-            "target": target_url,
-        }
-        body = json.dumps(payload, indent=2).encode("utf-8")
-        self.send_response(200)
-        self.end_headers_with_cors("application/json; charset=utf-8")
-        self.wfile.write(body)
-
+        query = body_json.get("query") or body_json.get("q") or body_json.get("text") or body_json.get("title") or body_json.get("url") or q_params.get("q", [""])[0] or q_params.get("query", [""])[0]
+        destination = body_json.get("destination") or q_params.get("destination", ["youtube"])[0]
+        return self._run_command(handle_websocket_message(
+            {"cmd": "search", "query": query, "destination": destination}, RemoteInput(False)
+        ))
 
     def do_DELETE(self):
         try:
@@ -397,7 +300,7 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
 
             app_id = ""
             if path.startswith("/api/apps/"):
-                app_id = path.split("/api/apps/")[1]
+                app_id = urllib.parse.unquote(path.split("/api/apps/", 1)[1])
             elif path == "/api/apps":
                 q_params = urllib.parse.parse_qs(parsed.query)
                 app_id = q_params.get("id", [""])[0] or q_params.get("app", [""])[0]
@@ -426,11 +329,7 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
             path = "/"
             
         if path == "/api/health":
-            body = json.dumps({"status": "ok", "uptime": time.time() - START_TIME}).encode("utf-8")
-            self.send_response(200)
-            self.end_headers_with_cors("application/json; charset=utf-8")
-            self.wfile.write(body)
-            return
+            return self._json(200, {"status": "ok", "uptime": time.time() - START_TIME})
 
         # Block GET requests on state-changing endpoints (Fix for Bug 3 drive-by attacks)
         if path in ("/api/kiosk/close", "/api/kiosk_close", "/api/exit", "/api/search", "/api/launch", "/api/open"):
@@ -442,15 +341,11 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
 
         # 1. Remote Controller (index.html)
         if path in ("/", "/remote", "/index.html"):
-            q_params = urllib.parse.parse_qs(parsed.query)
-            token_param = q_params.get("token", [""])[0]
-            set_cookie = bool(token_param and token_param == AUTH_TOKEN)
             self.serve_file_or_fallback(
                 "index.html",
                 "text/html; charset=utf-8",
                 b"<!DOCTYPE html><html><head><title>MOM TV Remote</title></head>"
                 b"<body style='background:#111;color:#fff;'><h1>MOM TV Remote</h1></body></html>",
-                set_auth_cookie=set_cookie,
             )
             return
 
@@ -458,7 +353,14 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
         if path in ("/tv", "/tv.html"):
             q_params = urllib.parse.parse_qs(parsed.query)
             token_param = q_params.get("token", [""])[0]
-            set_cookie = bool(token_param and token_param == AUTH_TOKEN)
+            if not self._is_local():
+                return self._json(403, {"status": "error", "message": "Local launcher only"})
+            if compare_token(token_param):
+                self.send_response(303)
+                self.send_header("Location", "/tv")
+                self.send_header("Set-Cookie", session_cookie(AUTH_TOKEN))
+                self.end_headers_with_cors("text/plain")
+                return
             fallback_tv = (
                 b"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
                 b"<title>MOM TV Launcher</title></head>"
@@ -467,13 +369,7 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
                 b"<div style='text-align:center'><h1>MOM TV 2.0 Launcher Ready</h1>"
                 b"<p style='color:#888'>Waiting for TV interface assets...</p></div></body></html>"
             )
-            self.serve_file_or_fallback("tv.html", "text/html; charset=utf-8", fallback_tv, set_auth_cookie=set_cookie)
-            return
-
-        # 2b. Injected Smart TV Engine (tv-engine.js)
-        if path == "/tv-engine.js":
-            fallback_engine = b"// MOM TV Injected Engine Fallback\nwindow.MomTV = window.MomTV || {};\n"
-            self.serve_file_or_fallback("tv-engine.js", "application/javascript; charset=utf-8", fallback_engine)
+            self.serve_file_or_fallback("tv.html", "text/html; charset=utf-8", fallback_tv)
             return
 
         # 3. PWA Manifest
@@ -482,7 +378,7 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
                 {
                     "name": "MOM TV Remote",
                     "short_name": "MomTV",
-                    "start_url": f"/remote?token={AUTH_TOKEN}",
+                    "start_url": "/remote",
                     "display": "standalone",
                     "background_color": "#0b0c10",
                     "theme_color": "#0b0c10",
@@ -501,7 +397,7 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
                 b"self.addEventListener('install', (e) => self.skipWaiting());\n"
                 b"self.addEventListener('activate', (e) => self.clients.claim());\n"
             )
-            filepath = os.path.join(BASE_DIR, "sw.js")
+            filepath = os.path.join(WEB_DIR, "sw.js")
             if os.path.isfile(filepath):
                 with open(filepath, "rb") as f:
                     fallback_sw = f.read()
@@ -512,20 +408,24 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
             self.wfile.write(fallback_sw)
             return
 
+        if path in {"/api/info", "/api/status", "/info", "/api/apps", "/api/qr", "/api/qr.svg"}:
+            identity = self._verify_token()
+            if not identity or (path.startswith("/api/qr") and identity[0] != "launcher"):
+                return self._json(401, {"status": "error", "message": "Authorization required"})
+
         # 5. System Info API
         if path in ("/api/info", "/api/status", "/info"):
             payload = {
                 "status": "online",
                 "ip": LOCAL_IP,
                 "http_port": HTTP_PORT,
+                "desktop_pairing": identity[0] == "launcher" and DESKTOP_CONTROL,
                 "ws_port": WS_PORT,
-                "cdp_port": CDP_PORT,
                 "cdp_connected": cdp_bridge.is_connected,
                 "kiosk_active": kiosk_supervisor.is_running,
                 "browser": kiosk_supervisor.browser_name,
-                "browser_path": kiosk_supervisor.browser_path,
-                "remote_url": f"http://{LOCAL_IP}:{HTTP_PORT}/remote?token={AUTH_TOKEN}",
-                "tv_url": f"http://{LOCAL_IP}:{HTTP_PORT}/tv?token={AUTH_TOKEN}",
+                "remote_url": f"{HTTP_SCHEME}://{LOCAL_IP}:{HTTP_PORT}/remote",
+                "tv_url": f"{HTTP_SCHEME}://localhost:{HTTP_PORT}/tv",
                 "version": "2.0.0",
             }
             body = json.dumps(payload, indent=2).encode("utf-8")
@@ -537,7 +437,18 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
         # 5b. Pairing QR Code SVG API
         if path in ("/api/qr", "/api/qr.svg"):
             try:
-                svg_data = get_qr_svg_data()
+                params = urllib.parse.parse_qs(parsed.query)
+                desktop = params.get("desktop") == ["1"]
+                if desktop and not DESKTOP_CONTROL:
+                    return self._json(403, {"status": "error", "message": "Desktop pairing is disabled"})
+                if params.get("app") == ["1"]:
+                    import base64
+                    from core import phone
+                    pin = pairing.issue_pin(desktop=desktop)
+                    url = f"{HTTP_SCHEME}://{LOCAL_IP}:{HTTP_PORT}/remote#pair={pin}"
+                    svg = get_qr_svg_data(url=url)
+                    return self._json(200, {"pin": pin, "host_id": phone.FINGERPRINT[:16], "image": base64.b64encode(svg).decode()})
+                svg_data = get_qr_svg_data(desktop=desktop)
                 self.send_response(200)
                 self.end_headers_with_cors("image/svg+xml")
                 self.wfile.write(svg_data)
@@ -612,12 +523,12 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
             return
 
         # Defense 3: Canonical path resolution & containment check via os.path.commonpath
-        base_dir = os.path.normpath(os.path.abspath(BASE_DIR))
-        norm_path = os.path.normpath(os.path.abspath(os.path.join(base_dir, clean_rel)))
+        base_dir = os.path.normpath(os.path.realpath(WEB_DIR))
+        norm_path = os.path.normpath(os.path.realpath(os.path.join(base_dir, clean_rel)))
 
         try:
             is_safe = os.path.commonpath([norm_path, base_dir]).lower() == base_dir.lower()
-        except (ValueError, Exception):
+        except ValueError:
             is_safe = False
 
         if not is_safe:
@@ -640,6 +551,7 @@ class SmartTVHTTPRequestHandler(SimpleHTTPRequestHandler):
                 with open(norm_path, "rb") as f:
                     content = f.read()
                 self.send_response(200)
+                self.send_header("Content-Length", str(len(content)))
                 self.end_headers_with_cors(mime)
                 self.wfile.write(content)
                 return
@@ -667,17 +579,20 @@ class ReusableThreadingHTTPServer(ThreadingHTTPServer):
     def handle_error(self, request, client_address):
         # Gracefully ignore socket disconnects when browsers abort requests
         exc_type, _, _ = sys.exc_info()
-        if exc_type in (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
+        if exc_type in (ConnectionResetError, ConnectionAbortedError, BrokenPipeError) or isinstance(sys.exc_info()[1], ssl.SSLError):
             return
         super().handle_error(request, client_address)
 
 
-def start_http_server():
+def start_http_server(tls=None):
     """Run multi-threaded HTTP server on port 8765 with auto-recovery."""
     while True:
         try:
             server = ReusableThreadingHTTPServer(("0.0.0.0", HTTP_PORT), SmartTVHTTPRequestHandler)
-            server.serve_forever()
+            with server:
+                if tls:
+                    server.socket = tls.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
+                server.serve_forever()
         except Exception as e:
             print(f"[-] HTTP server error: {e}. Recovering in 2s...")
             time.sleep(2)

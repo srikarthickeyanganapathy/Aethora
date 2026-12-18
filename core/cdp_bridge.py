@@ -1,14 +1,17 @@
 """
 core/cdp_bridge.py — Chrome DevTools Protocol (CDP) Bridge
-Responsibilities: WebSocket connection to Brave remote debugging (port 9222), script injection, single-tab enforcement, and DOM key synthesis.
+Responsibilities: WebSocket connection to Brave remote debugging (port 9222), single-tab enforcement, and DOM key synthesis.
 """
 
-import os
 import json
+import logging
 import urllib.request
+from urllib.parse import urlsplit
 import asyncio
 import websockets
-from core.config import CDP_PORT, HTTP_PORT, BASE_DIR, CDP_KEY_MAP, SMART_TV_UA, TV_URL, DESKTOP_UA
+from core.config import CDP_PORT, HTTP_PORT, CDP_KEY_MAP, SMART_TV_UA, TV_URL
+
+LOG = logging.getLogger(__name__)
 
 # CDP-specific extensions of the base UA strings
 SMART_TV_UA_METADATA = {
@@ -20,32 +23,22 @@ SMART_TV_UA_METADATA = {
     "mobile": False,
 }
 
-DESKTOP_UA_METADATA = {
-    "brands": [
-        {"brand": "Chromium", "version": "131"},
-        {"brand": "Google Chrome", "version": "131"},
-        {"brand": "Not_A Brand", "version": "24"}
-    ],
-    "platform": "Windows",
-    "platformVersion": "10.0.0",
-    "architecture": "x86",
-    "model": "",
-    "mobile": False,
-}
-
 __all__ = [
     "CDPControllerBridge",
     "cdp_bridge",
 ]
 
 
+class CDPError(RuntimeError):
+    pass
+
+
 class CDPControllerBridge:
     """
     Asynchronous Chrome DevTools Protocol (CDP) Controller Bridge.
     - Connects via WebSocket to Brave's active page target (port 9222).
-    - Injects `tv-engine.js` automatically on every document via Page.addScriptToEvaluateOnNewDocument.
     - Enables single-window in-place navigation (zero new windows or tabs).
-    - Synthesizes direct DOM key events and dispatches window.MomTV actions.
+    - Sends trusted key events without injecting a page controller.
     """
 
     def __init__(self, cdp_port: int = CDP_PORT, http_port: int = HTTP_PORT):
@@ -56,21 +49,21 @@ class CDPControllerBridge:
         self._pending_futures: dict[int, asyncio.Future] = {}
         self._connected = asyncio.Event()
         self._running = False
-        self._lock = asyncio.Lock()
         self._active_target = None
-        self._script_identifier: str | None = None
+        self._dialog = False
+        self._was_ready = False
 
     @property
     def is_connected(self) -> bool:
         return self._connected.is_set() and self.ws is not None
 
     async def wait_connected(self, timeout: float = 6.0) -> bool:
-        """Wait asynchronously until CDP WebSocket connection is established."""
+        """Wait for required CDP domains."""
         if self.is_connected:
             return True
         try:
             await asyncio.wait_for(self._connected.wait(), timeout=timeout)
-            return True
+            return self.is_connected
         except asyncio.TimeoutError:
             return False
 
@@ -91,7 +84,8 @@ class CDPControllerBridge:
             return None
 
         # Filter for actual page targets
-        pages = [t for t in targets if t.get("type") == "page"]
+        pages = [t for t in targets if t.get("type") == "page"
+                 and not t.get("url", "").startswith("chrome-extension://")]
         if not pages:
             return None
 
@@ -107,17 +101,21 @@ class CDPControllerBridge:
 
         return pages[0]
 
-    def _pick_ua_for_url(self, url: str) -> tuple[str, str, dict]:
-        """Return the appropriate UA string, platform, and metadata based on URL pattern."""
-        url_lower = (url or "").lower()
-        if "youtube.com/tv" in url_lower or f":{self.http_port}/tv" in url_lower:
-            return SMART_TV_UA, "Tizen", SMART_TV_UA_METADATA
-        return DESKTOP_UA, "Win32", DESKTOP_UA_METADATA
+    @staticmethod
+    def _user_agent_settings(url):
+        """Only the YouTube TV app needs the TV user agent."""
+        target = urlsplit(url or "")
+        if (target.hostname in {"youtube.com", "www.youtube.com"}
+                and (target.path == "/tv" or target.path.startswith("/tv/"))):
+            return {"userAgent": SMART_TV_UA, "platform": "Tizen",
+                    "userAgentMetadata": SMART_TV_UA_METADATA}
+        # Empty userAgent resets an earlier TV override to the browser defaults.
+        return {"userAgent": ""}
 
     async def run(self):
         """Maintain persistent CDP connection to Brave with automatic reconnection."""
         self._running = True
-        print(f"🔄 [CDP Bridge] Worker started. Monitoring port {self.cdp_port}...")
+        LOG.info("Starting CDP worker on loopback port %s", self.cdp_port)
         
         attempt = 0
 
@@ -129,141 +127,112 @@ class CDPControllerBridge:
                     continue
 
                 ws_url = target.get("webSocketDebuggerUrl")
-                if not ws_url:
+                url = urlsplit(ws_url or "")
+                if url.scheme != "ws" or url.hostname != "127.0.0.1" or url.port != self.cdp_port:
                     await asyncio.sleep(1.0)
                     continue
 
                 self._active_target = target
-                print(f"🔌 [CDP Bridge] Connecting to Brave target: {target.get('title', 'MOM TV')}...")
-
                 async with websockets.connect(ws_url, max_size=10 * 1024 * 1024) as ws:
-                    self.ws = ws
-                    self._connected.set()
-                    attempt = 0  # reset on successful connection
-                    print("⚡ [CDP Bridge] Connected to Brave Chrome DevTools Protocol!")
-
-                    # Enable core domains
-                    await self.send("Page.enable", wait_response=True)
-                    await self.send("Runtime.enable", wait_response=True)
-
-                    # Automatically inject tv-engine.js
-                    await self._inject_tv_engine()
-
-                    # Message reader pump
-                    async for raw_message in ws:
-                        try:
-                            msg = json.loads(raw_message)
-                        except Exception:
-                            continue
-
-                        msg_id = msg.get("id")
-                        if msg_id is not None and msg_id in self._pending_futures:
-                            fut = self._pending_futures.pop(msg_id)
-                            if not fut.done():
-                                fut.set_result(msg)
-                        else:
-                            # Handle CDP event notification
-                            method = msg.get("method")
-                            if method == "Runtime.consoleAPICalled":
-                                args = msg.get("params", {}).get("args", [])
-                                txt = " ".join(str(a.get("value", "")) for a in args)
-                                if "[MOM TV Engine]" in txt:
-                                    print(f"📺 [TV Console] {txt}")
-                            elif method == "Page.frameNavigated":
-                                frame = msg.get("params", {}).get("frame", {})
-                                if not frame.get("parentId"):
-                                    f_url = frame.get("url")
-                                    if f_url and not f_url.startswith("about:"):
-                                        ua, plat, meta = self._pick_ua_for_url(f_url)
-                                        asyncio.create_task(self.send("Emulation.setUserAgentOverride", {"userAgent": ua, "platform": plat, "userAgentMetadata": meta}))
+                    await self._serve_target(ws, target)
 
             except (websockets.exceptions.ConnectionClosed, ConnectionRefusedError, OSError):
                 pass
             except asyncio.CancelledError:
                 break
-            except Exception as e:
-                print(f"[-] [CDP Bridge] Connection exception: {e}")
+            except Exception as error:
+                LOG.warning("CDP initialization or connection failed (%s): %s", type(error).__name__, error)
             finally:
                 self._cleanup_connection()
+                if self._was_ready:
+                    attempt = 0
+                    self._was_ready = False
                 if self._running:
                     backoff = min(30.0, 1.5 * (1.5 ** attempt))
                     attempt += 1
                     await asyncio.sleep(backoff)
 
+    async def _serve_target(self, ws, target):
+        self.ws = ws
+        reader = asyncio.create_task(self._read_messages(ws))
+        try:
+            await self.request("Page.enable", initializing=True)
+            await self.request("Runtime.enable", initializing=True)
+            await self.request("Emulation.setUserAgentOverride",
+                               self._user_agent_settings(target.get("url")), initializing=True)
+            self._was_ready = True
+            self._connected.set()
+            await reader
+        finally:
+            self._connected.clear()
+            reader.cancel()
+            await asyncio.gather(reader, return_exceptions=True)
+
+    async def _read_messages(self, ws):
+        try:
+            async for raw in ws:
+                message = json.loads(raw)
+                future = self._pending_futures.get(message.get("id"))
+                if future is not None and not future.done():
+                    future.set_result(message)
+                if message.get("method") == "Page.javascriptDialogOpening":
+                    self._dialog = True
+                if message.get("method") == "Page.javascriptDialogClosed":
+                    self._dialog = False
+        finally:
+            self._connected.clear()
+            self._fail_pending()
+
+    def _fail_pending(self):
+        for future in self._pending_futures.values():
+            if not future.done():
+                future.set_exception(CDPError("Browser disconnected"))
+
     def _cleanup_connection(self):
-        """Clean up state on disconnect."""
         self._connected.clear()
+        self._dialog = False
         self.ws = None
-        self._script_identifier = None
-        for fut in list(self._pending_futures.values()):
-            if not fut.done():
-                fut.cancel()
-        self._pending_futures.clear()
+        self._fail_pending()
 
-    async def send(self, method: str, params: dict = None, wait_response: bool = True, timeout: float = 3.5) -> dict | None:
-        """Send a CDP command with optional response waiting."""
-        if not self.is_connected or not self.ws:
-            return None
-
-        async with self._lock:
-            self._msg_id += 1
-            msg_id = self._msg_id
-
-        req = {"id": msg_id, "method": method}
-        if params:
-            req["params"] = params
-
-        loop = asyncio.get_running_loop()
-        fut = loop.create_future() if wait_response else None
-        if wait_response:
-            self._pending_futures[msg_id] = fut
-
+    async def request(self, method, params=None, *, initializing=False, timeout=3.5, session_id=None):
+        ws = self.ws
+        if ws is None or not (initializing or self.is_connected):
+            raise CDPError("Browser input is unavailable")
+        self._msg_id += 1
+        message_id = self._msg_id
+        future = asyncio.get_running_loop().create_future()
+        self._pending_futures[message_id] = future
         try:
-            await self.ws.send(json.dumps(req))
-            if wait_response:
-                return await asyncio.wait_for(fut, timeout=timeout)
-            return {"id": msg_id, "status": "sent"}
-        except Exception:
-            if wait_response:
-                self._pending_futures.pop(msg_id, None)
-            return None
+            async with asyncio.timeout(timeout):
+                message = {"id": message_id, "method": method, "params": params or {}}
+                if session_id:
+                    message["sessionId"] = session_id
+                await ws.send(json.dumps(message))
+                response = await future
+            if "error" in response or "exceptionDetails" in response.get("result", {}):
+                raise CDPError(f"{method} failed in browser")
+            if "result" not in response:
+                raise CDPError(f"{method} returned an invalid response")
+            return response["result"]
+        except (TimeoutError, OSError, websockets.exceptions.ConnectionClosed) as error:
+            raise CDPError(f"{method} did not complete") from error
+        finally:
+            self._pending_futures.pop(message_id, None)
+            if future.done() and not future.cancelled():
+                future.exception()
 
-    async def _inject_tv_engine(self):
-        """Inject tv-engine.js on all future documents and evaluate on the current page."""
-        engine_path = os.path.join(BASE_DIR, "tv-engine.js")
-        if not os.path.isfile(engine_path):
-            print("[-] Notice: tv-engine.js not found in directory. Skipping injection.")
-            return
-
+    async def send(self, method: str, params: dict = None, wait_response: bool = True, timeout: float = 3.5):
+        """Compatibility wrapper for callers that use optional CDP results."""
         try:
-            with open(engine_path, "r", encoding="utf-8") as f:
-                script_source = f.read()
-        except Exception as e:
-            print(f"[-] Failed to read tv-engine.js: {e}")
-            return
-
-        # Remove previous script if identifier exists to avoid accumulation
-        if self._script_identifier:
-            try:
-                await self.send("Page.removeScriptToEvaluateOnNewDocument", {"identifier": self._script_identifier})
-            except Exception:
-                pass
-            self._script_identifier = None
-
-        # 1. Register script for all new documents/pages
-        res = await self.send("Page.addScriptToEvaluateOnNewDocument", {"source": script_source})
-        if res and "result" in res:
-            self._script_identifier = res["result"].get("identifier")
-            print(f"📜 [CDP Bridge] Injected tv-engine.js into document lifecycle (Script ID: {self._script_identifier})")
-
-        # 2. Evaluate immediately on the currently loaded document
-        await self.send("Runtime.evaluate", {"expression": script_source, "returnByValue": True})
-        print("⚡ [CDP Bridge] Evaluated tv-engine.js on current active page")
+            return {"result": await self.request(method, params, timeout=timeout)}
+        except CDPError:
+            return None
 
     def _close_secondary_tabs(self, preserve_target_id: str = None) -> int:
         """Strict Single-Tab Kiosk Enforcement: Close all background tabs while preserving the active foreground tab."""
         targets = self._fetch_targets()
-        pages = [t for t in targets if t.get("type") == "page"]
+        pages = [t for t in targets if t.get("type") == "page"
+                 and not t.get("url", "").startswith("chrome-extension://")]
         if len(pages) <= 1:
             return 0
 
@@ -310,14 +279,8 @@ class CDPControllerBridge:
                 except Exception:
                     pass
 
-        # 5. If we closed the tab our WebSocket was attached to, update active target and cycle connection
-        if self._active_target and primary_id != self._active_target.get("id"):
-            self._active_target = primary
-            if self.ws:
-                asyncio.create_task(self.ws.close())
-
-        if closed > 0:
-            print(f"🧹 [CDP Bridge] Closed {closed} secondary tab(s). Kept active tab: {primary.get('title', 'Primary')}")
+        if closed:
+            LOG.info("Closed %d secondary kiosk tabs", closed)
         return closed
 
     # Deprecated alias
@@ -331,21 +294,20 @@ class CDPControllerBridge:
         """Single-Window In-Place Navigation: Navigate existing kiosk tab without spawning new windows."""
         if not self.is_connected:
             await self.wait_connected(timeout=4.0)
-        print(f"🧭 [CDP Bridge] Navigating in-place to: {url}")
+        if not self.is_connected:
+            return False
         
-        ua, plat, meta = self._pick_ua_for_url(url)
-        await self.send("Emulation.setUserAgentOverride", {"userAgent": ua, "platform": plat, "userAgentMetadata": meta})
-        if ua == SMART_TV_UA:
-            print(f"📺 [CDP Bridge] Applied Smart TV User-Agent override for YouTube TV")
-        else:
-            print(f"💻 [CDP Bridge] Applied Desktop User-Agent for custom web application")
-            
-        await self.send("Page.bringToFront")
+        if not await self.send("Emulation.setUserAgentOverride", self._user_agent_settings(url)):
+            return False
+        if not await self.send("Page.bringToFront"):
+            return False
         res = await self.send("Page.navigate", {"url": url})
+        if not res or res["result"].get("errorText") or res["result"].get("isDownload"):
+            return False
         target_id = self._active_target.get("id") if self._active_target else None
         # Clean up any secondary tabs that may have opened while preserving this target
         await asyncio.to_thread(self._close_secondary_tabs, target_id)
-        return bool(res and "result" in res)
+        return True
 
     async def home(self) -> bool:
         """Navigate in-place back to MOM TV Leanback Launcher and clean up extra tabs."""
@@ -353,7 +315,7 @@ class CDPControllerBridge:
 
     async def reload(self, ignore_cache: bool = True) -> bool:
         """Reload the active page in-place."""
-        print("🔄 [CDP Bridge] Reloading current page...")
+        LOG.debug("Reloading kiosk page")
         res = await self.send("Page.reload", {"ignoreCache": ignore_cache})
         return bool(res)
 
@@ -364,73 +326,46 @@ class CDPControllerBridge:
             return res["result"].get("result", {}).get("value")
         return None
 
-    async def go_back(self) -> bool:
-        """Navigate back via custom tv-engine handler or browser history."""
-        expr = "(window.MomTV && typeof window.MomTV.goBack === 'function') ? window.MomTV.goBack() : (window.history.length > 1 ? (window.history.back(), true) : false)"
-        res = await self.evaluate(expr)
-        if not res:
-            # Fallback browser back key dispatch via CDP
-            await self.send("Input.dispatchKeyEvent", {
-                "type": "rawKeyDown",
-                "key": "BrowserBack",
-                "code": "BrowserBack",
-                "windowsVirtualKeyCode": 166,
-                "nativeVirtualKeyCode": 166,
-            }, wait_response=False)
-            await self.send("Input.dispatchKeyEvent", {
-                "type": "keyUp",
-                "key": "BrowserBack",
-                "code": "BrowserBack",
-                "windowsVirtualKeyCode": 166,
-                "nativeVirtualKeyCode": 166,
-            }, wait_response=False)
-        return bool(res)
+    async def scroll_page(self, dx, dy):
+        """Scroll the kiosk even when its Windows cursor is parked off the page."""
+        layout = (await self.request("Page.getLayoutMetrics"))["cssVisualViewport"]
+        await self.request("Input.dispatchMouseEvent", {
+            "type": "mouseWheel", "x": layout["clientWidth"] / 2, "y": layout["clientHeight"] / 2,
+            "deltaX": dx, "deltaY": dy,
+        })
 
     async def dispatch_key(self, key_name: str) -> bool:
-        """
-        Direct Key Injection:
-        1. Calls window.MomTV?.handleKey(keyName) for spatial navigation & player takeover.
-        2. ONLY if unhandled, dispatches Input.dispatchKeyEvent as a DOM fallback.
-        """
-        k = (key_name or "").lower()
-
-        if k in ("back", "browserback"):
-            return await self.go_back()
-
-        # Step 1: Call injected engine handleKey()
-        js_call = f"window.MomTV?.handleKey?.({json.dumps(k)})"
-        handled = await self.evaluate(js_call)
-
-        # Step 2: ONLY if the MomTV engine did NOT handle it, synthesize DOM key events.
-        # If the engine handled it, dispatching CDP key events would cause double-processing
-        # because the extension's keydown listener would also see them.
-        if handled:
+        if self._dialog:
+            if key_name not in {"ok", "enter", "back", "escape"}:
+                raise CDPError("Browser dialog requires OK or Back")
+            await self.request("Page.handleJavaScriptDialog", {"accept": key_name in {"ok", "enter"}})
             return True
 
-        if k in CDP_KEY_MAP:
-            info = CDP_KEY_MAP[k]
-            vk = info["windowsVirtualKeyCode"]
-            key_val = info["key"]
-            code_val = info["code"]
-
-            await self.send("Input.dispatchKeyEvent", {
-                "type": "rawKeyDown",
-                "key": key_val,
-                "code": code_val,
-                "windowsVirtualKeyCode": vk,
-                "nativeVirtualKeyCode": vk,
-            }, wait_response=False)
-
-            await self.send("Input.dispatchKeyEvent", {
-                "type": "keyUp",
-                "key": key_val,
-                "code": code_val,
-                "windowsVirtualKeyCode": vk,
-                "nativeVirtualKeyCode": vk,
-            }, wait_response=False)
+        # Let the focused site or Aethvyr handle trusted keyboard shortcuts.
+        if key_name == "back" and await self.evaluate("!!document.fullscreenElement"):
+            key_name = "escape"
+        if key_name == "back":
+            history = await self.request("Page.getNavigationHistory")
+            index = history["currentIndex"]
+            if index <= 0:
+                return await self.home()
+            await self.request("Page.navigateToHistoryEntry", {"entryId": history["entries"][index - 1]["id"]})
             return True
-
-        return False
+        shortcuts = {"fullscreen": "f", "rewind": "j", "forward": "l",
+                     "subtitles": "c", "speed_up": ">", "speed_down": "<"}
+        if key_name in shortcuts:
+            key = shortcuts[key_name]
+            code, vk = {"<": ("Comma", 188), ">": ("Period", 190)}.get(
+                key, ("Key" + key.upper(), ord(key.upper())))
+            info = {"key": key, "code": code, "windowsVirtualKeyCode": vk,
+                    "modifiers": 8 if key in "<>" else 0}
+        else:
+            info = CDP_KEY_MAP.get("space" if key_name == "playpause" else key_name)
+        if not info:
+            return False
+        await self.request("Input.dispatchKeyEvent", {"type": "rawKeyDown", **info})
+        await self.request("Input.dispatchKeyEvent", {"type": "keyUp", **info})
+        return True
 
     async def stop(self):
         """Stop worker and close connection."""
