@@ -1,3 +1,8 @@
+const downloads = document.querySelector('.buttons');
+if (navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent)) {
+  downloads.prepend(downloads.querySelector('a[href$=".apk"]'));
+}
+
 const controls = document.querySelector('.switch');
 const phone = document.querySelector('.phone');
 const remoteDescription = phone.alt;

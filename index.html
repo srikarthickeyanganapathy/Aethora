@@ -6,6 +6,7 @@
   <title>MOM TV — Turn your Android phone into a Windows TV remote</title>
   <meta name="description" content="Control a Windows laptop from the sofa with an Android remote, Tamil and English voice commands, and Live Screen. Free and open source.">
   <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&amp;family=Figtree:wght@400;500;700&amp;family=Noto+Sans+Tamil:wght@500;700&amp;display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,7 +14,7 @@
 <header>
   <a class="brand" href="./"><img src="icon.png" width="40" height="40" alt="">MOM TV</a>
   <nav aria-label="Main">
-    <a href="#setup">Setup</a><a href="#questions">FAQ</a>
+    <a href="#features">Features</a><a href="#voice">Voice</a><a href="#setup">Setup</a><a href="#questions">FAQ</a>
     <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV">GitHub <svg class="mark external" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
   </nav>
 </header>
@@ -25,8 +26,13 @@
       <p>Turn your Android phone into a Windows remote. Pick a show, use voice commands or tap your desktop from the sofa.</p>
       <div class="buttons">
         <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0.exe"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M0 1h9v8H0zm11 0h9v8h-9zM0 11h9v8H0zm11 0h9v8h-9z"/></svg>Windows EXE</a>
-        <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18a11 11 0 0 1 5-9L4 5q-.3-1 1-1l2.5 4a12 12 0 0 1 9 0L19 4q1.3 0 1 1l-2 4a11 11 0 0 1 5 9z"/><g fill="white"><circle cx="7" cy="14" r="1.3"/><circle cx="17" cy="14" r="1.3"/></g></svg>Android APK</a>
+        <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18a11 11 0 0 1 5-9L4 5q-.3-1 1-1l2.5 4a12 12 0 0 1 9 0L19 4q1.3 0 1 1l-2 4a11 11 0 0 1 5 9z"/><g class="eyes"><circle cx="7" cy="14" r="1.3"/><circle cx="17" cy="14" r="1.3"/></g></svg>Android APK</a>
       </div>
+      <ul class="trust">
+        <li>Free and open source</li>
+        <li>No MOM TV account</li>
+        <li>Works on home Wi-Fi</li>
+      </ul>
       <small>Unsigned EXE · Development-signed APK</small>
       <div class="resources"><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/SHA256SUMS.txt">Checksums</a> <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/code-signing.md">Code signing policy</a> <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0-windows-source.zip">Windows source</a></div>
     </div>
@@ -46,12 +52,12 @@
       </div>
     </div>
   </section>
-  <section class="highlights" aria-label="Remote features">
+  <section class="highlights" id="features" aria-label="Remote features">
     <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0"/><circle cx="12" cy="20" r="1"/></svg><h3>Home Wi-Fi</h3>Pair once on your private network. No MOM TV account needed.</article>
     <article><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4M9 9l2 2 4-4"/></svg><h3>Live Screen</h3>See your desktop on the phone. Tap to click and swipe to scroll.</article>
     <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/><path fill="currentColor" stroke="none" d="M10 10l6 3.5-6 3.5z"/></svg><h3>Local videos</h3>Open a video from your laptop and control playback with your phone.</article>
   </section>
-  <section class="voice">
+  <section class="voice" id="voice">
     <div><h2>Say it your way.</h2><p>Tap the microphone, speak in Tamil, Tanglish or English, then tap <b>Done</b>. Try a phrase while watching a video.</p></div>
     <div class="examples">
       <div><b lang="ta">இதை போடு</b>Play the highlighted video</div>
