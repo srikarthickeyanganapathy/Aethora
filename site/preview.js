@@ -10,3 +10,14 @@ controls.addEventListener('click', event => {
     'Trackpad screen with scrolling, mouse clicks and arrow keys';
   for (const item of controls.children) item.setAttribute('aria-pressed', String(item === button));
 });
+
+const dialog = document.querySelector('dialog');
+document.querySelector('.preview').addEventListener('click', () => {
+  const image = dialog.querySelector('img');
+  image.src = phone.src;
+  image.alt = phone.alt;
+  dialog.showModal();
+});
+dialog.addEventListener('click', event => {
+  if (event.target === dialog) dialog.close();
+});

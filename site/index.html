@@ -14,26 +14,32 @@
   <a class="brand" href="./"><img src="icon.png" width="40" height="40" alt="">MOM TV</a>
   <nav aria-label="Main">
     <a href="#setup">Setup</a><a href="#questions">FAQ</a>
-    <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV">GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+    <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV">GitHub <svg class="mark external" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
   </nav>
 </header>
 <main id="main">
   <section class="hero" id="download">
     <div>
-      <a class="version" href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/tag/v2.0.0"><strong>v2.0.0</strong> Release notes →</a>
+      <a class="version" href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/tag/v2.0.0"><strong>v2.0.0</strong> Release notes <svg class="mark forward" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
       <h1>Your laptop.<br>Your TV.<br><em>One remote.</em></h1>
       <p>Turn your Android phone into a Windows remote. Pick a show, use voice commands or tap your desktop from the sofa.</p>
       <div class="buttons">
         <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0.exe"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M0 1h9v8H0zm11 0h9v8h-9zM0 11h9v8H0zm11 0h9v8h-9z"/></svg>Windows EXE</a>
         <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18a11 11 0 0 1 5-9L4 5q-.3-1 1-1l2.5 4a12 12 0 0 1 9 0L19 4q1.3 0 1 1l-2 4a11 11 0 0 1 5 9z"/><g fill="white"><circle cx="7" cy="14" r="1.3"/><circle cx="17" cy="14" r="1.3"/></g></svg>Android APK</a>
       </div>
-      <small>Windows is unsigned. Android uses a development certificate.<br><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/SHA256SUMS.txt">Checksums</a> · <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/code-signing.md">Code signing policy</a> · <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0-windows-source.zip">Windows source</a></small>
+      <small>Unsigned EXE · Development-signed APK</small>
+      <div class="resources"><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/SHA256SUMS.txt">Checksums</a> <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/code-signing.md">Code signing policy</a> <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0-windows-source.zip">Windows source</a></div>
     </div>
     <div class="showcase">
-      <div class="preview">
-      <div class="laptop"><img src="launcher.png" alt="MOM TV launcher with YouTube highlighted beside local videos and streaming apps" width="1280" height="720"></div>
+      <button class="preview" type="button" aria-label="Enlarge the selected phone preview" aria-haspopup="dialog">
+      <span class="laptop"><img src="launcher.png" alt="MOM TV launcher with YouTube highlighted beside local videos and streaming apps" width="1280" height="720"></span>
       <img class="phone" src="remote.png" width="390" height="872" alt="Android remote preview with the directional pad, volume and microphone buttons">
-      </div>
+        <span class="enlarge"><svg class="mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg> View larger</span>
+      </button>
+      <dialog aria-label="Phone preview">
+        <form method="dialog"><button autofocus>Close <svg class="mark" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+        <img src="remote.png" alt="">
+      </dialog>
       <div class="switch" role="group" aria-label="Preview phone screens" hidden>
         <button aria-pressed="true" data-image="remote.png"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="4"/><circle cx="12" cy="9" r="3"/><path d="M10 17h4"/></svg>Remote</button>
         <button aria-pressed="false" data-image="trackpad.png"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 15h20m-10 0v5"/></svg>Trackpad</button>
@@ -43,7 +49,7 @@
   <section class="highlights" aria-label="Remote features">
     <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0"/><circle cx="12" cy="20" r="1"/></svg><h3>Home Wi-Fi</h3>Pair once on your private network. No MOM TV account needed.</article>
     <article><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4M9 9l2 2 4-4"/></svg><h3>Live Screen</h3>See your desktop on the phone. Tap to click and swipe to scroll.</article>
-    <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h6l3 3h5a2 2 0 0 1 2 2v11H3zM10 10l5 3-5 3z"/></svg><h3>Local videos</h3>Open a video from your laptop and control playback with your phone.</article>
+    <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/><path fill="currentColor" stroke="none" d="M10 10l6 3.5-6 3.5z"/></svg><h3>Local videos</h3>Open a video from your laptop and control playback with your phone.</article>
   </section>
   <section class="voice">
     <div><h2>Say it your way.</h2><p>Tap the microphone, speak in Tamil, Tanglish or English, then tap <b>Done</b>. Try a phrase while watching a video.</p></div>
@@ -60,19 +66,24 @@
       <li><h3>Open the Android app</h3>Install the APK on Android 8 or later. Join the same private Wi-Fi as your laptop. Select <b>Pair Phone</b> on the TV and choose your laptop on Android.</li>
       <li><h3>Check the ID</h3>Compare all four groups on both screens. If they match, enter the ten-digit code within 90 seconds. Android remembers the laptop for up to 180 days.</li>
     </ol>
-    <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/operations.md">Read the setup and troubleshooting guide →</a>
+    <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/operations.md">Setup and troubleshooting&nbsp;<svg class="mark forward" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
   </section>
   <section id="questions">
     <h2>Common questions</h2>
-    <details><summary>How do I tap the laptop screen from my phone?</summary><p>Allow Windows control in the tray settings. In Pair Phone, open Advanced and enable Windows control and Live Screen before pairing. On the phone choose Live Screen, select a display and start the preview. Tap to click and swipe to scroll.</p></details>
-    <details><summary>Does it work with every streaming service?</summary><p>Each site controls its own sign-in, subscription and playback. Voice selection and episode buttons depend on the website. Try the trackpad if a command misses. Protected video may appear black in Live Screen.</p></details>
-    <details><summary>Where does my voice go?</summary><p>Your phone’s speech service may use the internet. MOM TV sends the transcript to your paired laptop. No speech model is installed on Windows. Read the <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/privacy.md">privacy policy</a>.</p></details>
-    <details><summary>Why might I see an installation warning?</summary><p>The current EXE is unsigned and the APK uses a development certificate. Keep device protections enabled. Check the release and hashes before installing. If Android reports an incompatible update, keep the installed app and check the <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/code-signing.md">Code signing policy</a>.</p>
+    <details><summary>How do I tap the laptop screen from my phone?<svg class="mark chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Allow Windows control in the tray settings. In Pair Phone, open Advanced and enable Windows control and Live Screen before pairing. On the phone choose Live Screen, select a display and start the preview. Tap to click and swipe to scroll.</p></details>
+    <details><summary>Does it work with every streaming service?<svg class="mark chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Each site controls its own sign-in, subscription and playback. Voice selection and episode buttons depend on the website. Try the trackpad if a command misses. Protected video may appear black in Live Screen.</p></details>
+    <details><summary>Where does my voice go?<svg class="mark chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Your phone’s speech service may use the internet. MOM TV sends the transcript to your paired laptop. No speech model is installed on Windows. Read the <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/privacy.md">privacy policy</a>.</p></details>
+    <details><summary>Why might I see an installation warning?<svg class="mark chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>The current EXE is unsigned and the APK uses a development certificate. Keep device protections enabled. Check the release and hashes before installing. If Android reports an incompatible update, keep the installed app and check the <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/code-signing.md">Code signing policy</a>.</p>
     <p>We have applied for free Windows signing through SignPath. This credit will apply only to approved, signed builds.</p>
     <p>Free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>.</p></details>
   </section>
 </main>
-<footer><a class="sibling" href="https://srikarthickeyanganapathy.github.io/Aethvyr/"><img src="aethvyr.png" width="30" height="30" alt="">Explore Aethvyr →</a> <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/LICENSE">MIT license</a><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/privacy.md">Privacy</a><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/SECURITY.md">Security</a><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/issues">Get help ↗</a></footer>
+<footer><a class="sibling" href="https://srikarthickeyanganapathy.github.io/Aethvyr/"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 128 128" aria-hidden="true">
+  <rect width="128" height="128" rx="24" fill="#0C1424"/>
+  <circle cx="64" cy="64" r="55" fill="none" stroke="#8B7CFF" stroke-width="4"/>
+  <path d="M64 18 105 94 75 83 68 69 82 74 64 42 33 96 19 102Z" fill="#EAF6FF"/>
+  <circle cx="61" cy="83" r="7" fill="#74D6EE"/>
+</svg>Explore Aethvyr <svg class="mark forward" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a> <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/LICENSE">MIT license</a><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/privacy.md">Privacy</a><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/SECURITY.md">Security</a><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/issues">Get help <svg class="mark external" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></footer>
 <script src="preview.js"></script>
 </body>
 </html>
