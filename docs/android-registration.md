@@ -28,4 +28,4 @@ cd1af9d7d0bf3dbd6946347c0ec1d6a856ec0c21a75a4e60a74a4d808f58faff
 ./scripts/build_android.ps1 -Track current -RegistrationFile "$HOME\Downloads\adi-registration.properties"
 ```
 
-The build verifies the package name, certificate and Android v2/v3 signatures. The proof stays under the ignored build directory. Normal builds use a fresh asset directory and omit this file. [Google's guidance on package registration](https://developer.android.com/developer-verification/guides/register-package-name) explains the challenge.
+The build verifies the package name, certificate and Android v2/v3 signatures. The proof stays under the ignored build directory. Normal builds use a fresh asset directory and omit this file. [Google's guidance on package registration](https://developer.android.com/developer-verification/guides/android-developer-console) explains the challenge.
