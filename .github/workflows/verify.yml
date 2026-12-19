@@ -69,6 +69,12 @@ jobs:
           path: dist/releases/MOM-TV-2.0.0/
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-dependency-notices
+          path: build/NOTICE.txt
+          if-no-files-found: error
+          retention-days: 7
       - name: Stage Windows executable for manual signing
         id: windows_exe
         if: inputs.request_signing && github.ref == 'refs/heads/main' && vars.SIGNPATH_ENABLED == 'true'

@@ -68,3 +68,4 @@ phones.json
 *.key
 *.kdbx
 /MOM-TV-Signing/
+adi-registration*.properties

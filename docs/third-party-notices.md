@@ -2,6 +2,12 @@
 
 The [MIT license](../LICENSE) covers original MOM TV code. Third-party software, trademarks, logos and artwork retain their own terms. MOM TV is independent of the services shown in the launcher.
 
+## Build evidence
+
+The Windows build validates all 34 pins in requirements-build.lock. It embeds NOTICE.txt with the MOM TV license, Python notices, licenses from installed packages, the PyPNG source header, Aethvyr, Shaka Player (Apache 2.0) and Anime4K (MIT). The report includes build-only tools and is available separately in the review workflow. The website uses local DM Sans and Manrope fonts with their respective OFL notices in site/.
+
+The reviewed Windows PyAV 19.1.0 build reports LGPL version 3 or later for libavcodec. Check all native dependencies in the final package, preserve applicable notices and document corresponding source and relinking options before any signed distribution.
+
 ## Dependency review
 
 - Aethvyr 2.10.6 includes an MIT notice. Preserve it and inspect bundled playback libraries and notices separately.

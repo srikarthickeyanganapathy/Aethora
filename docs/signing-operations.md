@@ -2,6 +2,8 @@
 
 ## Android updates
 
+See [family testing and package registration](android-registration.md) for the free Android Developer Console workflow.
+
 Use PowerShell 7.5 or newer on Windows. The maintainer's two encrypted PKCS#12 files live in `%LOCALAPPDATA%\MOM-TV-Signing`, outside the project, virtual environment and MOM TV runtime data. The matching password files use Windows DPAPI. Keep the original signing identity even though its certificate was named Development. Ordinary builds must never invent a replacement. Do not put any signing key, password or backup in a repository, workflow artifact or issue.
 
 - `./scripts/build_android.ps1 -Unsigned` creates an unsigned review artifact for CI and contributors.
@@ -18,8 +20,12 @@ Use PowerShell 7.5 or newer on Windows. The maintainer's two encrypted PKCS#12 f
 
 ## Windows signing readiness
 
+The owner reports submitting the application. Wait for SignPath’s response. Review [GitHub account security](https://github.com/settings/security) and enable two-factor authentication. After receiving access, enable MFA in the SignPath account too. Never share login codes or recovery codes. Confirm the signing policy requires manual approval on SignPath itself.
+
+Before signing, restrict the artifact to the MOM TV Windows host. Require ProductName `MOM TV` and ProductVersion matching the reviewed build. The host and helper carry these fields. Review the generated NOTICE.txt and all bundled components. The GitHub environment allows only main with repository-owner approval.
+
 Review [third-party rights](third-party-notices.md), enforce MFA, agree on reviewer and approver roles, then consult [SignPath Foundation](https://signpath.org/) for eligibility. Describe the Android remote, LAN discovery, input injection, screen capture, Windows power commands and optional startup accurately. Include the public repository, stable download page, build process and privacy policy. Do not claim approval before acceptance.
 
-The manual GitHub workflow generates checksums and provenance for unsigned review artifacts. It does not publish a release. After acceptance, configure a protected `windows-signing` environment with required reviewers and main-only deployment. Set its secret `SIGNPATH_API_TOKEN` and variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT`, `SIGNPATH_POLICY`, `SIGNPATH_ARTIFACT` and `SIGNPATH_PUBLISHER` (full expected certificate subject). Configure the trusted GitHub build integration and a policy requiring manual approval. Only then set repository variable `SIGNPATH_ENABLED=true` and explicitly request signing on main.
+The manual GitHub workflow generates checksums and provenance for unsigned review artifacts. It does not publish a release. Verify the protected `windows-signing` environment with required reviewers and main-only deployment. After acceptance, set its secret `SIGNPATH_API_TOKEN` and variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT`, `SIGNPATH_POLICY`, `SIGNPATH_ARTIFACT` and `SIGNPATH_PUBLISHER` (full expected certificate subject). Configure the trusted GitHub build integration and a policy requiring manual approval. Only then set repository variable `SIGNPATH_ENABLED=true` and explicitly request signing on main.
 
 The optional job signs the outer EXE, validates Authenticode publisher and timestamp and attests the returned file. Confirm the provider's policy for the embedded TouchControls.exe helper before enabling it. The separate local Windows `-Release` path requires an existing trusted certificate and signs both helper and host. Never publish a SignPath build without testing the final package and verifying its signatures. Microsoft reputation prompts may still appear.
