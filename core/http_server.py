@@ -24,7 +24,7 @@ from core.config import (
     ALLOWED_STATIC_DIRS,
     WEB_DIR,
 )
-from core.auth import (allowed_origins, compare_token, extract_token_from_headers,
+from core.auth import (TV_JOB_SECONDS, allowed_origins, compare_token, extract_token_from_headers,
                        local_host, pairing, session_cookie, web_url)
 from core.config import DESKTOP_CONTROL, MAX_INPUT_BYTES
 from core.loop_registry import get_loop
@@ -33,7 +33,7 @@ from core.apps_manager import (
     load_all_apps,
     save_custom_app,
     delete_custom_app,
-    extract_website_metadata,
+    extract_website_metadata, fetch_artwork,
 )
 from core.kiosk_supervisor import kiosk_supervisor
 from core.cdp_bridge import cdp_bridge
@@ -64,7 +64,11 @@ class SmartTVHTTPRequestHandler(BaseHTTPRequestHandler):
 
     def _is_origin_allowed(self):
         origin = self.headers.get("Origin")
-        return origin in allowed_origins(LOCAL_IP), origin
+        allowed = (len(self.headers.get_all("Origin", [])) == 1 and
+                   len(self.headers.get_all("Host", [])) == 1 and
+                   origin in allowed_origins(LOCAL_IP) and
+                   origin == HTTP_SCHEME + "://" + self.headers.get("Host", ""))
+        return allowed, origin
 
     def _is_local(self):
         return local_host(self.client_address[0], self.headers.get("Host"))
@@ -73,7 +77,10 @@ class SmartTVHTTPRequestHandler(BaseHTTPRequestHandler):
         hosts = {origin.split("://", 1)[1] for origin in allowed_origins(LOCAL_IP)}
         if self.headers.get("Host") not in hosts:
             return None
-        return pairing.identity(extract_token_from_headers(self.headers), local=self._is_local())
+        identity = pairing.identity(extract_token_from_headers(self.headers), local=self._is_local())
+        if identity and not self._is_local():
+            return (identity[0], False)
+        return identity
 
     def _json(self, status, body, cookie=None):
         self.send_response(status)
@@ -180,6 +187,28 @@ class SmartTVHTTPRequestHandler(BaseHTTPRequestHandler):
             identity = self._verify_token()
             if not identity:
                 return self._json(401, {"status": "error", "message": "Pair this device on the TV"})
+            if path == "/api/socket-ticket":
+                ticket = pairing.ticket(extract_token_from_headers(self.headers), self.headers.get("Origin"))
+                return self._json(200 if ticket else 429, {"ticket": ticket})
+            if path in ("/api/pair/start", "/api/pair/close"):
+                window = body_json.get("window")
+                if identity[0] != "launcher" or not isinstance(window, str) or len(window) != 32:
+                    return self._json(403, {"message": "Use Pair Phone on the TV"})
+                if path.endswith("/close"):
+                    pairing.cancel_window(window)
+                    return self._json(200, {"closed": True})
+                from core import phone
+                import base64
+                pin = pairing.issue_pin(desktop=body_json.get("desktop") is True, window=window)
+                if not pin:
+                    return self._json(409, {"message": "Pairing closed"})
+                image = None
+                if HTTP_SCHEME == "https":
+                    url = f"https://{LOCAL_IP}:{HTTP_PORT}/remote#pair={pin}"
+                    image = base64.b64encode(get_qr_svg_data(url=url)).decode()
+                return self._json(200, {"pin":pin, "host_id":phone.FINGERPRINT[:16], "image":image})
+            if path in ("/api/apps","/api/apps/add") and identity[0] != "launcher" and not identity[1]:
+                return self._json(403, {"message": "Manage websites on the TV"})
             if path == "/api/unpair":
                 pairing.revoke(extract_token_from_headers(self.headers))
                 return self._json(200, {"status": "ok"}, session_cookie("", 0))
@@ -261,7 +290,7 @@ class SmartTVHTTPRequestHandler(BaseHTTPRequestHandler):
             return self._json(503, {"status": "error", "message": "Input service unavailable"})
         future = asyncio.run_coroutine_threadsafe(command, loop)
         try:
-            return self._json(200, {"status": "ok", **future.result(timeout=20)})
+            return self._json(200, {"status": "ok", **future.result(timeout=TV_JOB_SECONDS)})
         except InputError as error:
             return self._json(400, {"status": "error", "message": str(error)})
         except TimeoutError:
@@ -292,12 +321,15 @@ class SmartTVHTTPRequestHandler(BaseHTTPRequestHandler):
                 self.wfile.write(b'{"status": "error", "message": "Cross-origin request rejected"}')
                 return
 
-            if not self._verify_token():
+            identity = self._verify_token()
+            if not identity:
                 self.send_response(401)
                 self.end_headers_with_cors("application/json; charset=utf-8")
                 self.wfile.write(b'{"status": "error", "message": "Unauthorized: valid AUTH_TOKEN required"}')
                 return
 
+            if identity[0] != "launcher" and not identity[1]:
+                return self._json(403, {"message": "Manage websites on the TV"})
             app_id = ""
             if path.startswith("/api/apps/"):
                 app_id = urllib.parse.unquote(path.split("/api/apps/", 1)[1])
@@ -434,43 +466,30 @@ class SmartTVHTTPRequestHandler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
-        # 5b. Pairing QR Code SVG API
         if path in ("/api/qr", "/api/qr.svg"):
-            try:
-                params = urllib.parse.parse_qs(parsed.query)
-                desktop = params.get("desktop") == ["1"]
-                if desktop and not DESKTOP_CONTROL:
-                    return self._json(403, {"status": "error", "message": "Desktop pairing is disabled"})
-                if params.get("app") == ["1"]:
-                    import base64
-                    from core import phone
-                    pin = pairing.issue_pin(desktop=desktop)
-                    url = f"{HTTP_SCHEME}://{LOCAL_IP}:{HTTP_PORT}/remote#pair={pin}"
-                    svg = get_qr_svg_data(url=url)
-                    return self._json(200, {"pin": pin, "host_id": phone.FINGERPRINT[:16], "image": base64.b64encode(svg).decode()})
-                svg_data = get_qr_svg_data(desktop=desktop)
-                self.send_response(200)
-                self.end_headers_with_cors("image/svg+xml")
-                self.wfile.write(svg_data)
-                return
-            except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
-                return
-            except Exception as e:
-                try:
-                    self.send_response(500)
-                    self.end_headers_with_cors("text/plain")
-                    self.wfile.write(str(e).encode("utf-8"))
-                except Exception:
-                    pass
-                return
+            return self._json(405, {"message": "Open Pair Phone on the TV"})
 
-        # 5c. Apps API (GET all apps)
         if path == "/api/apps":
             apps = load_all_apps()
             body = json.dumps({"status": "ok", "apps": apps}, indent=2).encode("utf-8")
             self.send_response(200)
             self.end_headers_with_cors("application/json; charset=utf-8")
             self.wfile.write(body)
+            return
+
+        if path == "/api/artwork":
+            if not self._verify_token():
+                return self._json(401, {"message": "Pair first"})
+            try:
+                source = urllib.parse.parse_qs(parsed.query, max_num_fields=2)["url"][0]
+                mime, data = fetch_artwork(source)
+            except (KeyError, ValueError, OSError, UnicodeError):
+                return self._json(400, {"message": "Artwork unavailable"})
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+            self.end_headers_with_cors(mime)
+            self.wfile.write(data)
             return
 
         # 5d. App Preview API (Auto-extract metadata for custom website URL)
@@ -588,7 +607,7 @@ def start_http_server(tls=None):
     """Run multi-threaded HTTP server on port 8765 with auto-recovery."""
     while True:
         try:
-            server = ReusableThreadingHTTPServer(("0.0.0.0", HTTP_PORT), SmartTVHTTPRequestHandler)
+            server = ReusableThreadingHTTPServer(("0.0.0.0" if tls else "127.0.0.1", HTTP_PORT), SmartTVHTTPRequestHandler)
             with server:
                 if tls:
                     server.socket = tls.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)

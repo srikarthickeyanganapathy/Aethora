@@ -8,7 +8,7 @@ ERROR = "YouTube TV isn't ready. Choose your profile or finish setup on the TV a
 # Inspect only rendered elements. A new layout must fail closed instead of activating a prompt.
 STATE = r"""
 (() => {
-  if (location.origin !== 'https://www.youtube.com' || location.pathname !== '/tv') return null;
+  if (location.origin !== 'https://www.youtube.com' || !['/tv','/tv/'].includes(location.pathname)) return null;
   const focus = [...document.querySelectorAll('.zylon-focus')].at(-1);
   const card = focus?.closest('yt-lockup-view-model,ytlr-tile-renderer');
   const label = (card?.innerText || '').trim();
@@ -23,6 +23,7 @@ STATE = r"""
     first:text.slice(0,190), guest:!!document.querySelector('ytlr-account-selector .zylon-focus'),
     search:!!search?.getClientRects().length, query:search?.innerText.trim() || '',
     results:!!document.querySelector('ytlr-search-results yt-lockup-view-model,ytlr-search-results ytlr-tile-renderer'),
+    suggestion:!!card?.closest('ytlr-watch-page ytlr-shelf-renderer'),
     selected:!!focus?.closest('ytlr-search-results'), playable, card:card?.id || label.slice(0,80),
     title:label.slice(0,90), video:new URLSearchParams(location.hash.split('?')[1]).get('v')};
 })()
@@ -114,7 +115,7 @@ class TVPlayer:
         await asyncio.sleep(.3)
         for c in query:
             if not await self.browser.evaluate(
-                    "location.origin==='https://www.youtube.com' && location.pathname==='/tv' && "
+                    "location.origin==='https://www.youtube.com' && ['/tv','/tv/'].includes(location.pathname) && "
                     "location.hash.startsWith('#/search') && !!document.querySelector('ytlr-search-keyboard')"):
                 raise InputError("tv_changed", ERROR)
             info = dict(key=c, text=c, code="KeyA", windowsVirtualKeyCode=65)
@@ -149,15 +150,17 @@ class TVPlayer:
             await self.press("down", .24)
         raise InputError("no_results", "No playable YouTube TV results found")
 
-    async def choose(self, previous=None):
+    async def choose(self, previous=None, *, related=False):
         for _ in range(12):
-            state = await self.wait(lambda s: s["selected"], 6)
+            state = await self.wait(lambda s: s.get("suggestion") if related else s["selected"], 6)
             if state["playable"] and state["card"] != previous:
                 await self.press("ok", expected=state)
-                await self.wait(lambda s: s["route"].startswith("#/watch") and s["video"])
+                playing = await self.wait(lambda s: s["route"].startswith("#/watch") and s["video"]
+                                          and s["video"] != state.get("video"))
+                self.browser.search_video = None if related else playing["video"]
                 # The host is already in kiosk mode. Also expand the page in windowed hosts.
                 await self.browser.send("Runtime.evaluate", {"userGesture":True, "expression":
-                    """if (location.origin==='https://www.youtube.com' && location.pathname==='/tv'
+                    """if (location.origin==='https://www.youtube.com' && ['/tv','/tv/'].includes(location.pathname)
                     && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{})"""})
                 return {"method":"tv_play", "title":state["title"]}
             await self.press("right", .26)
@@ -167,6 +170,18 @@ class TVPlayer:
         state = await self.state()
         if not state or not (state["route"].startswith("#/watch") or state["selected"]):
             raise InputError("no_queue", "Ask for a YouTube video first")
+        # A video opened manually has no search row to return to. Use the
+        # visible recommendations and confirm that YouTube changed video IDs.
+        if state.get("video") and getattr(self.browser, "search_video", None) != state["video"]:
+            video = state["video"]
+            for _ in range(5):
+                if state.get("suggestion"):
+                    return await self.choose(related=True)
+                await self.press("down", .45)
+                state = await self.state()
+                if not state or state["video"] != video:
+                    raise InputError("tv_changed", ERROR)
+            raise InputError("no_queue", "No video recommendations available yet")
         for _ in range(3):
             if state["selected"]:
                 break

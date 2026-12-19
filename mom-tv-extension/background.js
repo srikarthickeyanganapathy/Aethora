@@ -47,7 +47,8 @@ chrome.tabs.onZoomChange.addListener((info) => {
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!msg || !sender.tab) return;
+  if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL('')) ||
+      !msg || !sender.tab || sender.frameId !== 0) return;
 
   if (msg.type === 'getZoom') {
     chrome.tabs.getZoom(sender.tab.id).then((factor) => sendResponse({ factor })).catch(() => sendResponse({}));

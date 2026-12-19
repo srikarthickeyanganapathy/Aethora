@@ -153,6 +153,8 @@ def test_authenticated_websocket_reconnect_and_multiple_devices(monkeypatch):
                 })
 
             async with connect(tokens[0]) as first, connect(tokens[1]) as second:
+                for channel, token in [(first, tokens[0]), (second, tokens[1])]:
+                    await channel.send(json.dumps({"ticket": pairing.ticket(token, origin)}))
                 one = (await recv_type(first, "welcome"))["session_id"]
                 two = (await recv_type(second, "welcome"))["session_id"]
                 assert one != two
@@ -161,6 +163,7 @@ def test_authenticated_websocket_reconnect_and_multiple_devices(monkeypatch):
                 await second.send(json.dumps(packet(two, 1, "power", action="sleep")))
                 assert (await recv_type(second, "ack"))["error"]["code"] == "permission_denied"
             async with connect(tokens[0]) as reconnected:
+                await reconnected.send(json.dumps({"ticket": pairing.ticket(tokens[0], origin)}))
                 three = (await recv_type(reconnected, "welcome"))["session_id"]
                 assert three != one
                 await reconnected.send(json.dumps(packet(one, 2, "key", key="ok")))
@@ -190,6 +193,7 @@ def test_websocket_disconnect_releases_held_button(monkeypatch):
             async with websockets.connect(url, origin=origin, additional_headers={
                 "Cookie": f"{COOKIE}={token}"
             }) as ws:
+                await ws.send(json.dumps({"ticket": pairing.ticket(token, origin)}))
                 welcome = await recv_type(ws, "welcome")
                 assert welcome["desktop_allowed"]
                 sid = welcome["session_id"]

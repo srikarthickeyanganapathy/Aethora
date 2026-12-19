@@ -77,13 +77,16 @@ async def main():
         print(f"Android discovery unavailable: {error}")
 
     # 1. Start HTTP Server in background daemon thread
+    from core.auth import allowed_origins
     tls = server_tls_context()
     http_thread = threading.Thread(target=start_http_server, args=(tls,), name="HTTPServerThread", daemon=True)
     http_thread.start()
 
     # 2. Print Startup Banner & QR code
-    if sys.stdout is not None:
+    if sys.stdout is not None and tls:
         print_startup_banner()
+    elif sys.stdout is not None:
+        print("Use Pair Phone on the TV with the Android app. Browser access is local only.")
     if aethvyr:
         print("Aethvyr 2.10.6")
 
@@ -96,7 +99,8 @@ async def main():
 
     # 5. Start Resilient WebSocket Automation Server on port 8766
     try:
-        async with websockets.serve(websocket_handler, "0.0.0.0", WS_PORT,
+        async with websockets.serve(websocket_handler, "0.0.0.0" if tls else "127.0.0.1", WS_PORT,
+                                    origins=list(allowed_origins(LOCAL_IP)),
                                     ssl=tls, compression=None, max_size=MAX_INPUT_BYTES, max_queue=8, ping_interval=5, ping_timeout=5, close_timeout=1):
             await asyncio.Future()  # Run indefinitely
     except asyncio.CancelledError:

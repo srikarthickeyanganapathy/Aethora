@@ -63,12 +63,6 @@ if __name__ == "__main__":
                 tray.run(smoke=True)
                 subprocess.run([str(touch_controls.helper()), "--check"], check=True,
                                creationflags=subprocess.CREATE_NO_WINDOW, timeout=8)
-        from core.voice import worker
-        try:
-            assert worker.predict(("turn on the captions", b"", "auto")).get("action") == "captions"
-            assert "heard" in worker.predict(("", b"\x00\x03" * 8000, "ta"))
-        finally:
-            worker.stop()
         import app
         from core.config import WEB_DIR
         for name in ("index.html", "tv.html", "live-screen.js", "remote-input.js"):

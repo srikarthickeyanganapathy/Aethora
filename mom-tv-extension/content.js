@@ -1201,14 +1201,8 @@
   }
 
   /* ---- zoom (relayed to background.js through bridge.js) ---- */
-  let zoomHudPending = false;
-  const Zoom = { change: (d) => { zoomHudPending = true; window.postMessage({ __momtv: 1, type: 'zoom', delta: d }, '*'); } };
-  window.addEventListener('message', (e) => {
-    const d = e.data;
-    if (e.source !== window || !d || d.__momtv_reply !== 1 || !d.factor) return;
-    UI.setZoom(d.factor); // keeps the overlay a constant size whatever the page zoom is
-    if (zoomHudPending) { zoomHudPending = false; HUD.show('Zoom ' + Math.round(d.factor * 100) + '%', 'fullscreen'); }
-  });
+  // This historical fixture no longer forwards web-page messages to privileged code.
+  const Zoom = { change: () => {} };
 
   /* ---- devtools: opt-in only (localStorage 'momtv:debug' = '1'), loaded from the MOM TV server, never a public CDN ---- */
   function toggleDevTools() {

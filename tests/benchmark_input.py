@@ -28,6 +28,7 @@ async def run(samples):
         origin = f"{HTTP_SCHEME}://127.0.0.1:{transport.HTTP_PORT}"
         async with websockets.connect(url, origin=origin, compression=None,
                                       additional_headers={"Cookie": f"{COOKIE}={token}"}) as ws:
+            await ws.send(json.dumps({"ticket": pairing.ticket(token, origin)}))
             welcome = json.loads(await ws.recv())
             session = welcome["session_id"]
             rtt, host = [], []

@@ -6,7 +6,7 @@
   const videos = streams.querySelector('select');
   const settings = panel.querySelector('#player-options');
   const fields = settings.querySelector('[data-fields]');
-  let send;
+  let send, privileged = false;
   let busy = false;
   let generation = 0;
   function controls() {
@@ -47,6 +47,7 @@
       find('[data-native]').hidden = !site;
       find('[data-session]').hidden = !result.player && (!site || site.mode === 'original');
       for (const name of ['download','close']) find('[data-player-command='+name+']').hidden = !result.player;
+      find('[data-player-command=download]').hidden = !privileged || !result.player;
       if (site) {
         find('[data-native-mode]').value = site.mode;
         find('[data-player-command=cinema]').setAttribute('aria-pressed',String(site.cinema));
@@ -126,7 +127,11 @@
   panel.querySelector('[data-launch]').onclick = () => refresh('launch', {token:videos.value});
   window.MomAethvyrControls = {
     refresh,
-    configure(enabled, transport) {
+    configure(enabled, transport, approved = false) {
+      privileged = approved;
+      for (const control of panel.querySelectorAll('[data-player-command=library],[data-player-command=clear],[data-player-command=download]'))
+        control.hidden = !approved;
+      panel.querySelector('[data-history]').hidden = !approved;
       settings.hidden = streams.hidden = true;
       panel.querySelector('[data-history]').replaceChildren();
       panel.querySelector('[data-session]').hidden = panel.querySelector('[data-native]').hidden = true;

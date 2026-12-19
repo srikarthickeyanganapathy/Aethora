@@ -1,10 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.momtv.remote" android:versionCode="12" android:versionName="1.11">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.momtv.remote" android:versionCode="17" android:versionName="2.0.0-dev.5">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.RECORD_AUDIO"/>
   <uses-feature android:name="android.hardware.microphone" android:required="false"/>
   <uses-permission android:name="android.permission.VIBRATE"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
   <application android:label="MOM TV" android:icon="@drawable/momtv" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
     <activity android:name=".Remote" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
       <intent-filter>

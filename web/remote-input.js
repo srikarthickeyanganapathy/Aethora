@@ -2,6 +2,16 @@
 class MomTVConnection {
   constructor(url) {
     this.ws = location.origin === "https://momtv.invalid" ? new PhoneChannel() : new WebSocket(url);
+    if (location.origin !== 'https://momtv.invalid') {
+      this.ws.onopen = async () => {
+        try {
+          const res = await fetch('/api/socket-ticket', {method:'POST', cache:'no-store', credentials:'same-origin'});
+          const {ticket} = await res.json();
+          if (!res.ok || !ticket) return this.ws.close(4001, 'Pair on the TV');
+          this.ws.send(JSON.stringify({ticket}));
+        } catch (_) { this.close(); }
+      };
+    }
     this.seq = 0;
     this.pending = new Map();
     this.samples = [];

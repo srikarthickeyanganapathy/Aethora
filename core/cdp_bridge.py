@@ -30,6 +30,15 @@ __all__ = [
 ]
 
 
+def _loopback_opener():
+    # Local debugging must never traverse an environment proxy or redirect.
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
+
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+
+
 class CDPError(RuntimeError):
     pass
 
@@ -73,7 +82,7 @@ class CDPControllerBridge:
         url = f"http://127.0.0.1:{self.cdp_port}/json"
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "MOM-TV-Bridge/2.0"})
-            with urllib.request.urlopen(req, timeout=1.0) as resp:
+            with _loopback_opener().open(req, timeout=1.0) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except Exception:
             return []
@@ -139,7 +148,7 @@ class CDPControllerBridge:
                     continue
 
                 self._active_target = target
-                async with websockets.connect(ws_url, max_size=10 * 1024 * 1024) as ws:
+                async with websockets.connect(ws_url, proxy=None, max_size=10 * 1024 * 1024) as ws:
                     await self._serve_target(ws, target)
 
             except (websockets.exceptions.ConnectionClosed, ConnectionRefusedError, OSError):
@@ -266,7 +275,7 @@ class CDPControllerBridge:
             try:
                 activate_url = f"http://127.0.0.1:{self.cdp_port}/json/activate/{primary_id}"
                 req = urllib.request.Request(activate_url, headers={"User-Agent": "MOM-TV-Bridge/2.0"})
-                with urllib.request.urlopen(req, timeout=1.0) as resp:
+                with _loopback_opener().open(req, timeout=1.0) as resp:
                     resp.read()
             except Exception:
                 pass
@@ -279,7 +288,7 @@ class CDPControllerBridge:
                 try:
                     url = f"http://127.0.0.1:{self.cdp_port}/json/close/{pid}"
                     req = urllib.request.Request(url, headers={"User-Agent": "MOM-TV-Bridge/2.0"})
-                    with urllib.request.urlopen(req, timeout=1.0) as resp:
+                    with _loopback_opener().open(req, timeout=1.0) as resp:
                         resp.read()
                     closed += 1
                 except Exception:
@@ -296,6 +305,15 @@ class CDPControllerBridge:
     # --------------------------------------------------------------------------
     # HIGH-LEVEL SINGLE-WINDOW NAVIGATION & CONTROL API
     # --------------------------------------------------------------------------
+    async def focus(self):
+        """Activate the kiosk target, including when its window was minimized."""
+        window = await self.send("Browser.getWindowForTarget")
+        info = window["result"] if window else {}
+        if info.get("bounds", {}).get("windowState") == "minimized":
+            await self.send("Browser.setWindowBounds", {
+                "windowId": info["windowId"], "bounds": {"windowState": "normal"}})
+        return bool(await self.send("Page.bringToFront"))
+
     async def navigate(self, url: str) -> bool:
         """Single-Window In-Place Navigation: Navigate existing kiosk tab without spawning new windows."""
         if not self.is_connected:
@@ -305,7 +323,7 @@ class CDPControllerBridge:
         
         if not await self.send("Emulation.setUserAgentOverride", self._user_agent_settings(url)):
             return False
-        if not await self.send("Page.bringToFront"):
+        if not await self.focus():
             return False
         res = await self.send("Page.navigate", {"url": url})
         if not res or res["result"].get("errorText") or res["result"].get("isDownload"):

@@ -422,9 +422,14 @@ def test_mobile_pairing_and_layout(browser, monkeypatch):
                     assert await bridge.navigate(f"http://127.0.0.1:{port}/tv?token={config.AUTH_TOKEN}")
                     await until("document.querySelector('#desktop-pairing')?.hidden === false")
                     await until("document.querySelectorAll('.app-slot').length >= 7")
+                    await until("document.querySelectorAll('.app-card img.brand').length === 7 && [...document.querySelectorAll('.app-card img.brand')].every(i => i.naturalWidth)")
                     for width,height in [(1280,720),(1920,1080),(3840,2160)]:
                         await bridge.request("Emulation.setDeviceMetricsOverride",
                                              dict(width=width,height=height,deviceScaleFactor=1,mobile=False))
+                        assert await bridge.evaluate("""[...document.querySelectorAll('.app-card img.brand')].every(i => {
+                            const r = i.getBoundingClientRect(), p = i.parentElement.getBoundingClientRect();
+                            return r.height > 0 && r.top >= p.top - 1 && r.bottom <= p.bottom + 1;
+                        })""")
                         if width == 1280 and os.getenv("MOMTV_LAYOUT_IMAGE"):
                             import base64
                             from pathlib import Path
@@ -447,11 +452,26 @@ def test_mobile_pairing_and_layout(browser, monkeypatch):
                     await bridge.evaluate("document.querySelector('#desktop-pairing-check').click()")
                     code = await until("""(() => {
                         const pin = document.querySelector('#app-pin').textContent.replaceAll(' ', '');
-                        return pin.length === 10 && document.querySelector('#qr-image').naturalWidth && pin;
+                        return pin.length === 10 && document.querySelector('#qr-image').hidden && pin;
                     })()""")
+                    # Redeem before navigating away. Leaving the launcher revokes the PIN.
+                    granted = auth.pairing.redeem(code)
+                    assert auth.pairing.identity(granted)[1]
+                    auth.pairing.revoke(granted)
+                    code = auth.pairing.issue(desktop=True)
                     assert await bridge.navigate(f"http://127.0.0.1:{port}/remote#pair={code}")
                     await until("document.querySelector('#btn-mode-live')?.getAttribute('aria-disabled') === 'false'")
                     await until("document.querySelectorAll('.app-pill').length >= 6")
+                    await bridge.evaluate("RemoteApp.page('apps')")
+                    await until("document.querySelectorAll('.app-pill img[src^=\"/brand-\"]').length >= 6 && [...document.querySelectorAll('.app-pill img')].every(i => i.naturalWidth)")
+                    if os.getenv("MOMTV_LAYOUT_SCREENSHOTS"):
+                        await bridge.request("Emulation.setDeviceMetricsOverride",
+                                             dict(width=390, height=844, deviceScaleFactor=1, mobile=True))
+                        shot = await bridge.request("Page.captureScreenshot", {"format":"png"})
+                        import base64
+                        from pathlib import Path
+                        Path("build/watch-preview.png").write_bytes(base64.b64decode(shot["data"]))
+                        await bridge.request("Emulation.clearDeviceMetricsOverride")
                     for page in ("apps", "player", "remote", "type"):
                         await bridge.evaluate(f"RemoteApp.page('{page}')")
                         assert await bridge.evaluate("document.querySelector('main').dataset.page") == page

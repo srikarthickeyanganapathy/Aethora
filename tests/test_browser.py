@@ -144,6 +144,7 @@ def test_phone_page_pairs_and_uses_cookie_authenticated_socket(browser, monkeypa
     from core.kiosk_supervisor import kiosk_supervisor
 
     events = []
+    monkeypatch.setattr(win32_input, "handle_volume", lambda action: events.append(("volume", action)))
     monkeypatch.setattr(kiosk_supervisor, "process", SimpleNamespace(pid=12, poll=lambda: 0))
     monkeypatch.setattr(win32_input, "foreground_pid", lambda: 12)
     monkeypatch.setattr(win32_input, "cursor_window_pid", lambda: 12)
@@ -186,72 +187,52 @@ def test_phone_page_pairs_and_uses_cookie_authenticated_socket(browser, monkeypa
                     assert await bridge.evaluate("location.hash") == ""
                     assert await bridge.evaluate(f"document.cookie.includes({auth.COOKIE!r})") is False
                     assert await bridge.evaluate("typeof RemoteApp.trackpad.cancel") == "function"
-                    if os.environ.get("MOMTV_SPEECH_WAV"):
-                        await bridge.evaluate("""RemoteApp.speech.open();
-                            document.querySelector('#voice-words').value = 'turn on the captions';
-                            document.querySelector('#voice-words').dispatchEvent(new Event('input'));
-                            document.querySelector('#voice-run').click()""")
-                        for _ in range(100):
-                            if await bridge.evaluate("document.querySelector('#voice-run').textContent.startsWith('Confirm')"):
-                                break
-                            await asyncio.sleep(.1)
-                        else:
-                            pytest.fail(await bridge.evaluate("document.querySelector('#voice-status').textContent"))
-                        assert await bridge.evaluate("RemoteApp.back()")
-                        assert await bridge.evaluate("!RemoteApp.speech.visible()")
-                        # Isolate the phone bridge and keep every command inside a detached document.
-                        assert await bridge.evaluate("""(() => {
-                            const doc = document.implementation.createHTMLDocument();
-                            Object.defineProperty(doc, 'hidden', {value:false});
-                            doc.body.append(document.getElementById('voice-panel').cloneNode(true));
-                            const create = Function('document','location','return ' + createVoiceControl.toString())
-                                (doc, {origin:'https://momtv.invalid'});
-                            const calls = [], audio = [], packets = [];
-                            const port = {postMessage: msg => audio.push(msg)};
-                            const socket = {ws:{ws:{port}},isConnected:true,
-                                send: data => { packets.push(data); return true; }};
-                            const ui = create({socket, Toast:{show:()=>{}}, Commands:{sendVolume:v=>calls.push(v)}, LiveView:{}});
-                            ui.configure(true);
-                            ui.open();
-                            const button = doc.getElementById('voice-wake');
-                            if (button.hidden) return false;
-                            button.click();
-                            ui.audio('1','AAAA','');
-                            if (packets.at(-1).language !== 'hands') return false;
-                            ui.result({ticket:'1',action:'quieter'});
-                            button.click();
-                            ui.close();
-                            ui.open();
-                            button.click();
-                            ui.audio('2','AAAA','');
-                            ui.close();
-                            ui.result({ticket:'2',action:'louder'});
-                            if (calls.join() !== 'down' || ui.visible() ||
-                                !audio.includes('mic:cancel') || packets.at(-1).cmd !== 'voice_cancel') return false;
-                            ui.open();
-                            ui.audio('3','AAAA','');
-                            ui.result({ticket:'3', action:'search', destination:'youtube', query:'தமிழ் செய்திகள்'});
-                            if (ui.visible() || packets.at(-1).cmd !== 'search' ||
-                                packets.at(-1).query !== 'தமிழ் செய்திகள்') return false;
-                            ui.open();
-                            ui.audio('4','AAAA','');
-                            ui.result({ticket:'4', action:'open', app:'netflix'});
-                            if (packets.at(-1).cmd !== 'launch' || ui.visible()) return false;
-                            ui.open(true);
-                            ui.audio('5','AAAA','');
-                            ui.result({ticket:'5', action:'youtube_play', destination:'youtube', query:'இளையராஜா பாட்டு'});
-                            if (packets.at(-1).cmd !== 'youtube_play' || !ui.visible()) return false;
-                            ui.close();
-                            ui.open(true);
-                            ui.audio('6','AAAA','');
-                            ui.result({ticket:'6', action:'next'});
-                            if (packets.at(-1).cmd !== 'youtube_next' || !ui.visible()) return false;
-                            ui.close();
-                            ui.localVideo();
-                            return packets.at(-1).cmd === 'aethvyr_local';
-                        })()""")
-                        from core.voice import worker as voice_worker
-                        voice_worker.stop()
+                    assert await bridge.evaluate("""(() => {
+                        const doc = document.implementation.createHTMLDocument();
+                        Object.defineProperty(doc, 'hidden', {value:false});
+                        doc.body.append(document.getElementById('voice-panel').cloneNode(true));
+                        const make = Function('document','location','return ' + createVoiceControl.toString())
+                            (doc, {origin:'https://momtv.invalid'});
+                        const mic = [], packets = [], toasts = [];
+                        const port = {postMessage: msg => mic.push(msg)};
+                        const socket = {ws:{ws:{port}},isConnected:true,
+                            send: (packet, done) => { packets.push(packet); done?.({status:'ok',voice_action:'Volume down'}); return true; }};
+                        const ui = make({socket, Toast:{show:msg=>toasts.push(msg)}});
+                        ui.configure(true);
+                        ui.open();
+                        if (mic[0] !== 'mic:start:1:ta-IN') return false;
+                        ui.audio('1','சத்தத்தை குறை');
+                        ui.audio('1','stale');
+                        if (ui.visible() || packets.length !== 1 || packets[0].cmd !== 'voice_text' ||
+                            packets[0].text !== 'சத்தத்தை குறை' || !toasts[0].includes('Volume down')) return false;
+                        ui.open(true);
+                        doc.querySelector('[data-lang="en-IN"]').click();
+                        if (mic.at(-1) !== 'mic:start:3:en-IN') return false;
+                        ui.audio('3','open netflix');
+                        if (!ui.visible() || packets[1].text !== 'open netflix') return false;
+                        ui.close();
+                        ui.localVideo();
+                        return packets.at(-1).cmd === 'aethvyr_local';
+                    })()""")
+                    # The browser fallback must send exactly one real authenticated command.
+                    await bridge.evaluate("""(() => {
+                        window.SpeechRecognition = class {
+                            start() {
+                                if (this.lang !== 'ta-IN') throw Error('wrong locale');
+                                const final = Object.assign([{transcript:'சத்தத்தை குறை'}], {isFinal:true});
+                                this.onresult({results:[final]});
+                                this.onend();
+                            }
+                            abort() {}
+                        };
+                        document.querySelector('#home-speak').click();
+                    })()""")
+                    for _ in range(40):
+                        if ("volume", "down") in events:
+                            break
+                        await asyncio.sleep(.05)
+                    assert events.count(("volume", "down")) == 1
+                    events.clear()
                     assert len(ws_controller.CONNECTED_CLIENTS) == 1
                     assert await bridge.evaluate("document.querySelector('main').dataset.page") == "apps"
                     await bridge.evaluate("document.querySelector('#large-type').click()")
@@ -306,7 +287,8 @@ def test_phone_page_pairs_and_uses_cookie_authenticated_socket(browser, monkeypa
 
 
 @pytest.mark.skipif(os.getenv("MOMTV_TEST_YOUTUBE") != "1", reason="Opt in to live YouTube TV searches")
-def test_live_youtube_tv_play_next_and_replace(browser):
+def test_live_youtube_tv_play_next_and_replace(browser, monkeypatch):
+    from core import ws_controller as ws
     from core.youtube_tv import TVPlayer
 
     async def run():
@@ -316,10 +298,14 @@ def test_live_youtube_tv_play_next_and_replace(browser):
             assert await bridge.wait_connected(12)
             await bridge.request("Emulation.setDeviceMetricsOverride", dict(
                 width=1280, height=720, deviceScaleFactor=1, mobile=False))
+            monkeypatch.setattr(ws, "cdp_bridge", bridge)
+            monkeypatch.setattr(ws, "kiosk_supervisor", SimpleNamespace(is_running=True))
+            await ws.open_app("youtube")
             player = TVPlayer(bridge)
             previous = None
             for query in ["இளையராஜா பாட்டு", None, "tamil music"]:
-                result = await player.search(query, play=True) if query else await player.next()
+                packet = ws.voice_packet({"text": query + " podu"})[0] if query else {"cmd": "youtube_next"}
+                result = await ws.handle_websocket_message(packet, ws.RemoteInput(False))
                 assert result["method"] == "tv_play"
                 state = await player.state()
                 assert state["video"] and state["video"] != previous

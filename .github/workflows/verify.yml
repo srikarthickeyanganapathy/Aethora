@@ -1,0 +1,61 @@
+name: Verify development builds
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      MOMTV_PLAYER_SOURCE: ${{ github.workspace }}\build\player-source
+      PYTHONHASHSEED: "1"
+      PYTHONUTF8: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: srikarthickeyanganapathy/Aethvyr
+          ref: 5f135c70e3d3b52af5eb1b0972649e8a46cfaf67
+          path: build/player-source
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.0'
+      - name: Prepare dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:SOURCE_DATE_EPOCH = git log -1 --format=%ct
+          "SOURCE_DATE_EPOCH=$env:SOURCE_DATE_EPOCH" >> $env:GITHUB_ENV
+          python -m venv .venv
+          .venv\Scripts\python -m pip install -r requirements-build.lock
+          if ($LASTEXITCODE) { throw "Dependency installation failed" }
+          python -c "import os,shutil; p=os.environ['MOMTV_PLAYER_SOURCE']+'/dist/'; shutil.make_archive(p+'aethvyr-chrome-2.10.6','zip',p+'chrome')"
+          & "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build and verify local development binaries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:JAVA_HOME = $env:JAVA_HOME_17_X64
+          ./scripts/build_android.ps1
+          ./scripts/build_windows.ps1
+          .venv\Scripts\python -m pytest -q tests/test_security.py tests/test_http.py tests/test_voice.py tests/test_youtube_tv.py
+          if ($LASTEXITCODE) { throw "Tests failed" }
+          .venv\Scripts\python scripts/package_windows.py
+          if ($LASTEXITCODE) { throw "Packaging failed" }
+          .venv\Scripts\python -c "from scripts.release_candidates import DIST,collect; n='MOM-TV-2.0.0-dev.5'; collect(n,[DIST/(n+s) for s in ('.exe','.apk','-windows-source.zip')])"
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
+        with:
+          subject-path: dist/releases/MOM-TV-2.0.0-dev.5/*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-development-build
+          path: dist/releases/MOM-TV-2.0.0-dev.5/
+          if-no-files-found: error
+          retention-days: 7

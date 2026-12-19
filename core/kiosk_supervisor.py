@@ -33,7 +33,7 @@ class BraveKioskSupervisor:
     """
     Supervises the Brave Browser in SEB-style TV Kiosk Mode.
     - Uses dedicated profile directory (.brave_tv_profile)
-    - Launches Brave with --kiosk, --remote-debugging-port=9222, and Tizen TV UA
+    - Launches Brave with --kiosk, a loopback debugging port, and Tizen TV UA
     - Watchdog daemon: Monitors process life and restarts on unexpected crashes
     - Clean shutdown: Graceful termination on server shutdown
     """
@@ -145,7 +145,7 @@ class BraveKioskSupervisor:
             "--autoplay-policy=no-user-gesture-required",
             "--disable-session-crashed-bubble",
             "--hide-crash-restore-bubble",
-            "--password-store=basic",
+            "--disable-sync",
             "--enable-features=NetworkService,NetworkServiceInProcess",
             "--window-position=0,0",
             "--start-maximized",

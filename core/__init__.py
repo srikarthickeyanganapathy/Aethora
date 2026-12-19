@@ -1,7 +1,7 @@
 """MOM TV. Defer server imports until Windows access preferences have been loaded."""
 from importlib import import_module
 
-__version__ = "1.11.0"
+__version__ = "2.0.0-dev.5"
 
 _EXPORTS = {
     "compare_token": "auth", "extract_token_from_headers": "auth",

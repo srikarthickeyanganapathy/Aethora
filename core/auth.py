@@ -12,7 +12,9 @@ from core.config import AUTH_TOKEN, DESKTOP_CONTROL, HTTP_PORT, HTTP_SCHEME, TLS
 # A browser can block an HTTP response from overwriting a Secure cookie
 # with the same name, host, and path left behind by an earlier HTTPS run.
 COOKIE = "momtv_session" if TLS_CERT else "momtv_lan_session"
-PAIR_SECONDS = 120
+PAIR_SECONDS = 90
+TICKET_SECONDS = 10
+TV_JOB_SECONDS = 35
 SESSION_SECONDS = 30 * 24 * 3600
 MAX_SESSIONS = 64
 
@@ -34,7 +36,7 @@ def extract_token_from_headers(headers):
 
 
 def allowed_origins(ip):
-    return {f"{HTTP_SCHEME}://{host}:{HTTP_PORT}" for host in (ip, "localhost", "127.0.0.1")}
+    return {f"{HTTP_SCHEME}://{host}:{HTTP_PORT}" for host in (("localhost", "127.0.0.1", ip) if TLS_CERT else ("localhost", "127.0.0.1"))}
 
 
 def local_host(peer, host):
@@ -51,9 +53,42 @@ class Pairing:
         self.devices = {}
         self.pin = None
         self.attempts = 0
+        self.tickets = {}
+        self.failures = []
+        self.window = None
+        self.cancelled = {}
 
-    def issue_pin(self, *, desktop=False):
+    def ticket(self, token, origin):
         with self.lock:
+            now = self.clock()
+            self.tickets = {k:v for k,v in self.tickets.items() if v[2] > now}
+            if len(self.tickets) >= 256:
+                return None
+            ticket = secrets.token_urlsafe(32)
+            self.tickets[ticket] = (token, origin, now + TICKET_SECONDS)
+            return ticket
+
+    def consume(self, ticket, token, origin):
+        if not isinstance(ticket, str) or len(ticket) != 43:
+            return False
+        with self.lock:
+            grant = self.tickets.pop(ticket, None)
+            return bool(grant and grant[2] > self.clock() and grant[:2] == (token, origin))
+
+    def cancel_window(self, window):
+        with self.lock:
+            # Account for the close POST arriving before an in-flight issuance.
+            now = self.clock()
+            self.cancelled = {k:v for k,v in self.cancelled.items() if v > now}
+            self.cancelled[window] = now + PAIR_SECONDS
+            if window == self.window:
+                self.pin = None
+
+    def issue_pin(self, *, desktop=False, window=None):
+        with self.lock:
+            if window and self.cancelled.get(window, 0) > self.clock():
+                return None
+            self.window = window
             self.pin = f"{secrets.randbelow(10**10):010d}"
             self.pin_expiry = self.clock() + PAIR_SECONDS
             self.pin_desktop = desktop and DESKTOP_CONTROL
@@ -75,6 +110,10 @@ class Pairing:
             return None
         with self.lock:
             now = self.clock()
+            self.failures = [t for t in self.failures if t > now - 60]
+            if len(self.failures) >= 16:
+                return None
+            self.failures.append(now)
             if len(code) == 10:
                 if not self.pin or self.attempts >= 8:
                     return None
@@ -87,6 +126,7 @@ class Pairing:
                 expiry, desktop = self.grants.pop(code, (0, False))
             if expiry <= now:
                 return None
+            self.failures.pop()
             return self._session(now, desktop)
 
     def resume_phone(self, desktop):

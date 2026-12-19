@@ -5,6 +5,7 @@ Responsibilities: Ports, environment paths, default schemas, MIME types, and key
 
 import os
 import secrets
+import socket
 import sys
 
 __all__ = [
@@ -31,7 +32,17 @@ __all__ = [
 # Network & Debugging Ports
 HTTP_PORT = int(os.environ.get("MOMTV_HTTP_PORT", 8765))
 WS_PORT = int(os.environ.get("MOMTV_WS_PORT", 8766))
-CDP_PORT = int(os.environ.get("MOMTV_CDP_PORT", 9222))
+# Do not automatically attach the kiosk controller to another application's
+# conventional debugging port. An explicit diagnostic override is still supported.
+def _debug_port():
+    if os.getenv("MOMTV_CDP_PORT"):
+        return int(os.environ["MOMTV_CDP_PORT"])
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+CDP_PORT = _debug_port()
 
 TEST_MODE = os.environ.get('MOM_TV_TEST_MODE') == '1'
 
@@ -66,6 +77,13 @@ ALLOWED_STATIC_FILES = {
     "manifest.json",
     "sw.js",
     "icon.svg",
+    "brand-airtelxstream.jpg",
+    "brand-hotstar.jpg",
+    "brand-local.png",
+    "brand-netflix.jpg",
+    "brand-netmirror.ico",
+    "brand-youtube.jpg",
+    "brand-zee5.jpg",
     "icon-192.png",
     "icon-512.png",
     "favicon.ico",
@@ -97,8 +115,8 @@ DEFAULT_APPS = [
         "name": "YouTube TV",
         "app": "youtube",
         "url": "https://www.youtube.com/tv",
-        "poster": "https://www.gstatic.com/marketing-cms/assets/images/96/ff/14b02dc0467e8875e062e9565cbd/external-icon-core-1.png=n-w1860-h1047-fcrop64=1,00000000ffffffff-rw",
-        "icon": "youtube",
+        "poster": "/brand-youtube.jpg",
+        "icon": "/brand-youtube.jpg",
         "category": "Streaming Entertainment",
         "description": "Watch favorite music, shows, recipe channels, bhajans, and live events in 4K Leanback mode.",
         "accent": "#FF0000",
@@ -113,8 +131,9 @@ for key, title, url, color in (
     ("netflix", "Netflix", "https://www.netflix.com/", "#E50914"),
     ("netmirror", "NetMirror", "https://net11.cc/", "#37DCCA"),
 ):
-    DEFAULT_APPS.append(dict(id=key, app=key, name=title, url=url, icon=key,
-                             poster="", category="Streaming", accent=color,
+    artwork = "/brand-netmirror.ico" if key == "netmirror" else f"/brand-{key}.jpg"
+    DEFAULT_APPS.append(dict(id=key, app=key, name=title, url=url, icon=artwork,
+                             poster=artwork, category="Streaming", accent=color,
                              glow=color + "55", description=f"Open {title} on TV"))
 
 CUSTOM_APPS_FILE = os.path.join(DATA_DIR, "apps.json")

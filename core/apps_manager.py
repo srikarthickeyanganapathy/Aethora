@@ -398,7 +398,7 @@ def resolve_and_validate_host(hostname: str, port: int) -> tuple[bool, str | Non
     # Resolve hostname via socket.getaddrinfo
     try:
         addrinfo = socket.getaddrinfo(hostname, port, 0, socket.SOCK_STREAM)
-    except socket.gaierror as e:
+    except (socket.gaierror, UnicodeError) as e:
         return False, None, f"DNS resolution failed for {hostname}: {e}"
 
     if not addrinfo:
@@ -471,21 +471,10 @@ class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Inspect and validate each redirect hop against SSRF policies."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        p = urllib.parse.urlsplit(newurl)
-        scheme = p.scheme.lower()
-        if scheme not in ("http", "https"):
-            raise OSError(f"SSRF blocked redirect: Scheme '{scheme}' not permitted")
-        if not p.hostname:
-            raise OSError("SSRF blocked redirect: Missing hostname")
-
-        port = p.port or (443 if scheme == "https" else 80)
-        if port not in ALLOWED_PORTS:
-            raise OSError(f"SSRF blocked redirect: Port {port} not permitted")
-
-        safe, _, err = resolve_and_validate_host(p.hostname, port)
-        if not safe:
-            raise OSError(f"SSRF blocked redirect: {err}")
-
+        try:
+            checked_url(newurl)
+        except ValueError as exc:
+            raise OSError("SSRF blocked redirect") from exc
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -494,43 +483,51 @@ def _get_safe_opener() -> urllib.request.OpenerDirector:
     opener = urllib.request.OpenerDirector()
     opener.add_handler(SafeHTTPHandler())
     opener.add_handler(SafeHTTPSHandler())
+    opener.add_handler(urllib.request.HTTPErrorProcessor())
+    opener.add_handler(urllib.request.HTTPDefaultErrorHandler())
     opener.add_handler(SafeRedirectHandler())
     return opener
 
 
-def extract_website_metadata(url: str) -> dict:
-    """Fetch website HTML safely and extract title, OpenGraph preview image, and icon with SSRF defense."""
-    if not url or not isinstance(url, str):
-        return {"status": "error", "message": "URL cannot be empty"}
+def checked_url(url):
+    """Validate every hop. SafeHTTP(S)Connection independently pins the resolved IP."""
+    if not isinstance(url, str) or len(url) > 4096 or re.search(r"[\s\\\x00-\x1f]", url):
+        raise ValueError("Invalid URL")
+    parsed = urllib.parse.urlsplit(url)
+    if (parsed.scheme not in {"http", "https"} or not parsed.hostname
+            or parsed.username is not None or "%" in parsed.netloc):
+        raise ValueError("Expected a public HTTP(S) address")
+    port = parsed.port if parsed.port is not None else (443 if parsed.scheme == "https" else 80)
+    if port not in ALLOWED_PORTS or not resolve_and_validate_host(parsed.hostname, port)[0]:
+        raise ValueError("Forbidden destination")
+    return url
 
-    url = url.strip()
-    if not (url.startswith("http://") or url.startswith("https://")):
-        url = "https://" + url
 
+def safe_asset(base, value):
     try:
-        parsed = urllib.parse.urlsplit(url)
-    except Exception as e:
-        return {"status": "error", "message": f"Malformed URL: {e}"}
+        return checked_url(urllib.parse.urljoin(base, value)) if value else ""
+    except (ValueError, OSError, UnicodeError, TypeError):
+        return ""
 
-    scheme = parsed.scheme.lower()
-    if scheme not in ("http", "https"):
-        return {"status": "error", "message": f"Unsupported scheme '{scheme}'. Only http and https are allowed."}
 
-    hostname = parsed.hostname
-    if not hostname:
-        return {"status": "error", "message": "Missing hostname in URL"}
+def fetch_artwork(url):
+    with _get_safe_opener().open(checked_url(url), timeout=4) as resp:
+        data = resp.read(512 * 1024 + 1)
+    if len(data) <= 512 * 1024:
+        for magic, mime in [(b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"),
+                            (b"\x00\x00\x01\x00", "image/x-icon"), (b"GIF8", "image/gif")]:
+            if data.startswith(magic):
+                return mime, data
+        if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+            return "image/webp", data
+    raise ValueError("Unsupported image")
 
-    port = parsed.port or (443 if scheme == "https" else 80)
-    if port not in ALLOWED_PORTS:
-        return {"status": "error", "message": f"Port {port} is not permitted for website preview"}
 
-    # Detect if running under unittest mock
-    is_mocked = hasattr(urllib.request.urlopen, "assert_called")
-    if not is_mocked:
-        # Initial host & IP safety verification
-        is_safe, _, err_msg = resolve_and_validate_host(hostname, port)
-        if not is_safe:
-            return {"status": "error", "message": f"Forbidden destination: {err_msg}"}
+def extract_website_metadata(url: str) -> dict:
+    try:
+        url = checked_url(url.strip() if isinstance(url, str) else url)
+    except (ValueError, OSError, UnicodeError):
+        return {"status": "error", "message": "Enter a public HTTP or HTTPS URL"}
 
     headers = {
         "User-Agent": (
@@ -543,7 +540,7 @@ def extract_website_metadata(url: str) -> dict:
 
     final_url = url
     content = ""
-    open_call = urllib.request.urlopen if is_mocked else _get_safe_opener().open
+    open_call = _get_safe_opener().open
 
     try:
         req = urllib.request.Request(url, headers=headers)
@@ -612,19 +609,9 @@ def extract_website_metadata(url: str) -> dict:
     if desc:
         desc = html.unescape(desc)
 
-    if poster:
-        poster = urllib.parse.urljoin(final_url, poster)
-    if icon:
-        icon = urllib.parse.urljoin(final_url, icon)
-        favicon_url = icon
-    else:
-        parsed_final = urllib.parse.urlsplit(final_url)
-        domain = parsed_final.hostname or ""
-        favicon_url = f"{parsed_final.scheme}://{parsed_final.netloc}/favicon.ico"
-        icon = f"https://www.google.com/s2/favicons?domain={domain}&sz=128"
-
-    if not poster:
-        poster = icon
+    favicon_url = safe_asset(final_url, "/favicon.ico")
+    icon = safe_asset(final_url, icon) or favicon_url
+    poster = safe_asset(final_url, poster) or icon
 
     return {
         "status": "ok",

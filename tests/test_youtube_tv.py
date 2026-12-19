@@ -31,7 +31,7 @@ def test_next_skips_mix_and_never_activates_a_prompt(monkeypatch):
         async def evaluate(_):
             return cards[0]
 
-        browser = SimpleNamespace(evaluate=evaluate, dispatch_key=key, send=AsyncMock())
+        browser = SimpleNamespace(evaluate=evaluate, dispatch_key=key, send=AsyncMock(), search_video="a")
         result = await TVPlayer(browser).next()
         assert keys == ["escape", "right", "right", "right", "ok"]
         assert result == {"method": "tv_play", "title": "Second"}
@@ -74,4 +74,18 @@ def test_partial_query_is_retried_before_selecting_a_video(monkeypatch):
         player.reset_search.assert_awaited_once()
         player.choose.assert_awaited_once()
 
+    asyncio.run(run())
+
+
+def test_next_without_search_uses_recommendations(monkeypatch):
+    async def run():
+        monkeypatch.setattr(asyncio, "sleep", AsyncMock())
+        current = dict(route="#/watch?v=a", selected=False, video="a")
+        target = dict(tile("Related", True), **current, suggestion=True)
+        browser = SimpleNamespace(
+            evaluate=AsyncMock(side_effect=[current, current, target, target, target, dict(current, video="b")]),
+            dispatch_key=AsyncMock(), send=AsyncMock())
+        result = await TVPlayer(browser).next()
+        assert result["title"] == "Related"
+        assert [c.args[0] for c in browser.dispatch_key.await_args_list] == ["down", "ok"]
     asyncio.run(run())

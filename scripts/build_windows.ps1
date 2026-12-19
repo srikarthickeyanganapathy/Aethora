@@ -1,12 +1,23 @@
-param([ValidatePattern("^[a-zA-Z0-9_.-]+$")][string]$Name = "MOM-TV-1.11")
+param([switch]$Release, [ValidatePattern("^[a-zA-Z0-9_.-]+$")][string]$Name = "MOM-TV-2.0.0-dev.5")
 $ErrorActionPreference = "Stop"
 Set-Location "$PSScriptRoot\.."
+if ($Release) {
+    if ($env:MOMTV_WINDOWS_CERT -notmatch '^[0-9a-f]{40}$') { throw "Supply a trusted code signing certificate thumbprint" }
+    $cert = Get-Item "Cert:\CurrentUser\My\$env:MOMTV_WINDOWS_CERT" -CodeSigningCert
+    if (!$cert.HasPrivateKey) { throw "Code signing key unavailable" }
+}
+function Protect-MomTvBinary($file) {
+    $result = Set-AuthenticodeSignature -FilePath $file -Certificate $cert -HashAlgorithm SHA256 -TimestampServer 'http://timestamp.digicert.com'
+    if ($result.Status -ne 'Valid' -or (Get-AuthenticodeSignature $file).Status -ne 'Valid') { throw "Signing failed" }
+}
 & "$PSScriptRoot/build_controls.ps1"
-.venv\Scripts\python scripts/prepare_voice.py
-if ($LASTEXITCODE) { throw "Voice model verification failed" }
+if ($Release) { Protect-MomTvBinary ".\build\TouchControls.exe" }
 $player = .venv\Scripts\python scripts/prepare_players.py
 if ($LASTEXITCODE) { throw "Preparing Aethvyr failed" }
-.venv\Scripts\python -m PyInstaller --windowed --onefile --add-data "$PWD/build/voice/indic;voice/indic" --collect-binaries ctranslate2 --collect-binaries onnxruntime --add-data "$PWD/docs/voice-licenses;voice-licenses" --add-data "$PWD/build/voice/small;voice/small" --add-data "$PWD/build/voice/intent;voice/intent" --hidden-import pystray._win32 --add-binary "$PWD/build/TouchControls.exe;." --noconfirm --name $Name --specpath build --collect-all av --collect-all windows_capture --add-data "$PWD/web;web" --add-data "$player;players/2.10.6" "$PWD/windows_host.py"
+.venv\Scripts\python -m PyInstaller --windowed --onefile --hidden-import pystray._win32 --add-binary "$PWD/build/TouchControls.exe;." --noconfirm --name $Name --specpath build --collect-all av --collect-all windows_capture --add-data "$PWD/web;web" --add-data "$player;players/2.10.6" "$PWD/windows_host.py"
 if ($LASTEXITCODE) { throw "PyInstaller failed" }
+if ($Release) { Protect-MomTvBinary ".\dist\$Name.exe" }
 $check = Start-Process -FilePath ".\dist\$Name.exe" -ArgumentList "--check" -WindowStyle Hidden -Wait -PassThru
 if ($check.ExitCode) { throw "Host smoke test failed" }
+
+Get-FileHash ".\dist\$Name.exe"

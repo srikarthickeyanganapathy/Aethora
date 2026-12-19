@@ -63,6 +63,10 @@ def test_private_http_and_pairing_cookie(monkeypatch):
             monkeypatch.setattr(http_server, "navigate_to", launch)
             status, _, body = asyncio.run(launch_from_worker())
             assert status == 200 and json.loads(body)["url"] == "https://www.netflix.com/"
+            status, _, body = request("POST", "/api/socket-ticket", Origin=origin, Cookie=device)
+            assert status == 200 and auth.pairing.consume(json.loads(body)["ticket"], device.split("=", 1)[1], origin)
+            assert request("POST", "/api/apps", {}, Origin=origin, Cookie=device)[0] == 403
+            assert request("DELETE", "/api/apps/old", Origin=origin, Cookie=device)[0] == 403
             assert request("POST", "/api/unpair", Origin=origin, Cookie=device)[0] == 200
             assert request("GET", "/api/info", Cookie=device)[0] == 401
         finally:

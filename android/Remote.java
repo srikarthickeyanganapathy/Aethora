@@ -1,6 +1,10 @@
 package local.momtv.remote;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 
 import android.content.ActivityNotFoundException;
 
@@ -371,32 +375,37 @@ public class Remote extends Activity {
     }
 
     private static final int MIC = 105;
-    private volatile int recording;
-    private volatile boolean finishRecording;
+    private SpeechRecognizer recognizer;
     private int permissionOwner = -1;
     private String permissionTicket;
 
     private void cancelRecording() {
-        recording++;
-        finishRecording = false;
-    }
-
-    private void micResult(String ticket, String pcm, String error) {
-        if (view != null) view.evaluateJavascript("RemoteApp.speech.audio(" +
-            JSONObject.quote(ticket) + "," + JSONObject.quote(pcm) + "," + JSONObject.quote(error) + ")", null);
-    }
-
-    public void onRequestPermissionsResult(int code, String[] permissions, int[] grants) {
-        super.onRequestPermissionsResult(code, permissions, grants);
-        if (code == MIC && permissionOwner == generation) {
-            // Permission dialogs pause the activity. A second tap explicitly starts capture.
-            micResult(permissionTicket, "", grants.length > 0 && grants[0] == 0 ?
-                "permission-ready" : "Microphone off. Type your request instead.");
-            permissionOwner = -1;
+        SpeechRecognizer old = recognizer;
+        recognizer = null;
+        if (old != null) {
+            old.cancel();
+            old.destroy();
         }
     }
 
-    private void recordCommand(String ticket) {
+    private void micResult(String ticket, String text, String error) {
+        if (view != null) view.evaluateJavascript("RemoteApp.speech.audio(" +
+            JSONObject.quote(ticket) + "," + JSONObject.quote(text) + "," + JSONObject.quote(error) + ")", null);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] grants) {
+        super.onRequestPermissionsResult(code, permissions, grants);
+        if (code != MIC) return;
+        int owner = permissionOwner;
+        permissionOwner = -1;
+        if (owner == generation) {
+            micResult(permissionTicket, "", grants.length > 0 && grants[0] == 0 ?
+                "permission-ready" : "Allow microphone access in Android settings.");
+        }
+    }
+
+    // WebMessagePort callbacks and SpeechRecognizer callbacks run on the UI thread.
+    private void recordCommand(String ticket, String locale) {
         if (!foreground || view == null) return;
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != 0) {
             permissionTicket = ticket;
@@ -405,60 +414,53 @@ public class Remote extends Activity {
             return;
         }
         cancelRecording();
-        final int turn = recording, id = generation;
-        io.execute(() -> {
-            android.media.AudioRecord mic = null;
-            try {
-                int mono = android.media.AudioFormat.CHANNEL_IN_MONO;
-                int pcm = android.media.AudioFormat.ENCODING_PCM_16BIT;
-                int min = android.media.AudioRecord.getMinBufferSize(16000, mono, pcm);
-                if (min <= 0) throw new IOException();
-                mic = new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                    16000, mono, pcm, Math.max(min, 8192));
-                if (turn != recording) return;
-                mic.startRecording();
-                byte[] clip = new byte[7*32000];
-                double floor = 0;
-                int length=0, quiet=0, voiced=0, start=0;
-                while (turn == recording && !finishRecording && length < clip.length) {
-                    int n = mic.read(clip, length, Math.min(1280, clip.length-length));
-                    if (n <= 0) throw new IOException();
-                    long energy = 0;
-                    for (int j=length; j+1<length+n; j+=2) {
-                        int sample = (clip[j]&255) | (clip[j+1]<<8);
-                        energy += sample*sample;
-                    }
-                    // Retain 240 ms before speech so a soft first syllable survives.
-                    // Estimate steady TV noise from the quieter frames. Keep a bounded
-                    // threshold so a loud opening syllable cannot suppress the rest.
-                    double rms = Math.sqrt(energy / (n / 2.0));
-                    double threshold = Math.max(175, Math.min(650, floor * 1.8));
-                    floor += (rms - floor) * (rms < floor ? .35 : .045);
-                    if (rms > threshold) {
-                        if (voiced == 0) start = Math.max(0, length - 7680);
-                        voiced += n;
-                        quiet = 0;
-                    }
-                    else quiet += n;
-                    length += n;
-                    if (voiced > 3200 && quiet > 19200) break;
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            micResult(ticket, "", "unavailable");
+            return;
+        }
+        final int id = generation;
+        try {
+            final SpeechRecognizer current = SpeechRecognizer.createSpeechRecognizer(this);
+            recognizer = current;
+            current.setRecognitionListener(new RecognitionListener() {
+                private void finish(String text, String error) {
+                    if (recognizer != current) return;
+                    recognizer = null;
+                    current.destroy();
+                    if (id == generation && foreground) micResult(ticket, text, error);
                 }
-                if (turn != recording) return;
-                final String data = length - start >= 8000 && voiced > 3200 ?
-                    android.util.Base64.encodeToString(clip,start,length-start,android.util.Base64.NO_WRAP) : "";
-                Arrays.fill(clip, (byte)0);
-                post(id, () -> {
-                    if (turn == recording && foreground)
-                        micResult(ticket,data,data.isEmpty() ? "quiet" : "");
-                });
-            } catch (Exception e) {
-                post(id, () -> {
-                    if (turn == recording) micResult(ticket,"","Microphone unavailable. Try typing instead.");
-                });
-            } finally {
-                if (mic != null) mic.release();
-            }
-        });
+                public void onResults(Bundle result) {
+                    ArrayList<String> lines = result.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    String text = lines == null || lines.isEmpty() ? "" : lines.get(0).trim();
+                    finish(text, text.isEmpty() ? "quiet" : "");
+                }
+                public void onError(int error) {
+                    switch (error) {
+                        case SpeechRecognizer.ERROR_NO_MATCH:
+                        case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: finish("", "quiet"); break;
+                        case SpeechRecognizer.ERROR_NETWORK:
+                        case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: finish("", "Check the phone’s internet connection."); break;
+                        default: finish("", "Phone speech recognition unavailable. Try again or switch language.");
+                    }
+                }
+                public void onReadyForSpeech(Bundle params) {}
+                public void onBeginningOfSpeech() {}
+                public void onRmsChanged(float rms) {}
+                public void onBufferReceived(byte[] buffer) {}
+                public void onEndOfSpeech() {}
+                public void onPartialResults(Bundle results) {}
+                public void onEvent(int type, Bundle params) {}
+            });
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale);
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            current.startListening(intent);
+        } catch (RuntimeException unavailable) {
+            cancelRecording();
+            micResult(ticket, "", "unavailable");
+        }
     }
 
     private void showRemote(int id, SSLSocket link, BufferedReader in, BufferedWriter out, String welcome) {
@@ -478,8 +480,10 @@ public class Remote extends Activity {
                 Uri uri = request.getUrl();
                 String path = uri.getPath();
                 if ("https".equals(uri.getScheme()) && "momtv.invalid".equals(uri.getAuthority())
-                        && Arrays.asList("/index.html","/voice.js","/remote-input.js","/live-screen.js","/aethvyr-remote.js","/icon.svg").contains(path)) {
-                    String mime = path.endsWith(".html")?"text/html":path.endsWith(".svg")?"image/svg+xml":"application/javascript";
+                        && Arrays.asList("/index.html","/voice.js","/remote-input.js","/live-screen.js","/aethvyr-remote.js","/icon.svg",
+                            "/brand-airtelxstream.jpg","/brand-hotstar.jpg","/brand-local.png","/brand-netflix.jpg","/brand-netmirror.ico","/brand-youtube.jpg","/brand-zee5.jpg").contains(path)) {
+                    String mime = path.endsWith(".jpg") ? "image/jpeg" : path.endsWith(".ico") ? "image/x-icon" :
+                            path.endsWith(".png") ? "image/png" : path.endsWith(".html")?"text/html":path.endsWith(".svg")?"image/svg+xml":"application/javascript";
                     try { return new WebResourceResponse(mime,"UTF-8",getAssets().open(path.substring(1))); }
                     catch (IOException ignored) {}
                 }
@@ -494,9 +498,9 @@ public class Remote extends Activity {
                         if (id!=generation) return;
                         String data = message.getData();
                         if ("mic:cancel".equals(data)) { cancelRecording(); return; }
-                        if ("mic:finish".equals(data)) { finishRecording = true; return; }
-                        if (data != null && data.matches("mic:start:[0-9]{1,16}")) {
-                            recordCommand(data.substring(10));
+                        if (data != null && data.matches("mic:start:[0-9]{1,16}:(ta|en)-IN")) {
+                            String[] args = data.split(":");
+                            recordCommand(args[2], args[3]);
                             return;
                         }
                         if (data != null && data.startsWith("display:") && data.length() <= 40) {

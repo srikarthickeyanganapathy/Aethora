@@ -1,9 +1,9 @@
 # Pairing, access and daily use
 
-1. Place MOM-TV-1.11.exe in a stable writable folder. Start the EXE. The first window lets you choose automatic launch at Windows sign-in and Windows access for approved phones. Both are optional. Click **Save and start MOM TV**.
+1. Place MOM-TV-2.0.0-dev.2.exe in a stable writable folder. Start the EXE. The first window lets you choose automatic launch at Windows sign-in and Windows access for approved phones. Both are optional. Click **Save and start MOM TV**.
 2. For an existing TV-only phone, compare the ID shown under its connection badge with the one listed in the window. Select **Windows + TV** only for the phone you want to approve.
 3. For a new phone, open **Pair Phone** on the TV. For Desktop and Live Screen, open **Advanced** and select **Allow Windows control and Live Screen** before pairing.
-4. Open the APK on the same private Wi-Fi. Select the laptop and compare all four groups of its ID with the TV before entering the 10 digits. Never enter the code if the ID differs. The digits and browser QR share one use and expire in two minutes. Eight wrong guesses require a fresh code.
+4. Open the APK on the same private Wi-Fi. Select the laptop and compare all four groups of its ID with the TV before entering the 10 digits. Never enter the code if the ID differs. The PIN expires in 90 seconds. Browser QR is available only with trusted TLS. Remote Desktop and Live Screen require the Android app on a trusted private network. Eight wrong guesses require a fresh code.
 5. Reopen the app for automatic reconnection. A pairing lasts 180 days across host restarts and IP changes. To change permissions, press Android Back and select the laptop for a fresh pairing. Stop Live Screen before leaving. Some protected video may appear black.
 
 The phone opens on **Watch**. Choose **Remote** for the D-pad and **TV Home** to return to the TV launcher. Open **More controls** for page navigation, speed and captions. Use **Type** for keyboard searches and **Laptop** for Aethvyr, Trackpad, Desktop and Live Screen. Turn on **Larger text** for bigger labels.
@@ -14,7 +14,7 @@ Open **Laptop** for Trackpad, Desktop and Live Screen. **Desktop** provides a Wi
 
 The app searches private IPv4 networks on UDP 8767 and verifies the full saved certificate fingerprint over TLS on TCP 8767 before sending the phone credential. The first 16 hex digits identify the host on the TV. Discovery reveals that public ID to nearby devices. If broadcast is blocked, use **Find by IP address**. Allow the EXE on private networks only. Guest isolation, VPNs and firewalls can prevent discovery. Keep these ports off the internet.
 
-Android Keystore holds the key used to derive a separate credential per laptop. The Windows user profile stores the host key and hashed credentials in `%LOCALAPPDATA%\MOM-TV`. Keep that folder private. Android Back from Watch → **Forget laptop on this phone** clears the saved ID and removes the device key. If a phone is lost, stop MOM TV, run `.\MOM-TV-1.11.exe --forget-phones` from its folder, and restart. This revokes all Android pairings. A new laptop identity, cleared app data or expired pairing requires the code again.
+Android Keystore holds the key used to derive a separate credential per laptop. The Windows user profile stores the host key and hashed credentials in `%LOCALAPPDATA%\MOM-TV`. Keep that folder private. Android Back from Watch → **Forget laptop on this phone** clears the saved ID and removes the device key. If a phone is lost, stop MOM TV, run `.\MOM-TV-2.0.0-dev.2.exe --forget-phones` from its folder, and restart. This revokes all Android pairings. A new laptop identity, cleared app data or expired pairing requires the code again.
 
 ## Daily use
 
@@ -26,7 +26,7 @@ The host-wide Windows switch and the individual device grant must both be enable
 
 ## Watch and voice
 
-Choose **Speak** and allow microphone access. Say a title to play the first eligible YouTube TV result, or say “open local videos” for the laptop file chooser. Say “open Netflix”, “volume கொஞ்சம் குறை” or “show the laptop screen”. Follow any confirmation prompt. If needed, correct the words and tap **Understand**. See the [offline voice guide](offline-voice.md) for language selection, privacy and troubleshooting.
+Choose **Watch → Speak** and grant microphone permission on the phone. Try “Netflix podu”, “சத்தத்தை குறை” or “Ilaiyaraaja songs podu”. Speech runs immediately. Unrecognized phrases go to YouTube TV as searches. Choose **Local videos** for the file picker or **Laptop** for Windows controls. See the [voice guide](offline-voice.md).
 
 Android Back closes the top dialog, dismisses Buttons, resets zoom or leaves full screen first. From the live panel it stops an active preview, then returns to Watch. From Watch it shows laptop discovery. The Back button inside the preview sends a Windows Back key to the foreground application on the selected display.
 

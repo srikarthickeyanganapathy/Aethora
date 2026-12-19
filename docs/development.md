@@ -16,15 +16,14 @@ Run these commands from the repository on the Windows laptop connected to the TV
 
 ~~~powershell
 python -m pip install -r requirements-live.txt
-python scripts/prepare_voice.py
 python app.py
 ~~~
 
-Scan the startup QR code or open **Pairing** on the TV launcher for a fresh code. Each QR code expires after two minutes and can be redeemed once. The paired browser keeps its device session across Wi-Fi interruptions and reloads. Restarting the host clears browser sessions. Android pairings are independent. Open the launcher from the kiosk if the console code has expired.
+Use the Android app and open Pair Phone on the TV. See [phone and network setup](dev-3.md) and [signing requirements](dev-2.md).
 
 - **Remote** sends ordinary keyboard shortcuts to the focused player or website. Use Trackpad if arrow keys do not move focus.
 - **Trackpad** moves the Windows pointer. Bring the MOM TV browser to the foreground before clicking, scrolling, or entering text. Tap twice for a Windows double-click. Tap, then hold the second touch to start a drag. Swipe with two fingers, use the right strip or turn on **Scroll mode** for one-finger scrolling. The two-finger tap action, acceleration, precision, sensitivity, and haptics are configurable on the phone.
-- **Desktop** works against the foreground Windows application. To approve a device for this mode, set `$env:MOMTV_ALLOW_DESKTOP = "1"` before starting the host and select **Allow Windows control and Live Screen** when generating that device's TV QR code. Normal QR codes still pair without desktop permissions.
+- **Desktop** works against the foreground Windows application. To approve a device for this mode, set `$env:MOMTV_ALLOW_DESKTOP = "1"` before starting the host and select **Allow Windows control and Live Screen** when generating that phone’s Android PIN. LAN browser sessions are TV-only.
 - **Live Screen** previews one selected Windows display and sends tap, drag and scroll input to it. See [Live Screen setup and measurement](live-screen.md).
 
 On a device with a physical keyboard, enable **Forward hardware keyboard** in Trackpad or Desktop mode for key-down, repeat and key-up forwarding. Use the phone’s text composer to insert committed text at the target caret. This supports text produced through the phone keyboard’s input method. Clear or edit the draft on the phone before sending. Use the remote’s edit keys or native shortcuts to edit text that has already been inserted.
@@ -39,9 +38,9 @@ The EXE includes only Aethvyr 2.10.6. See [Aethvyr controls](aethvyr.md).
 
 ## Network and credentials
 
-The default ports are 8765 for the remote page, 8766 for input WebSockets, and 9222 for loopback CDP. HTTP and WebSocket ports can be set with `MOMTV_HTTP_PORT` and `MOMTV_WS_PORT`. Android discovery and encrypted control use UDP and TCP 8767.
+The default ports are 8765 for the remote page, 8766 for input WebSockets, and a dynamically selected loopback port for CDP. HTTP and WebSocket ports can be set with `MOMTV_HTTP_PORT` and `MOMTV_WS_PORT`. Android discovery and encrypted control use UDP and TCP 8767.
 
-For encrypted transport, set `MOMTV_TLS_CERT` and `MOMTV_TLS_KEY` to PEM files before launch. The certificate must be trusted by the laptop and phone and cover the LAN IP in the QR code and the local launcher name `localhost`. The host then serves HTTPS and WSS and marks device cookies Secure. Plain HTTP is intended for a trusted private LAN. Pairings are bearer credentials and can be intercepted without TLS. Keep these ports off the public internet.
+For encrypted transport, set `MOMTV_TLS_CERT` and `MOMTV_TLS_KEY` to PEM files before launch. The certificate must be trusted by the laptop and phone and cover the LAN IP in the QR code and the local launcher name `localhost`. The host then serves HTTPS and WSS and marks device cookies Secure. HTTP and WS without TLS bind to loopback only. Keep these ports off the public internet.
 
 The old shared token is no longer accepted or loaded from disk. Never reuse legacy credentials from Git history.
 
@@ -78,18 +77,15 @@ The build uses an isolated staging folder, preserves the unpacked extension ID a
 
 Place JDK 17, Android platform 35 and Build Tools 35 under .venv/android as jdk-*, android-35 and android-15 respectively. Run `.\scripts\build_android.ps1`. The build compiles Remote.java, packages the web assets, aligns the APK and verifies its signature.
 
-The script uses a local test keystore at .venv/android/remote.p12. Preserve the key for local upgrades. Never commit the key. Use a protected release signing process before public Android distribution. An APK signed with another certificate cannot update this test build in place.
+The default development key is .venv/android/development.p12. Its password is protected with Windows DPAPI. Preserve the key for local upgrades. Never commit the key. Use a protected release signing process before public Android distribution. An APK signed with another certificate cannot update this test build in place.
 
 ## Repository hygiene
 
 Keep build output, profiles, phone data, private keys, logs and local app lists out of Git. The legacy mom-tv-extension folder remains a historical browser fixture for navigation tests. It is not loaded by the production host. The scratch folder contains earlier experiments. Neither folder ships in the EXE.
 
-## Offline voice
+## Voice control
 
-The [voice guide](offline-voice.md) covers the bundled models and benchmark. Before testing from source, run `python scripts/prepare_voice.py` in the virtual environment with internet access. Repeat after changing the examples in `core/voice_intents.py`. The EXE build does this automatically. Generated weights stay out of Git.
-
-Set `MOMTV_SPEECH_WAV` to a local 16 kHz mono 16-bit PCM WAV of “open Netflix” for the optional speech test. Set `MOMTV_TAMIL_WAV` to a similar recording of “சத்தம் கொஞ்சம் குறை” to check Tamil recognition and wake filtering. Run `python -m pytest -q`. Test cancellation, a denied microphone permission and app backgrounding on an Android phone before publishing.
-
+Android uses the installed speech recognition service. The browser fallback uses Web Speech. Neither build downloads or loads models. The [voice guide](offline-voice.md) explains the transcript format and app search rules. Run `python -m pytest tests/test_voice.py` for router tests. Test microphone permission, cancellation, language changes, backgrounding and repeated recognition on a physical phone before publishing.
 
 ## YouTube TV integration check
 

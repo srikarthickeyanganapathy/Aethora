@@ -57,3 +57,7 @@ _metadata/
 *.idsig
 *.pem
 phones.json
+
+*.dpapi
+*.pfx
+*.keystore

@@ -48,14 +48,15 @@
     .app-slot.focused .app-label {color:white;font-weight:600}
     .app-card img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .logo {overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;gap:.24em;max-width:92%;font-size:1.85vw;letter-spacing:-.055em;line-height:1.05;text-align:center;font-weight:750;color:white}
-    .logo svg {width:1.5em;height:1.5em;flex:none}
-    .youtube {background:#fafafa}.youtube .logo {color:#141414}
-    .netflix {background:#090909}.netflix .logo {color:#ed1323;font-family:Impact,"Arial Black",sans-serif;letter-spacing:.015em;font-size:2.35vw}
-    .hotstar {background:linear-gradient(135deg,#1444b5,#6225bb 50%,#ac195f)}
-    .airtelxstream {background:linear-gradient(145deg,#ed3937,#960d24)}
-    .zee5 {background:#08080b}.zee5 .logo {border-radius:50%;width:2.95em;height:2.95em;border:.1em solid white;box-shadow:0 0 0 .09em #ed358e,0 0 0 .17em #ed992e,0 0 0 .25em #76bcb1}
-    .netmirror {background:linear-gradient(135deg,#133537,#1b6865)}
-    .local .logo {font-size:2.75vw}
+    #hero-art img.brand,.app-card img.brand {position:absolute;inset:0;margin:auto;width:auto;height:78%;max-width:90%;aspect-ratio:1;object-fit:contain;border-radius:22%;mask-image:none}
+    #hero-art img.brand {height:auto;width:min(21vw,29vh,320px);box-shadow:0 20px 50px #0005}
+    #hero-art img.favicon,.app-card img.favicon {border-radius:0;box-shadow:none;width:min(36%,96px);height:auto;aspect-ratio:auto}
+    .youtube {background:#fff}.youtube .logo {color:#141414}
+    .netflix {background:#080808}
+    .hotstar {background:#141228}
+    .airtelxstream {background:#2e1218}
+    .zee5 {background:#171723}
+    .netmirror {background:#10151a}
     .local {background:linear-gradient(130deg,#5f5148,#332f30)}
     .modal-overlay,#screensaver {position:fixed;inset:0;background:#06070ad9;display:none;align-items:center;justify-content:center;z-index:3}
     .modal-overlay.active,#screensaver.active {display:flex}
@@ -72,6 +73,7 @@
     .pair {width:min(94vw,48em);display:grid;grid-template-columns: .9fr 1.1fr;align-items:center;gap:2em}
     .pair>* {margin:0}.pair img {width:100%;aspect-ratio:1;background:white;border-radius:1em;padding:.6em}
     .pair section>*+* {margin-top:.55em}
+    .pair.pin-only {display:block;max-width:640px;text-align:center}
     #app-pin {display:block;font-size:2em;letter-spacing:.06em}
     #settings-list {display:grid;gap:.75em}
     #settings-list button {text-align:left}
@@ -110,7 +112,7 @@
 </div>
 <div class="modal-overlay" id="qr-modal" role="dialog" aria-modal="true">
   <div class="sheet pair"><img id="qr-image" alt="Pairing QR code">
-    <section><h2>Pair your phone</h2><p>Scan the code or enter this PIN in MOM TV.</p>
+    <section><h2>Pair your phone</h2><p>Open MOM TV on Android, match the laptop ID and enter this PIN.</p>
       <strong id="app-pin"></strong><div id="host-id"></div><div class="subtle" id="qr-url-text"></div>
       <details id="desktop-pairing" hidden><summary>Advanced</summary>
         <label><input type="checkbox" id="desktop-pairing-check"> Allow Windows control and Live Screen</label>
@@ -142,7 +144,7 @@
       isQrModalOpen: false,
       isAddModalOpen: false,
       isScreensaver: false,
-      isMuted: false,
+
       apps: []
     };
 
@@ -163,7 +165,7 @@
       }
 
       function tone(type, freqFrom, freqTo, dur, gainLevel) {
-        if (state.isMuted || !ctx) return;
+        if (!ctx) return;
         try {
           const t = ctx.currentTime;
           const osc = ctx.createOscillator();
@@ -185,7 +187,7 @@
 
       function chime() {
         init();
-        if (state.isMuted || !ctx) return;
+        if (!ctx) return;
         try {
           const now = ctx.currentTime;
           [523.25, 659.25, 783.99].forEach((freq, idx) => {
@@ -214,13 +216,10 @@
       off: '<polygon points="4,9 8,9 12,5 12,19 8,15 4,15" fill="currentColor" stroke="none"/><line x1="17" y1="8" x2="22" y2="16"/><line x1="22" y1="8" x2="17" y2="16"/>'
     };
 
-    const BRAND_ICONS = {
-      youtube: (c) => `<svg viewBox="0 0 24 24" fill="${c}"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>`,
-    };
     const DEFAULT_FALLBACK_APPS = [{
       id: 'youtube', name: 'YouTube TV', app: 'youtube', url: 'https://www.youtube.com/tv',
-      poster: 'https://www.gstatic.com/marketing-cms/assets/images/96/ff/14b02dc0467e8875e062e9565cbd/external-icon-core-1.png=n-w1860-h1047-fcrop64=1,00000000ffffffff-rw',
-      icon: 'youtube', category: 'Streaming Entertainment',
+      poster: '/brand-youtube.jpg',
+      icon: '/brand-youtube.jpg', category: 'Streaming Entertainment',
       description: 'Watch favorite music, shows, recipe channels, bhajans, and live events.',
       accent: '#FF0000', glow: 'rgba(255, 0, 0, 0.35)'
     }];
@@ -240,7 +239,7 @@
     }
 
     const byId = id => document.getElementById(id);
-    const LOCAL = {id:'local',name:'Local videos',description:'Choose videos or a folder on this laptop to play in Aethvyr.',accent:'#ddb38b'};
+    const LOCAL = {id:'local',poster:'/brand-local.png',name:'Local videos',description:'Choose videos or a folder on this laptop to play in Aethvyr.',accent:'#ddb38b'};
     const descriptions = {
       youtube:'Music, recipes, bhajans and live events on YouTube.',
       hotstar:'Stream movies, series and live sports.',
@@ -252,16 +251,17 @@
     function logo(app) {
       const mark = document.createElement('span');
       mark.className = 'logo';
-      mark.textContent = app.id === 'netflix' ? 'NETFLIX' : app.name;
-      if (app.id === 'youtube') mark.innerHTML = BRAND_ICONS.youtube('#f00') + 'YouTube';
-      if (app.id === 'local') mark.innerHTML = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13a4 4 0 0 1 4-4h11l5 5h14a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path fill="currentColor" d="m21 21 9 5-9 5z"/></svg>';
+      mark.textContent = app.name;
       return mark;
     }
     function poster(src) {
       const img = new Image();
       img.alt = '';
+      img.decoding = 'async';
+      if (src.startsWith('/brand-')) img.className = src.endsWith('.ico') ? 'brand favicon' : 'brand';
       img.onerror = () => img.remove();
-      img.src = src;
+      img.src = /^\/brand-[a-z0-9]+\.(jpg|ico|png)$/.test(src) ? src :
+        '/api/artwork?url=' + encodeURIComponent(src);
       return img;
     }
     function renderApps(apps) {
@@ -271,6 +271,7 @@
       appCards = state.apps.map((app, idx) => {
         const slot = document.createElement('button');
         slot.className = 'app-slot';
+        slot.dataset.appId = app.id;
         const card = document.createElement('span');
         card.className = 'app-card';
         card.setAttribute('aria-hidden','true');
@@ -325,7 +326,7 @@
           byId('ambient-glow').style.backgroundColor = app.accent || '#9a9ca6';
           const art = byId('hero-art');
           art.replaceChildren(logo(app));
-          if (app.poster && app.id !== 'youtube') {
+          if (app.poster) {
             const image = poster(app.poster);
             image.onload = () => { if (art.contains(image)) art.replaceChildren(image); };
             art.append(image);
@@ -380,11 +381,8 @@
 
       function toggleMute() {
         if (!ws?.send({cmd:'volume',action:'mute'})) return showToast('Waiting for the laptop connection');
-        state.isMuted = !state.isMuted;
         Audio.click();
-        document.getElementById('mute-label').textContent = state.isMuted ? 'Unmute' : 'Mute';
-        document.getElementById('mute-icon').innerHTML = state.isMuted ? MUTE_STATE_ICONS.off : MUTE_STATE_ICONS.on;
-        showToast(state.isMuted ? 'TV Audio Muted' : 'TV Audio Unmuted');
+        showToast('Mute toggle sent');
       }
 
       function exitToWindows() {
@@ -423,7 +421,7 @@
 
         Launcher.showToast('Fetching website preview image...');
         try {
-          const res = await fetch(`/api/app/preview?url=${encodeURIComponent(rawUrl)}`, { headers: authHeaders() });
+          const res = await fetch(`/api/app/preview?url=${encodeURIComponent(rawUrl.includes('://') ? rawUrl : 'https://' + rawUrl)}`, { headers: authHeaders() });
           if (res.ok) {
             const meta = await res.json();
             if (meta.status === 'ok') {
@@ -461,20 +459,28 @@
     })();
 
     const QrModal = (() => {
-      let refreshTimer;
+      let refreshTimer, pairingWindow;
+      function cancelPairing() {
+        if (!pairingWindow) return;
+        const body = JSON.stringify({window:pairingWindow});
+        pairingWindow = null;
+        fetch('/api/pair/close', {method:'POST', body, keepalive:true}).catch(() => {});
+      }
+      window.addEventListener('pagehide', cancelPairing);
       function open() {
         Audio.chime();
         state.isQrModalOpen = true;
         document.getElementById('desktop-pairing-check').checked = false;
         clearInterval(refreshTimer);
         refresh();
-        refreshTimer = setInterval(refresh, 90000);
+        refreshTimer = setInterval(refresh, 75000);
         document.getElementById('qr-modal').classList.add('active');
         byId('desktop-pairing').open = false;
         byId('close-pair').focus();
       }
       function close() {
         Audio.back();
+        cancelPairing();
         state.isQrModalOpen = false;
         clearInterval(refreshTimer);
         document.getElementById('qr-modal').classList.remove('active');
@@ -484,6 +490,8 @@
       }
       let pending;
       async function refresh() {
+        cancelPairing();
+        pairingWindow = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join('');
         pending?.abort();
         const request = pending = new AbortController();
         const desktop = document.getElementById('desktop-pairing-check').checked;
@@ -492,12 +500,16 @@
         image.removeAttribute('src');
         label.textContent = '…';
         try {
-          const response = await fetch('/api/qr?app=1' + (desktop ? '&desktop=1' : ''),
-            {signal: request.signal, cache: 'no-store'});
+          const response = await fetch('/api/pair/start', {
+            method:'POST', headers:{'Content-Type':'application/json'}, signal:request.signal,
+            body:JSON.stringify({window:pairingWindow, desktop})
+          });
           if (!response.ok) throw Error();
           const data = await response.json();
           if (pending !== request) return;
-          image.src = 'data:image/svg+xml;base64,' + data.image;
+          image.hidden = !data.image;
+          image.parentElement.classList.toggle('pin-only', !data.image);
+          if (data.image) image.src = 'data:image/svg+xml;base64,' + data.image;
           document.getElementById('host-id').textContent = data.host_id ?
             'Laptop ID ' + data.host_id.match(/.{4}/g).join(' ').toUpperCase() : 'Android discovery unavailable';
           label.textContent = data.pin.slice(0,5) + ' ' + data.pin.slice(5);
@@ -506,7 +518,7 @@
         }
       }
       document.getElementById('desktop-pairing-check').addEventListener('change', refresh);
-      function setUrl(ip, port) { document.getElementById('qr-url-text').textContent = `${location.protocol}//${ip}:${port}`; }
+      function setUrl(ip, port) { document.getElementById('qr-url-text').textContent = location.protocol === 'https:' ? `https://${ip}:${port}` : 'Android app · Same Wi-Fi'; }
       return { open, close, setUrl };
     })();
 

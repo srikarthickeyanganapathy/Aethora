@@ -9,7 +9,25 @@ class TouchControls {
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
 
+    // INetworkListManager.GetNetworks(NLM_ENUM_NETWORK_CONNECTED).
+    // Only private and domain-authenticated networks allow desktop input.
+    static int NetworkPolicy() {
+        try {
+            var cls = Type.GetTypeFromCLSID(new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B"));
+            dynamic manager = Activator.CreateInstance(cls);
+            bool found = false;
+            foreach (dynamic network in manager.GetNetworks(1)) {
+                int category = (int)network.GetCategory();
+                if (category == 0) return 2;
+                if (category != 1 && category != 2) return 1;
+                found = true;
+            }
+            return found ? 0 : 1;
+        } catch { return 1; }
+    }
+
     static int Main(string[] args) {
+        if (args.Length == 1 && args[0] == "--network") return NetworkPolicy();
         if (args.Length == 1 && args[0] == "--check") return ControlType.Button == null ? 1 : 0;
         if (args.Length != 4) return 1;
         try {

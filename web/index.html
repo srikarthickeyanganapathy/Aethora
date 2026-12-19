@@ -57,7 +57,8 @@
     #home-live,.home-title button[aria-pressed=true],button[aria-pressed=true],.mode-btn.active,.hub-btn-go {background:var(--mint);color:#0a3027}
     .apps-shelf,.hub-destinations-grid,.trackpad-scroll-helpers {grid-template-columns:repeat(3,minmax(0,1fr))}
     .app-pill,.hub-dest-chip {flex-direction:column;background:var(--surface-1);padding:12px 4px;font-size:15px;line-height:1.2;overflow-wrap:anywhere;min-height:98px}
-    .app-pill :is(img,svg),.hub-dest-icon svg {width:34px;height:34px;object-fit:contain}
+    .app-pill img {width:48px;height:48px;object-fit:contain;border-radius:12px}
+    .hub-dest-icon svg {width:34px;height:34px;object-fit:contain}
     .gold-star {color:#ffd171;font-size:28px}
     .hub-dest-sub {display:none}
 
@@ -204,14 +205,13 @@
     #voice-panel {z-index:3000;backdrop-filter:none;background:#000a}
     #voice-panel .modal-card {gap:14px;max-height:94dvh;overflow:auto}
     #voice-panel .modal-card>* {flex-shrink:0}
-    #voice-panel button,#voice-words {border-radius:15px;min-height:50px;background:#30333a;color:#fff;padding:10px;font-size:17px;font-weight:600}
+    #voice-panel button {border-radius:15px;min-height:50px;background:#30333a;color:#fff;padding:10px;font-size:17px;font-weight:600}
     #voice-panel #voice-record {background:#b3f3e1;color:#082b24;font-size:21px;min-height:68px}
     #voice-panel #voice-wake[aria-pressed=true],#voice-panel #voice-record[aria-pressed=true] {background:#ffb9b0;color:#451509}
-    #voice-panel .voice-languages {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-    #voice-panel [data-lang][aria-pressed=true],#voice-panel #voice-run {background:#d3dfff;color:#142352}
+    #voice-panel .voice-languages {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    #voice-panel [data-lang][aria-pressed=true] {background:#d3dfff;color:#142352}
     #voice-panel button:disabled {opacity:.5}
     #voice-status {font-size:18px;line-height:1.45;color:#fff}
-    #voice-words {width:100%;border:1px solid #60626d;min-width:0}
     .voice-note {color:#b8c0cc;font-size:14px;line-height:1.5}
     @media (orientation:landscape) and (max-height:520px) {
       #voice-panel .modal-card {display:grid;grid-template-columns:1fr 1fr;max-width:780px;gap:10px;align-items:center}
@@ -260,7 +260,7 @@
     <section id="apps-page" hidden>
       <div class="home-title"><h1>Watch</h1><button id="large-type" aria-pressed="false">Aa · Larger text</button></div>
       <div class="quick-grid">
-        <button id="home-speak" onclick="RemoteApp.speech.open()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg><span>Speak<small>Say a title to play on YouTube</small></span></button>
+        <button id="home-speak" onclick="RemoteApp.speech.open()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg><span>Speak<small>Speak in Tamil, Tanglish or English</small></span></button>
         <button id="home-live" onclick="RemoteApp.mode.switch('live')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>Live Screen</button>
         <button onclick="RemoteApp.speech.localVideo()">Local videos</button>
         <button onclick="RemoteApp.speech.open(true)">Hands-free</button>
@@ -581,14 +581,12 @@
     <div class="modal-card">
       <div class="home-title"><h2 id="voice-title">Speak to MOM TV</h2><button id="voice-close">Close</button></div>
       <div class="voice-languages" aria-label="Speech language">
-        <button data-lang="auto">தமிழ் + English</button><button data-lang="ta">தமிழ்</button><button data-lang="en">English</button>
+        <button data-lang="ta-IN">தமிழ் + English</button><button data-lang="en-IN">English</button>
       </div>
-      <button id="voice-wake" aria-pressed="false" hidden>Start hands-free</button>
+      <button id="voice-wake" aria-pressed="false">Start hands-free</button>
       <button id="voice-record">Tap to speak</button>
-      <p id="voice-status" role="status">Try “Netflix போடு” or “turn the sound down”.</p>
-      <input id="voice-words" aria-label="Your command" placeholder="Or type a request" maxlength="180" autocomplete="off">
-      <button id="voice-run">Understand</button>
-      <p class="voice-note">Your laptop processes speech offline. Titles go to YouTube. Hands-free listens until stopped or you leave. TV sound can trigger commands.</p>
+      <p id="voice-status" role="status"></p>
+      <p class="voice-note">Your phone or browser recognizes speech and may use the internet. MOM TV sends only the final text to the laptop. Hands-free stops when you leave or after 90 seconds of silence.</p>
     </div>
   </div>
   <!-- MODAL: POWER -->
@@ -821,7 +819,7 @@
         }
         this.ws.onready = (data) => {
           this.phoneId = data.phone_id;
-          speech.configure(data.offline_voice);
+          speech.configure(data.voice_text);
           LiveView.onExpand = expanded => {
             if (this.ws?.ws instanceof PhoneChannel) {
               this.ws.ws.setPreview(expanded);
@@ -830,7 +828,7 @@
           };
           Mode.authorize(data);
           const showPlayback = new URLSearchParams(location.search).has('aethvyr');
-          MomAethvyrControls.configure(data.aethvyr_enabled, (data, done) => this.send(data, done));
+          MomAethvyrControls.configure(data.aethvyr_enabled, (data, done) => this.send(data, done), data.desktop_allowed);
           if (showPlayback || !qs('player-page').hidden) page('player');
           const measure = data.live_measure && new URLSearchParams(location.search).has('measure');
           LiveView.allowProbe(data.live_measure, measure);
@@ -846,7 +844,6 @@
         };
         this.ws.onmessage = (data) => {
           if (data.type === 'tv_result' && data.message) Toast.show(data.message,'error',5500);
-          if (data.type === "voice_result") speech.result(data);
           if (data.type === 'live_ended' && data.stream_id === LiveView.stream) {
             if (data.reason === 'The video connection ended') LiveView.recover(data.reason);
             else LiveView.stop(data.reason, false);
@@ -947,20 +944,6 @@
     /* ---------------------------------------------------------------------
        5. Apps shelf — renders custom channels synced from apps.json
        --------------------------------------------------------------------- */
-    const BRAND_ICONS = {
-      airtelxstream: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#e32c44"/><path d="M9 9h6l12 18h-6zM22 9h5L14 27H9z" fill="white"/></svg>',
-      zee5: '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" stroke="#c69bff" stroke-width="3"/><path d="M24 10H13l-1 8c14-5 15 12 0 7" fill="none" stroke="white" stroke-width="3"/></svg>',
-      netmirror: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#6ae3c8"/><path d="M8 26V10l10 12 10-12v16" fill="none" stroke="#173837" stroke-width="3"/></svg>',
-      youtube: '<svg viewBox="0 0 24 24" fill="#FF0000"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>',
-      hotstar: '<svg viewBox="0 0 24 24" fill="#4285F4"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>',
-      netflix: '<svg viewBox="0 0 24 24" fill="#E50914"><path d="M5.398 0v.006c3.028 8.556 5.37 15.175 8.348 23.596 2.344.058 4.85.398 4.85.398V0h-4.85v15.309L8.892 0H5.398z"/></svg>',
-      prime: '<svg viewBox="0 0 24 24" fill="#00A8E1"><path d="M18.8 15.5c-3.7 2.8-9 4.3-13.6 4.3-1.6 0-3.1-.2-4.6-.6-.4-.1-.5-.5-.2-.7 2.1-1.3 4.6-2.1 7.2-2.1 4.1 0 8.1 1.7 11.2 4.1.3.2.1.8-.3.7l.3-5.7z"/></svg>',
-      jiocinema: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#E5007D" stroke-width="2.5"/><path d="M10 8l6 4-6 4V8z" fill="#E5007D"/></svg>'
-    };
-    // Premium inline globe used when a channel has no brand mark / broken icon URL.
-    const GLOBE_DATAURI = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#a8c7ff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 0 20 15.3 15.3 0 0 1 0-20"/></svg>'
-    );
     async function fetchApps() {
       if (location.origin === 'https://momtv.invalid') {
         socket.send({cmd:'get_apps'}, data => renderApps(data.apps || []));
@@ -988,15 +971,20 @@
         const pill = document.createElement('button');
         pill.className = `app-pill pill-${esc(id)}`;
         pill.onclick = () => Commands.launchApp(app.url || id, app.name || id);
-        let iconHtml = BRAND_ICONS[id];
-        if (!iconHtml) {
-          const iconUrl = (app.icon && /^https?:\/\//.test(app.icon)) ? app.icon : GLOBE_DATAURI;
-          iconHtml = `<img src="${esc(iconUrl)}" alt="">`;
+        const icon = app.icon || app.poster || '';
+        if (/^\/brand-[a-z0-9]+\.(jpg|ico|png)$|^https:\/\//.test(icon)) {
+          const image = new Image();
+          image.alt = '';
+          image.loading = icon.startsWith('/brand-') ? 'eager' : 'lazy';
+          image.decoding = 'async';
+          image.referrerPolicy = 'no-referrer';
+          image.onerror = () => image.remove();
+          image.src = icon.startsWith('/brand-') ? icon : '/api/artwork?url=' + encodeURIComponent(icon);
+          pill.append(image);
         }
-        pill.innerHTML = `${iconHtml}<span>${esc(app.name || 'App')}</span>`;
-        // Broken icon URLs fall back to the globe instead of an empty gap.
-        const img = pill.querySelector('img');
-        if (img) img.addEventListener('error', () => { img.src = GLOBE_DATAURI; }, { once: true });
+        const label = document.createElement('span');
+        label.textContent = app.name || 'App';
+        pill.append(label);
         shelf.appendChild(pill);
       }
     }
@@ -1378,6 +1366,7 @@
         if (tab?.getAttribute('aria-disabled') === 'true') {
           note.textContent = tab.title;
           note.hidden = false;
+          Toast.show(tab.title, 'info');
           return;
         }
         note.hidden = true;
@@ -1416,7 +1405,9 @@
         const upgrade = data.phone_id ?
           'On Windows, open MOM TV near the clock. Enable Windows control and approve phone ' + data.phone_id + '.' :
           'Enable Windows access and pair using the TV checkbox.';
-        const reason = !data.desktop_allowed ? upgrade : !data.live_enabled ?
+        const restricted = ['public','unknown'].includes(data.network);
+        const reason = restricted ? 'Windows control is off. On trusted home Wi-Fi, set the Windows network profile to Private and reconnect.' :
+          !data.desktop_allowed ? upgrade : !data.live_enabled ?
           'Enable Live Screen at Windows startup.' : 'Use the Android app or HTTPS and check capture dependencies.';
         for (const [tab, allowed] of [[desktop,data.desktop_allowed], [live,data.live_allowed]]) {
           tab.disabled = false;
@@ -1720,7 +1711,7 @@
       if (!('serviceWorker' in navigator)) return;
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
-    const speech = createVoiceControl({socket, page, Mode, LiveView, Commands, Toast});
+    const speech = createVoiceControl({socket, Toast});
     async function boot() {
       DPad.init();
       Trackpad.init();

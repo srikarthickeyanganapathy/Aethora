@@ -4,7 +4,7 @@
    ============================================================================== */
 
 // CACHE_NAME should be tied to app build hash for production
-const CACHE_NAME = "mom-tv-remote-v4.8.0";
+const CACHE_NAME = "mom-tv-remote-v5.0-dev5";
 const PRECACHE_ASSETS = [
   "/",
   "/remote",
@@ -15,6 +15,13 @@ const PRECACHE_ASSETS = [
   "/live-screen.js",
   "/manifest.json",
   "/icon.svg",
+  "/brand-airtelxstream.jpg",
+  "/brand-hotstar.jpg",
+  "/brand-local.png",
+  "/brand-netflix.jpg",
+  "/brand-netmirror.ico",
+  "/brand-youtube.jpg",
+  "/brand-zee5.jpg",
   "/icon-192.png", // NOTE: Should be generated from icon.svg at build time
   "/icon-512.png"  // NOTE: Should be generated from icon.svg at build time
 ];
