@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
-    "app.py", "windows_host.py", "Start-MOM-TV.cmd", "server.py", "requirements.txt", "requirements-live.txt", "README.md",
+    "app.py", "windows_host.py", "Start-MOM-TV.cmd", "server.py", "requirements.txt", "requirements-live.txt", "README.md", "SECURITY.md", "LICENSE",
 )
 
 

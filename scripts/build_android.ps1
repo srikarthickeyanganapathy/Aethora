@@ -1,4 +1,4 @@
-param([switch]$Release, [ValidatePattern("^[a-zA-Z0-9_.-]+$")][string]$Name = "MOM-TV-2.0.0")
+param([switch]$Release, [switch]$Unsigned, [ValidateSet("current","legacy")][string]$Track="current", [ValidatePattern("^[a-zA-Z0-9_.-]+$")][string]$Name = "MOM-TV-2.0.0")
 $ErrorActionPreference = "Stop"
 Set-Location "$PSScriptRoot\.."
 New-Item -ItemType Directory -Force build,dist | Out-Null
@@ -11,9 +11,8 @@ if (Test-Path .venv/android/android-35/android.jar) {
     $jar = "$env:ANDROID_HOME\platforms\android-35\android.jar"
 }
 $env:Path = "$env:JAVA_HOME\bin;$toolsDir;$env:Path"
-if ($Release -and (!$env:MOMTV_ANDROID_KEYSTORE -or !$env:MOMTV_ANDROID_STORE_PASS -or !$env:MOMTV_ANDROID_CERT_SHA256)) {
-    throw "Release signing requires a dedicated keystore, password and expected signing certificate fingerprint."
-}
+if ($Unsigned -and $Release) {throw 'A release must be signed.'}
+. "$PSScriptRoot/android_identity.ps1"
 function Invoke-BuildStep {
     & $args[0] @($args | Select-Object -Skip 1)
     if ($LASTEXITCODE) { throw "Build failed: $args" }
@@ -29,37 +28,40 @@ Copy-Item web/index.html,web/voice.js,web/remote-input.js,web/live-screen.js,web
 Invoke-BuildStep aapt package -A $assets -f -M android/AndroidManifest.xml -S android/res -I $jar -F build/base.apk
 Invoke-BuildStep jar uf build/base.apk -C $classesDir classes.dex
 Invoke-BuildStep zipalign -f 4 build/base.apk build/aligned.apk
-$key = $env:MOMTV_ANDROID_KEYSTORE
-$output = "dist/$Name.apk"
-try {
-    if (!$key) {
-        # Development only. DPAPI binds the random password to this Windows user.
-        $key = Join-Path $PWD ".venv/android/development.p12"
-        New-Item -ItemType Directory -Force (Split-Path $key) | Out-Null
-        if (!(Test-Path $key)) {
-            $bytes = New-Object byte[] 32
-            [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-            $env:MOMTV_ANDROID_STORE_PASS = [Convert]::ToBase64String($bytes)
-            ConvertTo-SecureString $env:MOMTV_ANDROID_STORE_PASS -AsPlainText -Force |
-                ConvertFrom-SecureString | Set-Content "$key.dpapi"
-            Invoke-BuildStep keytool -genkeypair -keystore $key '-storepass:env' MOMTV_ANDROID_STORE_PASS -alias development -keyalg RSA -validity 3650 -dname CN=MOMTV-Development
-        } else {
-            $secret = Get-Content "$key.dpapi" | ConvertTo-SecureString
-            $env:MOMTV_ANDROID_STORE_PASS = [Net.NetworkCredential]::new("",$secret).Password
-        }
-    }
-    if (!$env:MOMTV_ANDROID_STORE_PASS) { throw "Missing Android signing password." }
-    $signed = Join-Path $classesDir "signed.apk"
-    Invoke-BuildStep apksigner sign --ks $key --ks-pass env:MOMTV_ANDROID_STORE_PASS --out $signed build/aligned.apk
-    $details = & apksigner verify --verbose --print-certs $signed
-    if ($LASTEXITCODE) { throw "APK verification failed" }
-    if ($Release -and ($env:MOMTV_ANDROID_CERT_SHA256 -notmatch '^[0-9a-f]{64}$' -or
-        !($details -match "^Signer #1 certificate SHA-256 digest: $env:MOMTV_ANDROID_CERT_SHA256$"))) {
-        throw "Unexpected signing identity"
-    }
-    $details | Select-String 'Verified using v[23] |certificate SHA-256 digest'
-    Copy-Item -LiteralPath $signed -Destination $output -Force
-    Get-FileHash $output
-} finally {
-    $env:MOMTV_ANDROID_STORE_PASS = $null
+$package = @(aapt dump badging build/aligned.apk)[0]
+if ($package -notmatch "^package: name='local[.]momtv[.]remote' versionCode='([0-9]+)'") {
+    throw 'Package ID changed. Existing installations would not update.'
 }
+$versionCode = [int]$Matches[1]
+if ($Release -and $versionCode -le 22) { throw 'Future releases require a versionCode higher than published 2.0.0 (22).' }
+if ($Unsigned) {
+    Copy-Item -LiteralPath build/aligned.apk -Destination "dist/$Name-unsigned.apk" -Force
+    return
+}
+if ($Track -eq 'legacy') { $Name += '-legacy' }
+$output = "dist/$Name.apk"
+$key = Join-Path $MomSigningRoot "$Track.p12"
+if (!(Test-Path -LiteralPath "$key.dpapi")) {
+    throw "Missing protected $Track signing identity. Restore it or use -Unsigned. No replacement was generated."
+}
+$cert = Get-MomIdentity $Track
+$cert.Dispose()
+$secret = Get-Content -LiteralPath "$key.dpapi" | ConvertTo-SecureString
+$signed = Join-Path $classesDir "signed.apk"
+try {
+    $env:MOMTV_SIGNING_ONCE = [Net.NetworkCredential]::new("",$secret).Password
+    Invoke-BuildStep apksigner sign --ks $key --ks-pass env:MOMTV_SIGNING_ONCE --out $signed build/aligned.apk
+} finally {
+    $env:MOMTV_SIGNING_ONCE = $null
+    $secret.Dispose()
+}
+$details = & apksigner verify --verbose --print-certs $signed
+if ($LASTEXITCODE) { throw "APK verification failed" }
+$signers = @($details -match '^Signer #[0-9]+ certificate SHA-256 digest:')
+if ($signers.Count -ne 1 -or $signers[0] -ne "Signer #1 certificate SHA-256 digest: $($MomSigners[$Track])" -or
+    !($details -match 'Verified using v2 .*true$') -or !($details -match 'Verified using v3 .*true$')) {
+    throw 'APK failed signature continuity verification.'
+}
+$signers
+Copy-Item -LiteralPath $signed -Destination $output -Force
+Get-FileHash $output

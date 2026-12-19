@@ -77,7 +77,7 @@ The build uses an isolated staging folder, preserves the unpacked extension ID a
 
 Place JDK 17, Android platform 35 and Build Tools 35 under .venv/android as jdk-*, android-35 and android-15 respectively. Run `.\scripts\build_android.ps1`. The build compiles Remote.java, packages the web assets, aligns the APK and verifies its signature.
 
-The default development key is .venv/android/development.p12. Its password is protected with Windows DPAPI. Preserve the key for local upgrades. Never commit the key. Use a protected release signing process before public Android distribution. An APK signed with another certificate cannot update this test build in place.
+Use PowerShell 7.5 or newer. Contributors can build with `-Unsigned`. Maintainers use protected signing identities outside the checkout and verify the [Android update tracks](signing-operations.md). Missing keys stop a signed build. The repository workflow creates unsigned review builds by default.
 
 ## Repository hygiene
 
@@ -102,3 +102,7 @@ Run `python -m pytest tests/test_voice.py` for routing, Tamil transliteration, c
 Run `python -m pytest tests/test_browser.py::test_customer_series_playback` to exercise search-only and playback in a local Brave fixture. Set `MOMTV_TEST_HOTSTAR=1` to opt into `tests/test_browser.py::test_hotstar_latest_episode`. It checks the public watch URL in a temporary browser profile. A sign-in wall is an expected navigation outcome and does not verify video playback. The page inspection script is packaged from `core/site_player.js`. Keep the interaction on the configured origin and send only the query and fixed action options.
 
 Set `MOMTV_TEST_SELECTION=1` for isolated live tests of the Tamil selection command on Netflix public trailers and Hotstar episode links. `MOMTV_TEST_YOUTUBE=1` also tests a pointer and a different D-pad highlight on YouTube TV. The tests use public pages and never enter credentials.
+
+## Project website
+
+The static site lives in `site/`. Preview it with `python -m http.server 8080 --bind 127.0.0.1 --directory site`. Check the download links against the published release. GitHub Pages serves only the root of `gh-pages`. After merging website changes to main, publish the site with `git subtree push --prefix=site origin gh-pages`. Keep private applications and credentials outside this directory.

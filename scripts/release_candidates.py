@@ -34,6 +34,17 @@ def collect(name, files):
     print(output)
 
 
+def collect_mom_tv(version, *, unsigned=False, legacy=False):
+    """Hash the final bytes of each intended track. Never mix CI and signed APKs."""
+    if unsigned and legacy:
+        raise ValueError("Unsigned CI review builds have no legacy signer")
+    name = f"MOM-TV-{version}"
+    suffixes = [".exe", "-unsigned.apk" if unsigned else ".apk", "-windows-source.zip"]
+    if legacy:
+        suffixes.append("-legacy.apk")
+    collect(name, [DIST / (name + suffix) for suffix in suffixes])
+
+
 if __name__ == "__main__":
     packages = [SOURCE / "dist" / f"aethvyr-{target}-2.10.6.zip" for target in ("chrome", "firefox")]
     for package in packages:
@@ -42,4 +53,4 @@ if __name__ == "__main__":
             if manifest.get("version") != "2.10.6" or manifest.get("short_name") != "Aethvyr" or archive.testzip():
                 raise ValueError(f"Unexpected package {package}")
     collect("Aethvyr-2.10.6", packages)
-    collect("MOM-TV-2.0.0", [DIST / f"MOM-TV-2.0.0{suffix}" for suffix in (".exe", ".apk", "-windows-source.zip")])
+    collect_mom_tv("2.0.0")

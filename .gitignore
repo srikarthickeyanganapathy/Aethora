@@ -62,3 +62,9 @@ phones.json
 *.dpapi
 *.pfx
 *.keystore
+
+# Signing recovery material
+*.pkcs12
+*.key
+*.kdbx
+/MOM-TV-Signing/

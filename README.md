@@ -2,6 +2,8 @@
 
 Use an Android phone as the remote for a Windows laptop connected to your TV. Point at a video or highlight it with the D-pad, then say **“இதை போடு”** to play it on supported sites. You can also browse with the trackpad, dictate into a search box or tap the Windows screen directly.
 
+[Website](https://srikarthickeyanganapathy.github.io/LaptopToSmartTV/) · [MIT license](LICENSE) · [Third-party notices](docs/third-party-notices.md) · [Code signing policy](docs/code-signing.md) · [Privacy policy](docs/privacy.md) · [Security](SECURITY.md)
+
 ## Download v2.0.0
 
 [Windows EXE][exe] · [Android APK][apk] · [Windows runtime source][source] · [SHA-256 checksums][sums] · [Release notes](docs/release-2.0.0.md)

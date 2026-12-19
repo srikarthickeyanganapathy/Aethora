@@ -40,3 +40,7 @@ Android Back closes the top dialog, dismisses Buttons, resets zoom or leaves ful
 | Arrows scroll instead of selecting a tile | The website handles the key. Use Trackpad or tap the tile in Live Screen. |
 | Video freezes | Try Compatibility mode, then stop and restart preview. Check the selected monitor. Protected video can remain black. |
 | No streams | Start playback on the website, then scan again. Use the website if the video remains unavailable. |
+
+## Uninstall
+
+To remove MOM TV, disable automatic startup in the tray settings and revoke paired phones. Quit the host from the tray and delete the portable EXE. Only if you want to erase local settings, pairing and browser data, remove the MOM-TV data folder under `%LOCALAPPDATA%` after closing the kiosk. Uninstall the Android app in Android Settings. Leave your normal browser profile alone. Updates do not require these steps.
