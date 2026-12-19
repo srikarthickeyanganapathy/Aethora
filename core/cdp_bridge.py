@@ -13,6 +13,7 @@ from core.config import CDP_PORT, HTTP_PORT, CDP_KEY_MAP, SMART_TV_UA, TV_URL
 
 LOG = logging.getLogger(__name__)
 
+
 # CDP-specific extensions of the base UA strings
 SMART_TV_UA_METADATA = {
     "brands": [{"brand": "SamsungBrowser", "version": "4.0"}],
@@ -87,6 +88,11 @@ class CDPControllerBridge:
         pages = [t for t in targets if t.get("type") == "page"
                  and not t.get("url", "").startswith("chrome-extension://")]
         if not pages:
+            from core.aethvyr import configured_extension
+            extension = configured_extension()
+            if extension:
+                base = f"chrome-extension://{extension.id}/"
+                return next((t for t in targets if t.get("type") == "page" and t.get("url", "").split("#")[0] in {base+"player/player.html?mode=local", base+"popup/library.html"}), None)
             return None
 
         # Prefer page whose URL matches MOM TV or non-blank page
@@ -342,7 +348,21 @@ class CDPControllerBridge:
             return True
 
         # Let the focused site or Aethvyr handle trusted keyboard shortcuts.
+        if key_name in {"play", "pause"}:
+            # Avoid toggling a clearly identifiable native video into the opposite state.
+            # Embedded extension and multi-player pages keep the focused media shortcut.
+            state = await self.evaluate("""(() => {
+                if (document.querySelector('iframe[src^="chrome-extension://"]')) return null;
+                const visible = [...document.querySelectorAll("video")]
+                    .filter(v => v.currentSrc && v.getBoundingClientRect().width > 100);
+                return visible.length === 1 ? visible[0].paused : null;
+            })()""")
+            if isinstance(state, bool) and state == (key_name == "pause"):
+                return True
         if key_name == "back" and await self.evaluate("!!document.fullscreenElement"):
+            key_name = "escape"
+        if key_name == "back" and await self.evaluate(
+                "location.pathname === '/tv' && (typeof TVLauncher !== 'undefined' || location.origin === 'https://www.youtube.com')"):
             key_name = "escape"
         if key_name == "back":
             history = await self.request("Page.getNavigationHistory")

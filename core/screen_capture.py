@@ -12,7 +12,7 @@ from windows_capture import WindowsCapture
 
 from core.win32_input import display_unchanged
 
-PROFILES = ((640, 15), (960, 24), (1280, 30))
+PROFILES = ((640, 15), (960, 30), (1280, 30))
 RTP_TIME_BASE = Fraction(1, 90000)
 
 

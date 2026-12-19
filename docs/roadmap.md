@@ -1,6 +1,6 @@
 # Touch-first Windows control
 
-These are proposals for a future version. MOM TV 1.6 mirrors one display and translates touch into pointer and scroll actions.
+Version 1.7 includes Home, large text, tap-to-zoom, Windows buttons, adaptive streaming, sign-in startup and simple spoken commands. The following ideas extend those features. Version 1.9 adds hands-free Tamil controls to [offline speech and command recognition](offline-voice.md).
 
 ## Start with the tasks people repeat
 
@@ -16,13 +16,3 @@ For example, someone choosing a film could tap **Watch**, select a service and d
 4. Prefer fresh frames over queued frames. Measure capture, encode, transfer, decode and display separately. Reduce resolution before adding delay. Increase quality when the view is still. Check that touch coordinates stay correct during resolution changes.
 
 Use the [existing measurement fixture](live-screen.md) on the same laptop, phone and Wi-Fi before and after each change. Record median and p95 response time, missed taps, accidental drags and recovery after Wi-Fi loss. Test Windows scaling and secondary displays. Ask a family member to start a movie, find captions and return home unaided.
-
-## Optional local language model
-
-Start with a small command vocabulary for frequent phrases. Map “go back”, “pause” and “show the laptop” directly to existing actions. Keep scrolling, touch and video outside the model.
-
-For less predictable phrasing, benchmark a quantized 0.5–1.5 billion parameter instruction model on CPU first. Try integrated GPU acceleration only if the device supports it and frame delivery holds up. Load on demand and release memory when idle. Compare recognition accuracy, time to first action, RAM, CPU and preview latency with the rules-only baseline. No hardware performance is claimed yet.
-
-The model should propose one allowed action and typed arguments. The host should validate the active app, device permissions and arguments. Ask for clarification on ambiguous requests. Never accept model-generated shell commands, scripts or arbitrary URLs. Keep permissions, pairing, shutdown, purchases and account changes outside model control.
-
-Voice recognition and command interpretation are separate. Android's existing speech provider can require internet access. An entirely offline voice path would also need offline transcription. Start with text commands and test common family phrases before adding a speech model.

@@ -10,7 +10,7 @@
   let busy = false;
   let generation = 0;
   function controls() {
-    for (const control of panel.querySelectorAll('[data-rescan], [data-streams] > *, [data-fields] :is(input,select)'))
+    for (const control of panel.querySelectorAll('[data-player-command], [data-native] select,[data-history] button,[data-local], [data-rescan], [data-streams] > *, [data-fields] :is(input,select)'))
       control.disabled = busy || !send;
     panel.querySelector('[data-aethvyr-refresh]').disabled = busy || !send;
   }
@@ -42,6 +42,31 @@
     if (busy || !send) return;
     status.textContent = action === 'launch' ? 'Opening player…' : 'Checking Aethvyr…';
     request('aethvyr_popup', {action, ...extra}, ({result}) => {
+      const find = selector => panel.querySelector(selector);
+      const site = result.native;
+      find('[data-native]').hidden = !site;
+      find('[data-session]').hidden = !result.player && (!site || site.mode === 'original');
+      for (const name of ['download','close']) find('[data-player-command='+name+']').hidden = !result.player;
+      if (site) {
+        find('[data-native-mode]').value = site.mode;
+        find('[data-player-command=cinema]').setAttribute('aria-pressed',String(site.cinema));
+        find('[data-shade]').hidden = !site.cinema;
+        find('[data-shade]').value = site.shade || 'dark';
+      }
+      const activity = result.activity;
+      find('[data-activity]').textContent = activity ?
+        [activity.bitrate, activity.cache+' cached', activity.ahead+' s ahead',activity.workers+' workers'].join(' · ') :
+        'No playback activity';
+      const history = find('[data-history]');
+      history.replaceChildren();
+      for (const item of result.history || []) {
+        const btn = document.createElement('button');
+        btn.textContent = item.title + ' · ' + item.minutes + ' min';
+        btn.onclick = () => refresh('resume', {token:item.token});
+        history.append(btn);
+      }
+      if (!history.children.length) history.textContent = 'No unfinished videos';
+      if (action === 'link') find('[data-link]').value = '';
       const previous = videos.value;
       videos.replaceChildren(...result.streams.map(({type,token,ad,height}, i) =>
         new Option((ad ? 'Possible ad ' : 'Video ') + (i+1) + ' · ' + type.toUpperCase() + (height ? ' · '+height+'p' : ''), token, false, token === previous)));
@@ -67,16 +92,35 @@
         row.append(input);
         return row;
       }));
+      if (!result.fallback && ['launch','link','resume','close'].includes(action)) {
+        const current = generation;
+        setTimeout(() => { if (generation === current && panel.getClientRects().length) refresh(); }, 1400);
+      }
       if (result.fallback) {
         status.textContent = 'Using the website player. Use Remote or Live Screen.';
       } else if (action === 'set') status.textContent = 'Setting saved';
-      else {
+      else if (['resume','library','download','clear','close','link','toggle','mute'].includes(action)) {
+        status.textContent = {resume:'Opened on TV',library:'Library opened on TV',download:'Download requested',
+          clear:'Stream list cleared',close:'Player closed',link:'Opening video',toggle:'Playback toggled',mute:'Mute toggled'}[action];
+      } else {
         status.textContent = action === 'launch' ? 'Opened in Aethvyr 2.10.6. Use Remote to control playback.' :
           'Aethvyr 2.10.6 · ' + (videos.options.length ? 'Choose a video.' : 'Play a video on the website, then scan again.');
       }
     });
   }
 
+  panel.querySelector('[data-native-mode]').onchange = e => refresh('mode',{value:e.target.value});
+  panel.querySelector('[data-shade]').onchange = e => refresh('shade',{value:e.target.value});
+  for (const btn of panel.querySelectorAll('[data-player-command]')) btn.onclick = () => {
+    const action = btn.dataset.playerCommand;
+    refresh(action,action === 'link' ? {url:panel.querySelector('[data-link]').value.trim()} : {});
+  };
+  panel.querySelector('[data-local]').onclick = () => {
+    status.textContent = 'Opening the laptop file chooser…';
+    request('aethvyr_local', {}, () => {
+      status.textContent = 'Choose videos on the laptop. You can use Live Screen to select them.';
+    });
+  };
   panel.querySelector('[data-aethvyr-refresh]').onclick = () => refresh();
   panel.querySelector('[data-rescan]').onclick = () => refresh('scan');
   panel.querySelector('[data-launch]').onclick = () => refresh('launch', {token:videos.value});
@@ -84,6 +128,8 @@
     refresh,
     configure(enabled, transport) {
       settings.hidden = streams.hidden = true;
+      panel.querySelector('[data-history]').replaceChildren();
+      panel.querySelector('[data-session]').hidden = panel.querySelector('[data-native]').hidden = true;
       videos.replaceChildren();
       fields.replaceChildren();
       generation++;

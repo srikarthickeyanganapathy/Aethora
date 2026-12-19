@@ -1,6 +1,6 @@
 # Development and builds
 
-Run commands at the repository root on Windows. The runtime source ZIP is for launching the Windows host. Use the full Git checkout for tests and packaging.
+Run commands at the repository root on Windows. The runtime source ZIP is for launching the Windows host. Use the full Git checkout for tests and packaging. Use Python 3.11 or newer on 64-bit Windows.
 
 ## Project layout
 
@@ -15,7 +15,8 @@ Run commands at the repository root on Windows. The runtime source ZIP is for la
 Run these commands from the repository on the Windows laptop connected to the TV.
 
 ~~~powershell
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-live.txt
+python scripts/prepare_voice.py
 python app.py
 ~~~
 
@@ -71,7 +72,7 @@ python -m venv .venv
 .venv\Scripts\python scripts/package_windows.py
 ~~~
 
-The build uses an isolated staging folder, preserves the unpacked extension ID and runs the host's `--check` smoke test. Only the selected player folder is packaged. The console remains available for permissions and diagnostics.
+The build uses an isolated staging folder, preserves the unpacked extension ID and runs the host's `--check` smoke test. Only the selected player folder is packaged. The EXE runs without a console. The source launcher keeps console diagnostics. The Windows build also compiles the read-only UI Automation helper using the installed 64-bit .NET Framework compiler. Run scripts/build_controls.ps1 for source-mode Buttons.
 
 ## Build Android
 
@@ -82,3 +83,14 @@ The script uses a local test keystore at .venv/android/remote.p12. Preserve the 
 ## Repository hygiene
 
 Keep build output, profiles, phone data, private keys, logs and local app lists out of Git. The legacy mom-tv-extension folder remains a historical browser fixture for navigation tests. It is not loaded by the production host. The scratch folder contains earlier experiments. Neither folder ships in the EXE.
+
+## Offline voice
+
+The [voice guide](offline-voice.md) covers the bundled models and benchmark. Before testing from source, run `python scripts/prepare_voice.py` in the virtual environment with internet access. Repeat after changing the examples in `core/voice_intents.py`. The EXE build does this automatically. Generated weights stay out of Git.
+
+Set `MOMTV_SPEECH_WAV` to a local 16 kHz mono 16-bit PCM WAV of “open Netflix” for the optional speech test. Set `MOMTV_TAMIL_WAV` to a similar recording of “சத்தம் கொஞ்சம் குறை” to check Tamil recognition and wake filtering. Run `python -m pytest -q`. Test cancellation, a denied microphone permission and app backgrounding on an Android phone before publishing.
+
+
+## YouTube TV integration check
+
+Set `MOMTV_TEST_YOUTUBE=1` to include the online playback test. It sends two public music queries to YouTube TV in a muted temporary browser profile. It checks fullscreen video playback, a change of video after Next and a fresh English request after a Tamil title. Consent screens, network filtering or service changes may interrupt the test. Leave the variable unset for local-only tests.

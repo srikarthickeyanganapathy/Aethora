@@ -4,9 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>MOM TV Remote</title>
-
   <!-- PWA & Apple Web App Meta Tags -->
-  <meta name="theme-color" content="#0a0b10">
+  <meta name="theme-color" content="#111214">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,878 +13,160 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="application-name" content="MOM TV Remote">
   <meta name="description" content="Studio-grade smart TV remote control for MOM TV">
-
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <link rel="apple-touch-icon" href="/icon.svg">
-
   <style>
-    /* ==========================================================================
-       DESIGN TOKENS  (v2.1)
-       A single scale for color, spacing, radius and elevation. Every component
-       below reads from these tokens instead of hard-coded magic numbers, so the
-       theme can be retuned from one place.
-       ========================================================================== */
-    :root {
-      /* --- Surface & ink --- */
-      --bg-oled: #0a0b10;
-      --surface-1: rgba(255, 255, 255, 0.04);
-      --surface-2: rgba(255, 255, 255, 0.08);
-      --surface-card: rgba(20, 24, 34, 0.72);
-      --border-subtle: rgba(255, 255, 255, 0.09);
-      --border-strong: rgba(255, 255, 255, 0.24);
-      --ink-1: #ffffff;
-      --ink-2: rgba(255, 255, 255, 0.70);
-      --ink-3: rgba(255, 255, 255, 0.42);
-
-      /* --- Brand accents --- */
-      --accent-red: #e5251d;
-      --accent-red-glow: rgba(229, 37, 29, 0.45);
-      --accent-green: #1fdb7a;
-      --accent-green-glow: rgba(31, 219, 122, 0.4);
-      --accent-amber: #ffb020;
-      --accent-amber-glow: rgba(255, 176, 32, 0.55);
-      --accent-blue: #3167ff;
-      --accent-cyan: #23d3ee;
-      --accent-cyan-glow: rgba(35, 211, 238, 0.4);
-
-      /* --- Spacing scale (4px base) --- */
-      --sp-1: 4px;
-      --sp-2: 8px;
-      --sp-3: 12px;
-      --sp-4: 16px;
-      --sp-5: 20px;
-      --sp-6: 24px;
-
-      /* --- Radius scale --- */
-      --r-sm: 12px;
-      --r-md: 16px;
-      --r-lg: 20px;
-      --r-xl: 26px;
-      --r-pill: 999px;
-
-      /* --- Elevation --- */
-      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
-      --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.4);
-      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.7);
-
-      /* --- Motion --- */
-      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
-      --dur-fast: 0.1s;
-      --dur-med: 0.2s;
-      --dur-slow: 0.3s;
-
-      --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.001ms !important;
-        transition-duration: 0.001ms !important;
-      }
-    }
-
-    *, *::before, *::after {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      -webkit-touch-callout: none;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: manipulation;
-    }
-
-    button { background: transparent; border: none; font-family: inherit; outline: none; color: inherit; }
-
-    :focus-visible {
-      outline: 2px solid var(--accent-cyan);
-      outline-offset: 2px;
-    }
-
-    html, body {
-      width: 100%;
-      min-height: 100dvh;
-      background-color: var(--bg-oled);
-      color: var(--ink-1);
-      font-family: var(--font-stack);
-      overflow-x: hidden;
-      overscroll-behavior: none;
-      display: flex;
-      justify-content: center;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .ambient-backdrop { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-    .glow-orb-top {
-      position: absolute; top: -80px; left: 50%; transform: translateX(-50%);
-      width: 320px; height: 260px;
-      background: radial-gradient(circle, rgba(229, 37, 29, 0.16) 0%, transparent 70%);
-      filter: blur(60px);
-      animation: orb-breathe 9s ease-in-out infinite alternate;
-    }
-    .glow-orb-mid {
-      position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%);
-      width: 320px; height: 320px;
-      background: radial-gradient(circle, rgba(49, 103, 255, 0.10) 0%, transparent 70%);
-      filter: blur(75px);
-      animation: orb-breathe 12s ease-in-out infinite alternate-reverse;
-    }
-    @keyframes orb-breathe { 0% { opacity: 0.75; } 100% { opacity: 1; } }
-
-    .remote-shell {
-      position: relative; z-index: 1;
-      width: 100%; max-width: 430px;
-      min-height: 100dvh;
-      display: flex; flex-direction: column; justify-content: space-between;
-      padding: max(var(--sp-3), env(safe-area-inset-top)) var(--sp-4) max(14px, env(safe-area-inset-bottom));
-      gap: 10px;
-    }
-
-    /* ==========================================================================
-       ICON SYSTEM
-       All control icons share one stroke language (2px round-cap outline) so the
-       UI reads as one product instead of a mix of filled Material glyphs.
-       Brand marks (YouTube, Hotstar…) stay filled since they're logotypes, not UI.
-       ========================================================================== */
-    .icon {
-      width: 1em; height: 1em;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .icon.icon-filled { fill: currentColor; stroke: none; }
-
-    /* ==========================================================================
-       TOP BAR
-       ========================================================================== */
-    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
-    .brand-group { display: flex; align-items: center; gap: var(--sp-2); }
-
-    .brand-logo-pill {
-      display: flex; align-items: center; gap: 6px;
-      background: var(--surface-2);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--r-pill);
-      padding: 5px 11px;
-      font-size: 12px; font-weight: 800; letter-spacing: 1.2px;
-      box-shadow: var(--shadow-sm);
-    }
-    .brand-logo-pill .icon { width: 14px; height: 14px; color: var(--accent-red); }
-
-    .status-badge {
-      display: flex; align-items: center; gap: 6px;
-      background: rgba(0, 0, 0, 0.4);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--r-pill);
-      padding: 5px 10px;
-      font-size: 11px; font-weight: 600; color: var(--ink-2);
-      cursor: pointer;
-      transition: background-color var(--dur-med) ease;
-    }
-    .status-badge:active { background: var(--surface-2); }
-
-    .status-dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background-color: #ff5252;
-      box-shadow: 0 0 8px rgba(255, 82, 82, 0.6);
-      transition: background-color var(--dur-slow), box-shadow var(--dur-slow);
-    }
-    .status-badge.connected .status-dot {
-      background-color: var(--accent-green); box-shadow: 0 0 10px var(--accent-green-glow);
-      animation: pulse-dot 2.5s infinite;
-    }
-    .status-badge.reconnecting .status-dot {
-      background-color: var(--accent-amber); box-shadow: 0 0 10px var(--accent-amber-glow);
-      animation: pulse-dot 1s infinite;
-    }
-    .status-badge.offline .status-dot {
-      background-color: #8a93a8; box-shadow: none; animation: none;
-    }
-    @keyframes pulse-dot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.25); opacity: 0.75; } }
-
-    .latency-pill { color: var(--accent-green); font-size: 10px; font-weight: 700; margin-left: 2px; font-variant-numeric: tabular-nums; }
-
-    .top-actions { display: flex; align-items: center; gap: var(--sp-2); }
-
-    .btn-circle-action {
-      width: 36px; height: 36px; border-radius: 50%;
-      background: var(--surface-2);
-      border: 1px solid var(--border-subtle);
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: var(--shadow-sm);
-      transition: transform var(--dur-fast) ease, background-color var(--dur-med) ease, border-color var(--dur-med) ease;
-    }
-    .btn-circle-action:active { transform: scale(0.9); background: var(--surface-2); border-color: var(--border-strong); }
-    .btn-circle-action .icon { width: 17px; height: 17px; }
-
-    .btn-power { background: rgba(229, 37, 29, 0.15); border-color: rgba(229, 37, 29, 0.35); color: #ff5252; }
-    .btn-power:active { background: var(--accent-red); color: #fff; box-shadow: 0 0 18px var(--accent-red-glow); }
-
-    .btn-exit-windows { background: rgba(255, 176, 32, 0.14); border-color: rgba(255, 176, 32, 0.4); color: #ffb300; }
-    .btn-exit-windows:active { background: #ffb300; color: var(--bg-oled); box-shadow: 0 0 18px var(--accent-amber-glow); }
-    .btn-exit-windows.armed { border-color: #ffb300; animation: arm-flash 0.9s ease infinite; }
-    @keyframes arm-flash { 0%, 100% { box-shadow: 0 0 0 rgba(255, 176, 32, 0); } 50% { box-shadow: 0 0 14px var(--accent-amber-glow); } }
-
-    /* ==========================================================================
-       VOLUME OSD  (on-phone volume feedback)
-       ========================================================================== */
-    .volume-osd {
-      position: fixed; top: 21%; left: 50%;
-      transform: translateX(-50%) translateY(10px) scale(0.94);
-      display: flex; align-items: center; gap: 10px;
-      background: rgba(16, 20, 30, 0.92);
-      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--r-pill);
-      padding: 10px 18px;
-      box-shadow: var(--shadow-lg);
-      z-index: 150; pointer-events: none; opacity: 0;
-      transition: opacity 0.18s ease, transform 0.22s var(--ease-spring);
-    }
-    .volume-osd.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-    .vol-osd-icon { display: flex; color: var(--ink-1); }
-    .vol-osd-icon .icon { width: 22px; height: 22px; }
-    .vol-osd-meter { width: 92px; height: 6px; background: rgba(255, 255, 255, 0.16); border-radius: 999px; overflow: hidden; }
-    .vol-osd-fill { display: block; height: 100%; width: 45%; background: linear-gradient(90deg, var(--accent-cyan), var(--accent-blue)); border-radius: 999px; box-shadow: 0 0 10px var(--accent-cyan-glow); transition: width 0.12s ease; }
-    .volume-osd.muted .vol-osd-fill { background: #ff5252; box-shadow: none; }
-    .vol-osd-label { font-size: 11px; font-weight: 800; letter-spacing: 1px; color: var(--ink-2); min-width: 58px; text-align: right; font-variant-numeric: tabular-nums; }
-
-    /* ==========================================================================
-       QUICK APPS SHELF
-       ========================================================================== */
-    .shelf-container { position: relative; margin: 0 calc(var(--sp-4) * -1); padding: 0 var(--sp-4); }
-    .apps-shelf {
-      display: flex; gap: var(--sp-2);
-      overflow-x: auto; scroll-snap-type: x mandatory;
-      padding: 2px 4px 4px; scrollbar-width: none;
-    }
-    .apps-shelf::-webkit-scrollbar { display: none; }
-
-    .app-pill {
-      flex: 0 0 auto; scroll-snap-align: start;
-      display: flex; align-items: center; gap: 6px;
-      padding: 7px 13px;
-      background: var(--surface-1);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--r-pill);
-      font-size: 12px; font-weight: 600;
-      box-shadow: var(--shadow-sm);
-      transition: transform var(--dur-fast) ease, border-color var(--dur-med) ease;
-    }
-    .app-pill:active { transform: scale(0.92); border-color: var(--border-strong); }
-    .app-pill .icon, .app-pill svg { width: 15px; height: 15px; flex-shrink: 0; }
-    .app-pill img { width: 15px; height: 15px; flex-shrink: 0; border-radius: 4px; object-fit: cover; }
-
-    .pill-yt:active { background: #ff0000; box-shadow: 0 0 16px rgba(255, 0, 0, 0.5); }
-    .pill-hotstar:active { background: #001d85; box-shadow: 0 0 16px rgba(0, 29, 133, 0.6); }
-    .pill-netflix:active { background: var(--accent-red); box-shadow: 0 0 16px var(--accent-red-glow); }
-    .pill-prime:active { background: #00a8e1; color: #000; box-shadow: 0 0 16px rgba(0, 168, 225, 0.6); }
-    .pill-jiocinema:active { background: #e5007d; box-shadow: 0 0 16px rgba(229, 0, 125, 0.6); }
-
-    /* ==========================================================================
-       CIRCULAR PRECISION D-PAD
-       ========================================================================== */
-
-    .dpad-section { display: flex; justify-content: center; align-items: center; padding: 4px 0; }
-    .dpad-plate {
-      position: relative; width: 212px; height: 212px; border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #292d3c 0%, #161924 55%, #0f1118 100%);
-      border: 2px solid rgba(255, 255, 255, 0.11);
-      box-shadow: var(--shadow-lg), inset 0 2px 4px rgba(255, 255, 255, 0.15), inset 0 -6px 14px rgba(0, 0, 0, 0.65);
-      display: flex; align-items: center; justify-content: center;
-      touch-action: none;
-    }
-
-    .dpad-btn {
-      position: absolute; display: flex; align-items: center; justify-content: center;
-      color: rgba(255, 255, 255, 0.75);
-      transition: transform 0.08s ease, color var(--dur-fast) ease;
-      z-index: 2;
-    }
-    .dpad-btn .icon { width: 25px; height: 25px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); }
-    .dpad-btn:active, .dpad-btn.active { color: #fff; }
-
-    .dpad-btn.up { top: 6px; left: 50%; transform: translateX(-50%); width: 76px; height: 54px; }
-    .dpad-btn.up:active, .dpad-btn.up.active { transform: translateX(-50%) translateY(-2px); }
-    .dpad-btn.down { bottom: 6px; left: 50%; transform: translateX(-50%); width: 76px; height: 54px; }
-    .dpad-btn.down:active, .dpad-btn.down.active { transform: translateX(-50%) translateY(2px); }
-    .dpad-btn.left { left: 6px; top: 50%; transform: translateY(-50%); width: 54px; height: 76px; }
-    .dpad-btn.left:active, .dpad-btn.left.active { transform: translateY(-50%) translateX(-2px); }
-    .dpad-btn.right { right: 6px; top: 50%; transform: translateY(-50%); width: 54px; height: 76px; }
-    .dpad-btn.right:active, .dpad-btn.right.active { transform: translateY(-50%) translateX(2px); }
-
-    @keyframes breathe {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.025); }
-    }
-    .dpad-center-ok {
-      position: relative; z-index: 3; width: 80px; height: 80px; border-radius: 50%;
-      background: radial-gradient(circle at 40% 40%, #2f3445 0%, #191c28 65%, #0e1017 100%);
-      border: 1.5px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65), inset 0 2px 3px rgba(255, 255, 255, 0.22), inset 0 -3px 6px rgba(0, 0, 0, 0.7);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 18px; font-weight: 800; letter-spacing: 1.5px;
-      transition: transform 0.08s ease, box-shadow var(--dur-fast) ease, background var(--dur-fast) ease;
-      animation: breathe 4s ease-in-out infinite;
-    }
-    .dpad-center-ok::after {
-      content: ''; position: absolute; width: 64px; height: 64px; border-radius: 50%;
-      border: 1px dashed rgba(255, 255, 255, 0.12); pointer-events: none;
-    }
-    .dpad-center-ok:active, .dpad-center-ok.active {
-      animation: none;
-      transform: scale(0.92);
-      background: radial-gradient(circle at 50% 50%, #21489a 0%, #0d2258 100%);
-      border-color: var(--border-strong);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.8), 0 0 16px rgba(49, 103, 255, 0.5);
-    }
-
-    /* ==========================================================================
-       ESSENTIALS ROW
-       ========================================================================== */
-    .essentials-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); }
-
-    .pill-control-btn {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-      padding: 10px 4px;
-      min-width: 44px; min-height: 44px;
-      background: var(--surface-card);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--r-md);
-      box-shadow: var(--shadow-md);
-      transition: transform var(--dur-fast) ease, background-color var(--dur-med) ease, border-color var(--dur-med) ease;
-    }
-    .pill-control-btn:active { transform: scale(0.92); background: var(--surface-2); border-color: var(--border-strong); }
-    .pill-control-btn .icon { width: 19px; height: 19px; }
-    .pill-control-btn span { font-size: 11px; font-weight: 600; color: var(--ink-2); letter-spacing: 0.3px; }
-    .pill-control-btn:active span { color: #fff; }
-    .pill-control-btn.home-accent { border-color: rgba(229, 37, 29, 0.25); color: #ff4a55; }
-    .pill-control-btn.home-accent:active { background: rgba(229, 37, 29, 0.3); border-color: var(--accent-red); }
-
-    /* ==========================================================================
-       DUAL VERTICAL ROCKERS
-       ========================================================================== */
-    .rockers-section { display: flex; justify-content: center; gap: 16px; }
-    .rocker-column { display: flex; flex-direction: column; align-items: center; gap: 5px; }
-
-    .rocker-pillar {
-      width: 82px; height: 152px;
-      background: var(--surface-card);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--r-lg);
-      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-      padding: 5px;
-      box-shadow: var(--shadow-md);
-    }
-
-    .rocker-btn {
-      width: 100%; height: 44px; border-radius: var(--r-lg);
-      background: var(--surface-1); border: 1px solid rgba(255, 255, 255, 0.06);
-      display: flex; align-items: center; justify-content: center;
-      transition: transform 0.08s ease, background-color 0.12s ease;
-      touch-action: none;
-    }
-    .rocker-btn:active, .rocker-btn.holding { transform: scale(0.9); background: var(--surface-2); }
-    .rocker-btn .icon { width: 20px; height: 20px; }
-
-    .rocker-mid-btn {
-      width: 100%; height: 36px; border-radius: var(--r-md);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: 700; letter-spacing: 0.8px; color: var(--ink-2);
-      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.04);
-      transition: transform 0.08s ease, background-color 0.12s ease, color 0.12s ease;
-    }
-    .rocker-mid-btn:active { transform: scale(0.92); background: var(--surface-2); color: #fff; }
-    .rocker-mid-btn .icon { width: 16px; height: 16px; }
-
-    .rocker-label { font-size: 10px; font-weight: 700; letter-spacing: 1.2px; color: var(--ink-3); text-transform: uppercase; }
-
-    /* ==========================================================================
-       MEDIA PLAYBACK BAR
-       ========================================================================== */
-    .media-playback-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
-      padding: 5px 10px;
-      background: var(--surface-card);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--r-lg);
-      box-shadow: var(--shadow-md);
-    }
-
-    .media-btn {
-      flex: 1; height: 46px; border-radius: var(--r-md);
-      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.05);
-      display: flex; align-items: center; justify-content: center; gap: 3px;
-      font-size: 12px; font-weight: 700;
-      transition: transform 0.08s ease, background-color 0.12s ease;
-    }
-    .media-btn:active { transform: scale(0.92); background: var(--surface-2); }
-    .media-btn .icon { width: 19px; height: 19px; }
-
-    .media-btn-play {
-      flex: 1.2; height: 48px;
-      background: linear-gradient(135deg, #ff3b30 0%, var(--accent-red) 100%);
-      border-radius: var(--r-lg); border: 1px solid rgba(255, 255, 255, 0.25);
-      box-shadow: 0 4px 16px var(--accent-red-glow);
-    }
-    .media-btn-play:active { transform: scale(0.92); filter: brightness(1.2); }
-    .media-btn-play .icon { width: 22px; height: 22px; }
-
-    .media-btn-voice {
-      flex: 1; height: 46px; border-radius: var(--r-md);
-      background: linear-gradient(135deg, rgba(49, 103, 255, 0.25) 0%, rgba(35, 211, 238, 0.25) 100%);
-      border: 1px solid rgba(35, 211, 238, 0.4); color: var(--accent-cyan);
-      box-shadow: 0 4px 14px rgba(35, 211, 238, 0.25);
-    }
-    .media-btn-voice:active {
-      transform: scale(0.92);
-      background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-cyan) 100%);
-      color: #fff; box-shadow: 0 0 16px var(--accent-cyan-glow);
-    }
-    .media-btn-voice .icon { width: 20px; height: 20px; }
-
-    /* ==========================================================================
-       MODE SWITCHER
-       ========================================================================== */
-    .mode-switcher-container { width: 100%; margin: 2px 0 6px; }
-    .mode-switcher-pill {
-      position: relative; display: flex;
-      background: var(--surface-1);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--border-subtle);
-      border-radius: 22px; padding: 3px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-    }
-    .mode-btn {
-      position: relative; flex: 1; z-index: 2; height: 38px; border-radius: 19px;
-      display: flex; align-items: center; justify-content: center; gap: 7px;
-      font-size: 13px; font-weight: 700; letter-spacing: 0.4px; color: var(--ink-2);
-      transition: color 0.18s ease;
-    }
-    .mode-btn.active { color: #fff; text-shadow: 0 0 10px rgba(35, 211, 238, 0.5); }
-    .mode-btn .icon { width: 15px; height: 15px; }
-
-    .remote-view { display: flex; flex-direction: column; justify-content: space-between; gap: var(--sp-3); flex: 1; width: 100%; }
-
-    /* ==========================================================================
-       MAGIC TRACKPAD VIEW
-       ========================================================================== */
-    .trackpad-view { display: flex; flex-direction: column; gap: var(--sp-3); flex: 1; width: 100%; height: 100%; justify-content: space-between; }
-
-    .trackpad-hint-bar {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 6px 12px;
-      background: rgba(35, 211, 238, 0.05); border: 1px solid rgba(35, 211, 238, 0.18);
-      border-radius: var(--r-md);
-      font-size: 11px; font-weight: 600; color: var(--accent-cyan);
-    }
-    .trackpad-hint-text { display: flex; align-items: center; gap: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    .sens-toggle-group { display: flex; align-items: center; gap: 3px; background: rgba(0, 0, 0, 0.3); padding: 2px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.08); }
-    .sens-pill { padding: 2px 7px; border-radius: 8px; font-size: 10px; font-weight: 700; color: var(--ink-3); transition: all 0.15s ease; cursor: pointer; }
-    .sens-pill.active { background: var(--accent-cyan); color: var(--bg-oled); box-shadow: 0 0 8px var(--accent-cyan-glow); }
-
-    .trackpad-surface-card {
-      position: relative; width: 100%; flex: 1; min-height: 290px; max-height: 420px;
-      border-radius: var(--r-xl);
-      background: rgba(14, 18, 28, 0.72);
-      backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
-      border: 1.5px solid rgba(35, 211, 238, 0.28);
-      box-shadow: var(--shadow-lg), inset 0 1px 2px rgba(255, 255, 255, 0.12), 0 0 25px rgba(35, 211, 238, 0.1);
-      touch-action: none; overflow: hidden;
-      display: flex; align-items: center; justify-content: center;
-      transition: border-color 0.18s ease, box-shadow 0.18s ease;
-      cursor: crosshair;
-    }
-    .trackpad-surface-card.active-touch {
-      border-color: rgba(35, 211, 238, 0.75);
-      box-shadow: 0 16px 44px rgba(0, 0, 0, 0.8), inset 0 1px 3px rgba(255, 255, 255, 0.2), 0 0 35px rgba(35, 211, 238, 0.3);
-    }
-
-    .trackpad-laser-grid {
-      position: absolute; inset: 0;
-      background-image: linear-gradient(rgba(35, 211, 238, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(35, 211, 238, 0.05) 1px, transparent 1px);
-      background-size: 24px 24px; pointer-events: none; opacity: 0.85;
-    }
-
-    .trackpad-center-mark { pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 6px; opacity: 0.22; transition: opacity 0.2s ease; }
-    .trackpad-surface-card.active-touch .trackpad-center-mark { opacity: 0.12; }
-    .trackpad-center-mark .icon { width: 32px; height: 32px; color: var(--accent-cyan); }
-    .trackpad-center-label { font-size: 11px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: var(--accent-cyan); }
-
-    .trackpad-scroll-strip {
-      position: absolute; right: 0; top: 0; bottom: 0; width: 42px;
-      background: rgba(255, 255, 255, 0.02); border-left: 1px dashed rgba(35, 211, 238, 0.18);
-      display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 16px 0;
-      color: rgba(35, 211, 238, 0.6); font-size: 9px; font-weight: 800; letter-spacing: 1px;
-      z-index: 5; transition: background 0.15s ease, color 0.15s ease;
-    }
-    .trackpad-scroll-strip.active-scroll { background: rgba(35, 211, 238, 0.12); color: var(--accent-cyan); }
-    .trackpad-scroll-strip .icon { width: 14px; height: 14px; }
-
-    .trackpad-thumb-dot {
-      position: absolute; width: 32px; height: 32px; border-radius: 50%;
-      border: 2px solid rgba(35, 211, 238, 0.9); background: rgba(35, 211, 238, 0.25);
-      box-shadow: 0 0 20px rgba(35, 211, 238, 0.8);
-      pointer-events: none; opacity: 0; transform: translate(-50%, -50%);
-      transition: opacity 0.15s ease, transform 0.05s linear; z-index: 6;
-    }
-
-    .trackpad-tap-ripple {
-      position: absolute; width: 60px; height: 60px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(35, 211, 238, 0.8) 0%, rgba(35, 211, 238, 0) 75%);
-      pointer-events: none; opacity: 0; transform: translate(-50%, -50%) scale(0.3); z-index: 7;
-    }
-    .trackpad-tap-ripple.pulse { animation: ripple-pulse 0.32s cubic-bezier(0.1, 0.9, 0.2, 1); }
-    @keyframes ripple-pulse { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); } }
-
-    .trackpad-actions-container { display: flex; flex-direction: column; gap: var(--sp-2); }
-    .trackpad-clicks-row { display: flex; gap: 10px; }
-
-    .btn-mouse-click {
-      height: 54px; border-radius: var(--r-lg);
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      font-size: 14px; font-weight: 800; letter-spacing: 0.6px;
-      transition: transform 0.08s ease, box-shadow 0.12s ease, background 0.12s ease;
-    }
-
-    .btn-left-click {
-      flex: 2.2;
-      background: linear-gradient(135deg, rgba(49, 103, 255, 0.25) 0%, rgba(35, 211, 238, 0.25) 100%);
-      border: 1.5px solid rgba(35, 211, 238, 0.45);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), 0 0 18px rgba(35, 211, 238, 0.2);
-    }
-    .btn-left-click:active {
-      transform: scale(0.93);
-      background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-cyan) 100%);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6), 0 0 26px rgba(35, 211, 238, 0.7);
-    }
-    .btn-left-click .icon { width: 20px; height: 20px; }
-
-    .btn-right-click {
-      flex: 1.1;
-      background: var(--surface-card); backdrop-filter: blur(20px);
-      border: 1px solid var(--border-subtle); color: var(--ink-2);
-      box-shadow: var(--shadow-md);
-    }
-    .btn-right-click:active { transform: scale(0.93); background: var(--surface-2); border-color: var(--border-strong); color: #fff; }
-    .btn-right-click .icon { width: 18px; height: 18px; }
-
-    .trackpad-nav-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); }
-    .trackpad-scroll-helpers { display: flex; gap: var(--sp-2); }
-    .btn-scroll-helper {
-      flex: 1; height: 38px; border-radius: var(--r-sm);
-      background: var(--surface-1); border: 1px solid var(--border-subtle); color: var(--ink-2);
-      font-size: 11px; font-weight: 700;
-      display: flex; align-items: center; justify-content: center; gap: 5px;
-      transition: transform 0.08s ease, background-color 0.12s ease;
-    }
-    .btn-scroll-helper:active { transform: scale(0.93); background: var(--surface-2); color: #fff; }
-    .btn-scroll-helper .icon { width: 14px; height: 14px; }
-
-    /* ==========================================================================
-       MODALS
-       ========================================================================== */
-
-    .modal-overlay {
-      position: fixed; inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      z-index: 100; display: none; align-items: flex-end; justify-content: center;
-      opacity: 0; transition: opacity 0.25s ease;
-    }
-    .modal-overlay.active { display: flex; opacity: 1; }
-
-    .modal-card {
-      width: 100%; max-width: 430px;
-      background: #121520;
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--r-xl) var(--r-xl) 0 0;
-      padding: var(--sp-5) var(--sp-5) max(22px, env(safe-area-inset-bottom));
-      box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.8);
-      transform: translateY(100%);
-      transition: transform 0.28s var(--ease-spring);
-      display: flex; flex-direction: column; gap: var(--sp-4);
-    }
-    .modal-overlay.active .modal-card { transform: translateY(0); }
-
-    .modal-handle { width: 40px; height: 5px; background: rgba(255, 255, 255, 0.2); border-radius: 3px; align-self: center; margin-bottom: -4px; }
-    .modal-header { display: flex; align-items: center; justify-content: space-between; }
-    .modal-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .modal-title .icon { width: 20px; height: 20px; }
-    .modal-close-btn {
-      width: 32px; height: 32px; border-radius: 50%;
-      background: var(--surface-2); color: var(--ink-2);
-      display: flex; align-items: center; justify-content: center;
-    }
-    .modal-close-btn:active { background: rgba(255, 255, 255, 0.2); color: #fff; }
-    .modal-close-btn .icon { width: 14px; height: 14px; }
-
-    /* --- Search / Voice Hub --- */
-    .search-hub-card {
-      width: 100%; max-width: 440px;
-      background: #10131e;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 28px 28px 0 0;
-      padding: var(--sp-5) var(--sp-5) max(24px, env(safe-area-inset-bottom));
-      box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.9);
-      transform: translateY(100%);
-      transition: transform 0.28s var(--ease-spring);
-      display: flex; flex-direction: column; gap: var(--sp-3);
-      max-height: 92vh; overflow-y: auto; overflow-x: hidden;
-    }
-    .modal-overlay.active .search-hub-card { transform: translateY(0); }
-
-    .hub-voice-section {
-      display: flex; align-items: center; justify-content: space-between;
-      background: var(--surface-1); border: 1px solid var(--border-subtle);
-      border-radius: var(--r-lg); padding: 10px 14px; gap: var(--sp-3);
-    }
-    .hub-mic-btn {
-      width: 52px; height: 52px; border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-cyan) 100%);
-      display: flex; align-items: center; justify-content: center; color: #fff;
-      box-shadow: 0 4px 14px rgba(35, 211, 238, 0.35); flex-shrink: 0;
-      transition: transform 0.15s ease, box-shadow 0.2s ease; position: relative;
-    }
-    .hub-mic-btn:active { transform: scale(0.92); }
-    .hub-mic-btn.listening { background: linear-gradient(135deg, #ea4335 0%, #ff5252 100%); box-shadow: 0 0 22px rgba(234, 67, 53, 0.65); animation: pulse-mic 1.2s infinite; }
-    @keyframes pulse-mic { 0% { box-shadow: 0 0 0 0 rgba(234, 67, 53, 0.6); } 70% { box-shadow: 0 0 0 14px rgba(234, 67, 53, 0); } 100% { box-shadow: 0 0 0 0 rgba(234, 67, 53, 0); } }
-    .hub-mic-btn .icon { width: 24px; height: 24px; }
-
-    .hub-voice-info { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-    .hub-voice-status { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .hub-wave-bars { display: flex; align-items: center; gap: 5px; height: 28px; }
-    .hub-wave-bar { width: 5px; height: 8px; border-radius: 3px; transition: height 0.12s ease; }
-    .hub-wave-bar:nth-child(1) { background: #4285f4; }
-    .hub-wave-bar:nth-child(2) { background: #ea4335; }
-    .hub-wave-bar:nth-child(3) { background: #fbbc05; }
-    .hub-wave-bar:nth-child(4) { background: #34a853; }
-    .hub-wave-bar:nth-child(5) { background: var(--accent-cyan); }
-    .hub-wave-bars.listening .hub-wave-bar:nth-child(1) { animation: hub-wave 0.7s infinite ease-in-out 0.05s; }
-    .hub-wave-bars.listening .hub-wave-bar:nth-child(2) { animation: hub-wave 0.7s infinite ease-in-out 0.15s; }
-    .hub-wave-bars.listening .hub-wave-bar:nth-child(3) { animation: hub-wave 0.7s infinite ease-in-out 0.25s; }
-    .hub-wave-bars.listening .hub-wave-bar:nth-child(4) { animation: hub-wave 0.7s infinite ease-in-out 0.35s; }
-    .hub-wave-bars.listening .hub-wave-bar:nth-child(5) { animation: hub-wave 0.7s infinite ease-in-out 0.45s; }
-    @keyframes hub-wave { 0%, 100% { height: 6px; } 50% { height: 26px; } }
-
-    .hub-lang-row { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-    .hub-lang-chip {
-      padding: 5px 10px; border-radius: var(--r-sm);
-      background: var(--surface-2); border: 1px solid var(--border-subtle);
-      font-size: 11px; font-weight: 700; color: var(--ink-2);
-      display: flex; align-items: center; gap: 4px; transition: all 0.15s ease;
-    }
-    .hub-lang-chip.active { background: rgba(35, 211, 238, 0.18); border-color: var(--accent-cyan); color: #fff; box-shadow: 0 0 10px rgba(35, 211, 238, 0.3); }
-
-    .hub-input-group { display: flex; gap: var(--sp-2); align-items: stretch; }
-    .hub-input-wrapper { position: relative; flex: 1; display: flex; align-items: center; }
-    .hub-search-input {
-      width: 100%; background: #080a12;
-      border: 2px solid rgba(255, 255, 255, 0.16); border-radius: var(--r-lg);
-      padding: 14px 44px 14px 16px;
-      font-size: clamp(20px, 5.5vw, 24px); font-weight: 700; color: #fff;
-      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
-      letter-spacing: -0.2px; line-height: 1.25; font-family: inherit;
-      user-select: text; -webkit-user-select: text;
-    }
-    .hub-search-input::placeholder { font-size: 16px; font-weight: 500; color: rgba(255, 255, 255, 0.35); }
-    .hub-search-input:focus { border-color: var(--accent-cyan); box-shadow: 0 0 18px rgba(35, 211, 238, 0.25); }
-    .hub-clear-btn {
-      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-      width: 28px; height: 28px; border-radius: 50%;
-      background: var(--surface-2); color: var(--ink-2);
-      display: none; align-items: center; justify-content: center;
-    }
-    .hub-clear-btn .icon { width: 12px; height: 12px; }
-    .hub-clear-btn:active { background: rgba(255, 255, 255, 0.25); color: #fff; }
-
-    .hub-btn-go {
-      background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-blue) 100%);
-      border-radius: var(--r-lg); padding: 0 20px;
-      font-size: 16px; font-weight: 800; letter-spacing: 0.5px; color: #fff;
-      display: flex; align-items: center; justify-content: center; gap: 6px;
-      box-shadow: 0 4px 18px rgba(35, 211, 238, 0.4); flex-shrink: 0;
-      transition: transform 0.1s ease, filter 0.15s ease;
-    }
-    .hub-btn-go:active { transform: scale(0.94); filter: brightness(1.15); }
-    .hub-btn-go .icon { width: 18px; height: 18px; }
-
-    .hub-chips-section-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--ink-3); margin-top: 2px; }
-    .hub-destinations-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
-    .hub-dest-chip {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-      padding: 12px 6px; border-radius: var(--r-md); border: 1px solid transparent;
-      transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.15s ease;
-      text-align: center; font-family: inherit;
-    }
-    .hub-dest-chip:active { transform: scale(0.95); filter: brightness(1.2); }
-    .hub-dest-icon { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
-    .hub-dest-icon svg, .hub-dest-icon .icon { width: 22px; height: 22px; }
-    .hub-dest-name { font-size: 12px; font-weight: 800; letter-spacing: 0.2px; line-height: 1.1; white-space: nowrap; }
-    .hub-dest-sub { font-size: 10px; font-weight: 600; opacity: 0.78; }
-
-    .chip-youtube { background: linear-gradient(135deg, #ff0000 0%, #b30000 100%); border-color: rgba(255, 0, 0, 0.4); color: #fff; box-shadow: 0 4px 16px rgba(255, 0, 0, 0.32); }
-    .chip-hotstar { background: linear-gradient(135deg, #091738 0%, #123485 100%); border: 1.5px solid rgba(255, 215, 0, 0.5); color: #fff; box-shadow: 0 4px 16px rgba(18, 52, 133, 0.45); }
-    .chip-hotstar .gold-star { color: #ffd700; font-size: 20px; line-height: 1; filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.7)); }
-    .chip-web { background: linear-gradient(135deg, #004d61 0%, #008ba3 100%); border-color: rgba(35, 211, 238, 0.4); color: #fff; box-shadow: 0 4px 16px rgba(35, 211, 238, 0.3); }
-
-    .hub-live-type-card { background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .hub-live-type-btn {
-      flex: 1; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--r-sm);
-      padding: 9px 12px; font-size: 13px; font-weight: 700; color: #fff;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      transition: background 0.15s ease; font-family: inherit;
-    }
-    .hub-live-type-btn .icon { width: 16px; height: 16px; }
-    .hub-live-type-btn:active { background: rgba(255, 255, 255, 0.2); transform: scale(0.97); }
-    .hub-sync-toggle { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--ink-2); }
-    .hub-sync-checkbox { accent-color: var(--accent-cyan); width: 16px; height: 16px; }
-
-    .hub-quick-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; }
-    .hub-quick-pill {
-      background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--r-pill);
-      padding: 6px 12px; font-size: 12px; font-weight: 600; color: var(--ink-2);
-      transition: background 0.15s, color 0.15s; font-family: inherit;
-      display: flex; align-items: center; gap: 6px;
-    }
-    .hub-quick-pill .icon { width: 13px; height: 13px; }
-    .hub-quick-pill:active { background: rgba(255, 255, 255, 0.16); color: #fff; }
-
-    /* --- Power sheet --- */
-    .power-actions-list { display: flex; flex-direction: column; gap: 10px; }
-    .power-action-item {
-      display: flex; align-items: center; gap: 14px;
-      padding: 14px 18px; background: var(--surface-1); border: 1px solid var(--border-subtle);
-      border-radius: var(--r-md); font-size: 14px; font-weight: 600;
-      transition: transform 0.1s ease, background 0.15s ease;
-      cursor: pointer;
-    }
-    .power-action-item:active { transform: scale(0.97); background: var(--surface-2); }
-    .power-action-item.danger { color: #ff5252; border-color: rgba(255, 82, 82, 0.3); background: rgba(229, 37, 29, 0.1); }
-    .power-action-item.danger:active { background: var(--accent-red); color: #fff; }
-    .power-action-item .icon { width: 20px; height: 20px; }
-
-    .action-exit-windows {
-      border: 1.5px solid rgba(255, 176, 32, 0.45) !important;
-      background: linear-gradient(135deg, rgba(255, 176, 32, 0.14) 0%, rgba(229, 37, 29, 0.08) 100%) !important;
-      color: #ffe082 !important; padding: 13px 16px !important;
-    }
-    .action-exit-windows:active { background: linear-gradient(135deg, rgba(255, 176, 32, 0.32) 0%, rgba(229, 37, 29, 0.22) 100%) !important; border-color: #ffb300 !important; transform: scale(0.98); }
-    .action-icon-wrapper { width: 38px; height: 38px; border-radius: var(--r-sm); background: rgba(255, 176, 32, 0.22); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .action-icon-wrapper .icon { width: 20px; height: 20px; color: #ffb300; }
-    .action-text-col { display: flex; flex-direction: column; gap: 2px; text-align: left; flex: 1; }
-    .action-title-row { display: flex; align-items: center; gap: 8px; }
-    .action-title-text { font-size: 15px; font-weight: 700; color: #fff; }
-    .action-badge-kiosk { font-size: 10px; font-weight: 800; letter-spacing: 0.5px; padding: 2px 6px; border-radius: 6px; background: rgba(255, 176, 32, 0.25); color: #ffd54f; border: 1px solid rgba(255, 176, 32, 0.4); }
-    .action-desc-text { font-size: 12px; color: var(--ink-2); font-weight: 500; }
-
-    /* --- Toast --- */
-    .toast-pill {
-      position: fixed; top: max(16px, env(safe-area-inset-top)); left: 50%;
-      transform: translateX(-50%) translateY(-60px);
-      background: rgba(24, 28, 40, 0.94);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--border-subtle); border-radius: var(--r-pill);
-      padding: 8px 16px; font-size: 12px; font-weight: 600;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-      z-index: 200; pointer-events: none;
-      transition: transform 0.3s var(--ease-spring), opacity 0.3s ease; opacity: 0;
-      display: flex; align-items: center; gap: 8px; white-space: nowrap;
-    }
-    .toast-pill.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-
-    .live-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
-    .live-controls[hidden] { display: none; }
-    #aethvyr-controls { padding: 0 12px; border: 1px solid var(--border-subtle);
-      border-radius: 14px; background: var(--surface-1); }
-    #aethvyr-controls summary { padding: 12px 0; font-weight: 700; cursor: pointer; }
-    #aethvyr-controls [data-aethvyr-status] { margin-bottom: 10px; }
-    .live-controls select { min-width: 0; max-width: 100%; flex: 1 1 60%; }
-    .live-controls button, .live-controls select { font: inherit; padding: 8px; color: inherit;
-      background: #242735; border: 1px solid #737483; border-radius: 8px; }
-    .live-controls button:disabled { opacity: .5; }
-    .live-controls [data-live-start]:not(:disabled) {
-      color: #0c1418; background: var(--accent-cyan); border-color: transparent; font-weight: 700;
-    }
-    .live-stage { position: relative; display: grid; place-items: center; width: 100%;
-      height: min(56vh, 440px); min-height: 180px; overflow: hidden; touch-action: none;
-      background: #08090d; border: 1px solid #353644; border-radius: 12px; }
-    .live-stage video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-    #view-live p { color: var(--ink-2); font-size: .85rem; margin: 8px 0; }
-    #view-live [data-live-metrics] { min-height: 2.4em; }
-    /* Phone remote */
-    .remote-shell { min-width:0; justify-content:flex-start; gap:12px; padding-inline:clamp(10px,4vw,20px); }
-    .ambient-backdrop { background:radial-gradient(ellipse at 15% 0%,#152639,transparent 65%),#090c14; }
-    .ambient-backdrop > *, .top-actions [title="Pairing details"], .mode-btn .icon {display:none}
-    .brand-logo-pill {padding:0;background:none;border:0;box-shadow:none;white-space:nowrap}
-    .status-badge {max-width:38vw;min-height:40px;padding-inline:8px}
-    #status-text,.app-pill span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-    .btn-circle-action {width:44px;height:44px}
-    .mode-switcher-container {margin:0}
-    .mode-switcher-pill {border-radius:16px;background:#141a27}
-    .mode-btn {height:44px;font-size:clamp(11px,3.1vw,14px);letter-spacing:0;border-radius:12px}
-    .mode-btn.active {background:#a2eee3;color:#082722;text-shadow:none}
-    .mode-btn[aria-disabled="true"] {color:#929daf}
-    #access-note {padding:12px;background:#202839;border-radius:12px;line-height:1.5;font-size:14px}
-    #desktop-tools[hidden],.live-stage [hidden] {display:none}
-    .live-stage img {width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;pointer-events:none}
-    .mode-btn:disabled::after {content:"";position:absolute;inset:0}
-    .mode-btn.active {box-shadow:0 2px 8px #05081140}
-    .home-accent .icon,.media-btn-voice .icon {color:#9ceadd}
-    .media-playback-bar .media-btn-play {background:#9ceadd;color:#092622;box-shadow:none}
-    .media-playback-bar .media-btn-voice {background:#233440;border-color:transparent}
-    .remote-view {gap:clamp(8px,1.4dvh,16px);justify-content:space-evenly;min-width:0}
-    .remote-view > *, .live-controls label {min-width:0;max-width:100%}
-    .shelf-container {margin:0;padding:0}
-    .apps-shelf {padding:0;gap:8px}
-    .app-pill {min-height:44px;max-width:60vw;border-radius:14px;background:#192030}
-    .dpad-plate {width:clamp(202px,32dvh,260px);height:auto;aspect-ratio:1;background:linear-gradient(145deg,#263144,#141b29);box-shadow:0 12px 26px #0004}
-    .dpad-center-ok {background:#a2eee3;color:#082722;box-shadow:0 4px 18px #0005}
-    .dpad-center-ok::after {display:none}
-    .rockers-section {gap:8px}
-    .rocker-column {flex:1;min-width:0}
-    .rocker-pillar {width:100%;height:auto;flex-direction:row-reverse;padding:3px;gap:0;border-radius:16px}
-    .rocker-btn,.rocker-mid-btn {width:33.33%;height:44px}
-    .rocker-label {font-size:10px;color:#aeb8ce}
-    .pill-control-btn,.rocker-pillar,.media-playback-bar {background:#171e2c;box-shadow:none;backdrop-filter:none}
-    .trackpad-settings {display:flex;gap:6px;flex-wrap:wrap}
-    .trackpad-settings button,.trackpad-settings label,.pad-options summary {border-radius:12px;padding:10px 8px;min-height:44px;font-size:13px;background:#171e2c;color:#d4ddee}
-    .trackpad-settings button {flex:1}
-    .pad-options summary {padding:13px;cursor:pointer}
-    .pad-options[open] summary {margin-bottom:6px}
-    .trackpad-settings select {color:inherit;background:#202a39;padding:5px}
-    .trackpad-surface-card {min-height:clamp(180px,37dvh,440px)}
-    #view-live {min-width:0}
-    .live-stage {grid-template: minmax(0,1fr) / minmax(0,1fr);height:auto;aspect-ratio:16/9;min-height:0}
-    .live-stage video {min-width:0;min-height:0}
-    .live-controls button,.live-controls select {min-height:44px;font-size:13px;flex-grow:1}
-    .modal-overlay > div {max-height:92dvh;overflow:auto}
-    .toast-pill {max-width:94vw;white-space:normal;text-align:center}
-    @media(max-width:380px){.latency-pill,.brand-logo-pill .icon {display:none!important}.top-actions {gap:4px}.pill-control-btn span {font-size:10px}}
-    @media(max-height:680px) and (orientation:portrait) {
-      .remote-shell {padding-block: max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom));gap:6px}
-      .remote-view {gap:6px}
-      .pill-control-btn {padding-block:5px}
-      .rocker-label {display:none}
-      .dpad-section {padding:0}
-      .media-playback-bar {padding-block:2px}
+    :root {color-scheme:dark;--surface-1:#1c1e22;--surface-2:#272a30;--ink-1:#fafafa;--ink-2:#c6c8cf;--ink-3:#aaadb6;--border-subtle:#ffffff18;--mint:#b3f3e1;--accent-green:var(--mint)}
+    * {box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    [hidden],body.preview-open #dock {display:none!important}
+    body {margin:0;background:#111214;color:var(--ink-1);font:16px/1.35 system-ui,sans-serif;overscroll-behavior:none}
+    button,input,select {font:inherit;color:inherit;min-width:0;max-width:100%;border:1px solid var(--border-subtle);border-radius:15px;padding:9px;background:var(--surface-2)}
+    button,summary,.sens-pill {cursor:pointer;touch-action:manipulation;user-select:none}
+    button {font-weight:600;min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px}
+    button:disabled,[aria-disabled=true] {opacity:.5}
+    button:active,.holding,.dpad-plate button.active {filter:brightness(1.3)}
+    :focus-visible {outline:2px solid var(--mint);outline-offset:2px}
+    input[type=checkbox],input[type=range] {accent-color:var(--mint)}
+    h1,h2,p {margin:0}
+    h1 {font-size:27px;letter-spacing:-.035em}
+    h2 {font-size:19px}
+    p {color:var(--ink-2)}
+    .icon {width:1.45em;height:1.45em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+    .icon-filled {fill:currentColor;stroke:none}
+    .remote-shell {width:min(100%,560px);margin:auto;padding:max(10px,env(safe-area-inset-top)) 16px calc(94px + env(safe-area-inset-bottom))}
+    .top-bar,.brand-group,.brand-logo-pill,.home-title,.modal-header,.modal-title,.trackpad-hint-bar,.sens-toggle-group,.hub-input-group,.hub-input-wrapper {display:flex;align-items:center;gap:10px}
+    .top-bar,.home-title,.modal-header,.trackpad-hint-bar {justify-content:space-between}
+    .top-bar {margin-bottom:18px}
+    .brand-logo-pill {font-size:18px;font-weight:750;letter-spacing:-.04em;gap:6px;white-space:nowrap}
+    .status-badge {border:0;background:none;font-size:13px;color:var(--ink-2);padding:3px;line-height:1.15}
+    .status-dot {width:8px;height:8px;flex:none;background:#ffbe95;border-radius:50%}
+    .connected .status-dot {background:var(--mint)}
+    .btn-power,.modal-close-btn {border-radius:50%;width:46px;background:var(--surface-1)}
+    .btn-power {color:#ffb9b0;width:auto;border-radius:24px}
+    #dock {position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:10;display:flex;width:min(100%,560px);gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#191b1f;border-top:1px solid var(--border-subtle)}
+    #dock button {flex:1;flex-direction:column;gap:3px;min-height:58px;border:0;color:var(--ink-3);background:none;font-size:14px}
+    #dock button[aria-current=true] {background:#32353d;color:white}
+    main:not([data-page=laptop]) :is(.mode-switcher-container,#view-live,#view-trackpad),main:not([data-page=remote]) #view-remote {display:none!important}
+    #apps-page,#type-page,#player-page,#view-remote,#view-trackpad,.mode-switcher-container,.modal-card,.power-actions-list,#view-live,[data-fields] {display:flex;flex-direction:column;gap:14px;min-width:0}
+    .home-title button {background:var(--surface-1);font-size:15px}
+    .quick-grid,.apps-shelf,.essentials-row,.media-playback-bar,.trackpad-nav-row,.pad-toolbar,.trackpad-clicks-row,.trackpad-scroll-helpers,.hub-destinations-grid {display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .quick-grid button {min-height:60px;font-size:17px}
+    #home-speak {grid-column:1/-1;min-height:84px;background:#d3dfff;color:#132553;gap:14px;font-size:22px}
+    #home-speak small {display:block;font-size:14px;font-weight:500}
+    #home-live,.home-title button[aria-pressed=true],button[aria-pressed=true],.mode-btn.active,.hub-btn-go {background:var(--mint);color:#0a3027}
+    .apps-shelf,.hub-destinations-grid,.trackpad-scroll-helpers {grid-template-columns:repeat(3,minmax(0,1fr))}
+    .app-pill,.hub-dest-chip {flex-direction:column;background:var(--surface-1);padding:12px 4px;font-size:15px;line-height:1.2;overflow-wrap:anywhere;min-height:98px}
+    .app-pill :is(img,svg),.hub-dest-icon svg {width:34px;height:34px;object-fit:contain}
+    .gold-star {color:#ffd171;font-size:28px}
+    .hub-dest-sub {display:none}
+
+    /* Remote */
+    .dpad-plate {width:min(67vw,32dvh,274px);min-width:178px;aspect-ratio:1;position:relative;margin:auto;touch-action:none;background:var(--surface-1);border:1px solid #ffffff24;border-radius:50%;user-select:none}
+    .dpad-plate button {position:absolute;width:32%;height:28%;min-height:0;border:0;border-radius:50%;background:none;font-size:20px}
+    .dpad-btn.up {top:1%;left:34%}
+    .dpad-btn.down {bottom:1%;left:34%}
+    .dpad-btn.left {left:0;top:36%}
+    .dpad-btn.right {right:0;top:36%}
+    .dpad-plate .dpad-center-ok {inset:30%;width:40%;height:40%;background:#fafafa;color:#17181b;font-weight:750}
+    .dpad-plate button.active,.dpad-plate button:active {background:#383b42}
+    .dpad-plate .dpad-center-ok:is(:active,.active) {background:#adb1b8}
+    .essentials-row,.trackpad-nav-row,.media-playback-bar {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .pill-control-btn {flex-direction:column;gap:4px;padding:9px 2px;background:var(--surface-1);font-size:14px;line-height:1.15;overflow-wrap:anywhere}
+    .pill-control-btn svg {width:24px;height:24px}
+    .rocker-column {display:flex;align-items:center;gap:10px;padding:5px 10px;border-radius:19px;background:var(--surface-1)}
+    .rocker-pillar {flex:1;display:flex;gap:6px}
+    .rocker-pillar button {flex:1;border:0;font-size:18px;touch-action:none}
+    .rocker-label {order:-1;font-weight:600}
+    .media-btn {font-size:18px;min-height:54px}
+    .media-btn-play {background:#fafafa;color:#141519}
+    .media-btn-voice {background:#d3dfff;color:#132553}
+    details {padding:0 13px;background:var(--surface-1);border:1px solid var(--border-subtle);border-radius:16px}
+    summary {padding:14px 0;font-weight:600}
+    details[open] {padding-bottom:12px}
+    details[open]>*+* {margin-top:10px}
+    .trackpad-settings,.live-controls,.hub-live-type-card,.mode-switcher-pill {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    :is(.trackpad-settings,.live-controls,.hub-live-type-card,.mode-switcher-pill)>button {flex:1 1 auto}
+    .trackpad-settings label,.live-controls label,[data-fields] label {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    [data-fields] label {font-size:15px}
+    #player-page input:not([type=checkbox]),#player-page select,.live-actions select {width:100%}
+    #player-page summary {font-size:17px}
+    #player-page details details {background:#16171a}
+    #player-page details button {font-size:16px}
+    #player-page p {overflow-wrap:anywhere}
+    #player-page [data-history] button {width:100%;justify-content:start;text-align:left;margin-top:6px;overflow-wrap:anywhere}
+    .mode-switcher-container {margin-bottom:12px}
+    .mode-btn {padding:9px 5px;font-size:15px}
+    .trackpad-hint-bar {font-size:14px;color:var(--ink-2)}
+    .sens-pill {padding:8px;border-radius:10px}
+    .sens-pill.active {background:#373941;color:white}
+    .pad-toolbar button {flex:1;min-height:42px}
+    .pad-toolbar {grid-template-columns:2fr repeat(3,1fr);gap:5px}
+    .pad-toolbar button {font-size:14px;padding:6px 3px}
+    .trackpad-surface-card {position:relative;height:clamp(160px,29dvh,320px);touch-action:none;user-select:none;display:grid;place-items:center;padding-right:48px;border-radius:22px;background:#24272d;border:1px solid #ffffff20}
+    .trackpad-center-mark,.trackpad-scroll-strip {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--ink-2);pointer-events:none;text-align:center}
+    .trackpad-scroll-strip {position:absolute;inset:7px 7px 7px auto;width:44px;background:#343740;border-radius:15px;touch-action:none;pointer-events:auto}
+    .trackpad-surface-card.scrolling {border-color:var(--mint)}
+    .trackpad-actions-container {display:grid;gap:10px}
+    .btn-left-click {background:#d3dfff;color:#132553}
+    #desktop-tools .browser-link {flex-basis:100%;color:var(--mint)}
+    .trackpad-settings button,.btn-scroll-helper,.btn-mouse-click {padding:8px 4px;font-size:15px}
+    .live-stage {position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:16px;background:#08090a}
+    .live-stage video,.live-stage img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none;user-select:none}
+    .live-stage.streaming :is(video,img) {height:calc(100% - 56px)}
+    .live-stage.streaming.expanded :is(video,img) {height:calc(100% - 56px - env(safe-area-inset-bottom))}
+    .live-stage:not(.streaming)::after {content:"Laptop preview";position:absolute;color:var(--ink-3)}
+    .gesture-hint,[data-live-metrics] {font-size:14px;color:var(--ink-2)}
+    .live-stage .touch-bar button[data-live-exit] {display:none}
+    .live-stage.expanded .touch-bar button[data-live-exit] {display:block}
+
+    /* Typing and dialogs */
+    .hub-input-wrapper,.hub-search-input {min-width:0;flex:1;width:100%}
+    .hub-input-wrapper {position:relative}
+    .hub-search-input {padding:14px 42px 14px 14px}
+    .hub-clear-btn {position:absolute;right:0;border:0;background:none}
+    .hub-btn-go {min-height:52px}
+    .hub-live-type-btn:first-child {flex-basis:100%}
+    .modal-overlay {position:fixed;inset:0;z-index:2000;display:none;background:#000b;align-items:end;justify-content:center;padding:10px}
+    .modal-overlay.active {display:flex}
+    .modal-card {width:min(100%,520px);padding:18px 16px calc(20px + env(safe-area-inset-bottom));background:#1c1e22;border-radius:24px;max-height:94dvh;overflow:auto}
+    .modal-title {font-size:19px;font-weight:650}
+    .power-action-item {min-height:54px;justify-content:start;padding:12px 16px;gap:12px}
+    .danger {color:#ffb9b0}
+    .action-exit-windows.armed {background:#ffe0a1;color:#33270e}
+    .toast-pill {display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));padding:12px 18px;gap:8px;align-items:center;border-radius:18px;z-index:3500;background:#353942;pointer-events:none;width:max-content;max-width:90vw;overflow-wrap:anywhere}
+    .toast-pill.show {display:flex}
+    body.large-type {font-size:19px}
+    body.large-type :is(.pill-control-btn,.media-btn,.rocker-btn,.rocker-mid-btn,.rocker-label,.btn-power,.app-pill,.mode-btn,#player-page button,#player-page select,#view-live button,#voice-panel button,.quick-grid button,.hub-dest-chip) {font-size:19px;line-height:1.15}
+    body.large-type .dpad-plate button {font-size:25px}
+    body.large-type .dpad-center-ok {font-size:26px}
+    body.large-type #dock button {font-size:16px}
+    @media(max-width:370px) {
+      .remote-shell {padding-inline:10px}
+      .brand-logo-pill .icon,.latency-pill {display:none}
+      .btn-power {font-size:0;width:46px}
+      .btn-power .icon {width:24px;height:24px}
+      .quick-grid button,.trackpad-nav-row button {flex-direction:column}
+      .mode-btn {font-size:14px}
+      .essentials-row,.trackpad-nav-row {grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(max-height:700px) {
+      .top-bar {margin-bottom:8px}
+      #view-remote,#view-trackpad {gap:8px}
+      .trackpad-hint-bar {display:none}
     }
     @media(min-width:620px) and (orientation:landscape) {
-      .remote-shell {max-width:920px;gap:8px}
-      #view-remote {display:grid!important;grid-template-columns:40% minmax(0,1fr);align-items:center}
-      #view-remote[style*="none"] {display:none!important}
-      .dpad-section {grid-column:1;grid-row:1/6}
-      #view-live {display:grid;grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);gap:12px}
-      #view-live[hidden] {display:none}
-      .live-stage {grid-column:1;grid-row:1/7}
+      .remote-shell {width:min(100%,1120px);padding:8px 106px 26px 14px}
+      #dock {inset:0 0 0 auto;width:86px;left:auto;transform:none;flex-direction:column}
+      main[data-page=remote] #view-remote,main[data-page=laptop] #view-trackpad:not([style*="none"]),main[data-page=laptop] #view-live:not([hidden]) {display:grid!important;grid-template-columns:1fr 1fr;align-items:start;gap:10px}
+      #view-remote .dpad-section {grid-row:1/5;grid-column:1}
+      .dpad-plate {width:min(60dvh,260px)}
+      #view-remote>details {grid-column:2}
+      .trackpad-surface-card {grid-row:1/5;grid-column:1;height:59dvh}
+      .trackpad-actions-container {grid-column:2}
+      #view-live .live-stage {grid-column:1;grid-row:1/5}
+      .apps-shelf {grid-template-columns:repeat(6,minmax(0,1fr))}
+      .toast-pill {bottom:16px}
     }
     /* Keep the complete monitor visible in either orientation. */
     body.preview-open {overflow:hidden}
@@ -902,189 +183,48 @@
     }
     .live-stage.expanded [data-live-exit] {display:block}
     .live-stage.expanded:is(:fullscreen) {width:100vw;height:100vh}
-    #desktop-tools .browser-link {flex-basis:100%;color:#9ceadd}
-    /* Phone navigation and surfaces */
-    [hidden], #btn-exit-top, .preview-open #dock,
-    main:not([data-page="laptop"]) .mode-switcher-container,
-    main:not([data-page="remote"]) #view-remote {display:none!important}
-    :root {--surface-1:#1c1e22;--surface-2:#24272d;--bg-oled:#111214;--ink-1:#fafafa;--accent-cyan:#fff}
-    .ambient-backdrop {background:#111214}
-    .remote-shell {padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-    #dock {position:fixed;bottom:0;z-index:10;width:min(100%,560px);display:flex;
-      padding:5px 5px calc(5px + env(safe-area-inset-bottom));background:#191b1f;border-top:1px solid #ffffff17}
-    #dock button {display:flex;flex-direction:column;align-items:center;justify-content:center;
-      gap:5px;min-height:58px;font-size:clamp(12px,3.3vw,14px);font-weight:600;
-      flex:1;color:#b3b6bf;border-radius:14px;cursor:pointer}
-    #dock button[aria-current=true] {color:white;background:#303339}
-    #dock svg {width:22px;height:22px}
-    .btn-power {width:auto;border-radius:24px;padding-inline:14px;gap:7px;font-size:15px;font-weight:650;color:#ff827d}
-    .brand-logo-pill,.latency-pill {display:none!important}
-    .status-badge {max-width:52vw;font-size:14px}
-    .dpad-plate {width:clamp(200px,min(71vw,34dvh),290px);background:linear-gradient(#292c31,#1d2024);border:1px solid #ffffff17}
-    .dpad-center-ok,.media-playback-bar .media-btn-play,.mode-btn.active,[data-launch] {background:#fafafa;color:#141518}
-    .home-accent .icon,.media-btn-voice .icon {color:white}
-    .pill-control-btn,.rocker-pillar,.media-playback-bar,.trackpad-settings button,.mode-switcher-pill,
-    .app-pill,#aethvyr-controls {background:#1c1e22;border:1px solid #ffffff17}
-    .media-playback-bar .media-btn-voice {background:#32353b}
-    .trackpad-settings button,.pill-control-btn span {color:#e4e5e8;font-size:clamp(12px,3.4vw,15px)}
-    .rocker-label {font-size:12px;letter-spacing:1px;color:#bbbfc8}
-    #apps-page,#player-page {min-width:0;width:100%}
-    main h1 {font-size:24px;margin:14px 0 20px}
-    .apps-shelf {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:12px;overflow:visible}
-    .apps-shelf .app-pill {width:100%;min-width:0;max-width:none;height:96px;justify-content:center;flex-direction:column;gap:10px;font-size:15px}
-    #player-page .live-controls {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-    #player-page :is(select,button) {min-width:0;max-width:100%;font-size:15px;border-radius:12px;padding:9px;background:#303339;color:white}
-    #player-page [data-launch] {background:white;color:#111}
-    #player-page p,#confirm-off p {font-size:15px;line-height:1.55;color:#c9cbd1}
-    #player-options label {display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;min-height:56px;border-top:1px solid #ffffff17}
-    #player-options select {max-width:50%;min-height:44px}
-    #player-options input {width:24px;height:24px;accent-color:white}
-    #player-page summary {font-size:18px}
-    @media(max-height:700px) {
-      .remote-shell {padding-bottom:calc(66px + env(safe-area-inset-bottom))}
-      #dock button {min-height:50px}
-      .remote-view {gap:6px}
-      .dpad-plate {width:min(190px,65vw)}
-      .dpad-section {padding:0}
-    }
-    @media(min-width:620px) and (orientation:landscape) {
-      .remote-shell {padding-bottom:6px;padding-right:96px}
-      #dock {inset:0 0 0 auto;width:82px;flex-direction:column}
-      #view-live .live-stage.expanded {grid-area:auto}
-    }
-    .app-pill :is(img,svg) {width:25px;height:25px}
-    .app-pill span {max-width:100%}
-    .search-hub-card,.modal-card {background:#1c1e22;padding-inline:clamp(12px,4vw,20px)}
-    .search-hub-card > *,.modal-card > * {flex-shrink:0}
-    .hub-live-type-card {display:grid;grid-template-columns:1fr 1fr;padding:0;gap:6px;border:0}
-    .hub-live-type-btn {min-height:44px;font-size:14px}
-    .hub-live-type-btn:first-child {grid-column:1/-1;background:white;color:#111}
-    .hub-dest-sub {display:none}
-    .hub-destinations-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
-    .hub-dest-chip {padding:10px 2px;min-width:0}
-    .hub-voice-section {padding:6px;gap:8px;flex-wrap:wrap}
-    .hub-voice-info {min-width:115px}
-    .hub-voice-status {white-space:normal;font-size:14px}
-    .hub-lang-row {margin-left:auto}
-    .hub-lang-chip {min-height:40px}
-    .hub-btn-go,.hub-mic-btn:not(.listening) {background:#34383f;box-shadow:none}
-    .hub-input-wrapper {min-width:0}
-    .hub-search-input::placeholder {font-size:14px}
-    .power-action-item {font-size:16px}
-    /* Keep scrolling on one document root. Only the input surfaces own swipes. */
-    html {display:block;overflow-x:clip;overflow-y:auto;overscroll-behavior-y:contain}
-    body {overflow:visible;display:block}
-    .remote-shell {margin:auto}
-    #dock {left:50%;transform:translateX(-50%)}
-    html:has(.preview-open),html:has(.modal-overlay.active) {overflow:hidden}
-    .modal-overlay > div {overscroll-behavior:contain}
-    .modal-overlay.active {z-index:600}
-    .mode-switcher-container h1 {margin:4px 0 14px}
-    #btn-mode-remote {display:none}
-    .mode-switcher-pill {background:#1d1f23;box-shadow:none;padding:4px}
-    .mode-btn {font-size:14px;font-weight:650}
-    #view-trackpad {justify-content:flex-start;gap:12px}
-    .trackpad-hint-bar {background:none;padding:0;border:0;font-size:14px}
-    .trackpad-hint-text {color:#c3c6ce}
-    .sens-pill {font-size:13px;min-width:40px;text-align:center;padding:10px;box-shadow:none}
-    .pad-toolbar {display:grid;grid-template-columns:1.65fr repeat(3,1fr);gap:6px}
-    .pad-toolbar button,.btn-scroll-helper,.pad-options summary,.trackpad-settings label,
-    #desktop-tools button,#view-live .live-controls :is(select,button) {
-      border-radius:14px;background:#22252a;color:#eceef2;font-size:14px;font-weight:600;
-      border:1px solid #ffffff10;min-height:46px;letter-spacing:0}
-    .pad-toolbar [aria-pressed=true],#view-live [aria-pressed=true] {background:white;color:#18191b}
-    #desktop-tools {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-    #desktop-tools .browser-link {grid-column:1/-1;background:transparent}
-    .trackpad-surface-card {min-height:clamp(162px,30dvh,340px);max-height:370px;
-      background:#1c1e22;border:1px solid #ffffff21;border-radius:24px;box-shadow:inset 0 1px 1px #ffffff09}
-    .trackpad-laser-grid {background:radial-gradient(#ffffff29 1px,transparent 1px) center / 17px 17px}
-    .trackpad-center-mark {margin-right:54px;color:#c2c7ce;opacity:1;font-size:13px;gap:8px}
-    .trackpad-center-label {letter-spacing:0;text-transform:none;font-size:18px}
-    .trackpad-scroll-strip {width:54px;background:#ffffff08;border-left:1px solid #ffffff14;color:#d8dce3;letter-spacing:0;font-size:12px}
-    .trackpad-scroll-strip .icon {width:20px;height:20px}
-    .trackpad-surface-card.scrolling {border-color:white}
-    .btn-mouse-click {flex:1;box-shadow:none;letter-spacing:0;font-size:16px;font-weight:650;background:#24272d;color:white;border:0}
-    .btn-left-click {background:#f8f9fa;color:#141518}
-    .trackpad-nav-row button {min-width:0}
-    .pad-options summary {text-align:left;padding-inline:16px}
-    .pad-options .trackpad-settings label {display:flex;gap:8px;align-items:center;flex-grow:1}
-    .pad-options input[type=checkbox] {width:20px;height:20px;accent-color:white}
-    #view-live .live-actions {display:grid;grid-template-columns:1.35fr 1.2fr 1fr;gap:8px}
-    #view-live .live-actions select {grid-column:1/-1;width:100%;min-width:0;text-overflow:ellipsis}
-    #view-live .live-actions button {padding-inline:4px}
-    #view-live .live-actions [data-live-start]:enabled {background:white;color:#111}
-    .live-stage [data-live-drag] {position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;z-index:3;
-      color:white;font-size:14px;min-height:44px;min-width:72px;border:1px solid #ffffff4d;background:#111214d9;border-radius:24px}
-    #view-live p {font-size:15px;line-height:1.5;margin:14px 0}
-    #view-live .live-controls label {display:flex;gap:10px;align-items:center;min-height:44px;flex-wrap:wrap}
-    #player-page .live-controls > * {min-width:0;max-width:100%}
-    #player-page .live-controls label {display:grid;gap:8px;flex:1 1 130px;padding:10px 0}
-    #player-page input[type=range] {width:100%;accent-color:white}
-    #player-page details {border-radius:20px}
-    #player-page [data-launch] {width:100%;font-weight:700}
-    #player-page [data-streams] select {width:100%}
-    @media(max-width:350px) {
-      .pad-toolbar button,.btn-scroll-helper,.trackpad-nav-row span,#view-live .live-actions button {font-size:12px}
-      .trackpad-center-label {font-size:16px}
-    }
-    @media(min-width:620px) and (orientation:landscape) {
-      #dock {left:auto;transform:none}
-      .mode-switcher-container h1 {display:none}
-      #view-trackpad:not([style*="none"]) {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
-      .trackpad-surface-card {grid-column:1;grid-row:2/5;height:50dvh}
-      #desktop-tools {grid-column:1/-1;grid-row:1}
-      #view-trackpad:has(#desktop-tools[hidden]) .trackpad-surface-card {grid-row:1/5}
-      #view-trackpad .pad-options {grid-column:1/-1}
-      #view-live {grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
-      #view-live p {margin:0}
-    }
-    .trackpad-hint-bar .sens-pill:not(.active) {color:#c1c4cb}
-    .trackpad-hint-bar .sens-pill.active {box-shadow:none}
-    #view-trackpad .home-accent {border-color:#ffffff17}
-    .live-stage:has([data-live-exit]) {background:#101114}
-    .live-stage:not(.streaming) [data-live-drag] {display:none}
-    .live-stage:not(.streaming)::after {content:"Laptop preview";position:absolute;color:#989da6;font-size:16px}
-    #view-trackpad .pad-options {margin-bottom:8px}
-    @media(orientation:portrait) {
-      #view-trackpad {gap:9px}
-      #view-trackpad .trackpad-surface-card {min-height:clamp(155px,26dvh,312px)}
-      #view-trackpad #desktop-tools {order:2}
-      #view-trackpad .pad-options {order:3}
-      #view-trackpad:has(#desktop-tools:not([hidden])) .trackpad-hint-bar {order:1}
-      #view-trackpad:has(#desktop-tools:not([hidden])) .trackpad-actions-container {display:contents}
-      #view-trackpad:has(#desktop-tools:not([hidden])) .trackpad-nav-row {order:3}
-      #view-trackpad:has(#desktop-tools:not([hidden])) .trackpad-scroll-helpers {order:3}
-      #view-trackpad:has(#desktop-tools:not([hidden])) #desktop-tools {order:0}
-    }
-    @media(orientation:portrait) and (max-height:740px) {
-      .mode-switcher-container h1 {display:none}
-      #view-trackpad .trackpad-hint-bar {order:2}
-      #view-trackpad .trackpad-surface-card {min-height:155px;max-height:29dvh}
-      .btn-mouse-click {height:48px}
+    .live-stage.streaming .touch-bar {display:flex;position:absolute;bottom:0;left:0;right:0;z-index:4;gap:5px;
+      overflow:auto;align-items:center;justify-content:safe center;padding:4px 8px;background:#101216;touch-action:pan-x}
+    #view-live .live-stage.streaming {padding-bottom:56px}
+    #view-live .live-stage.streaming.expanded {padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+    .live-stage.expanded .touch-bar {padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+    #view-live .touch-bar button,#view-live [data-button-sheet] button {position:static;transform:none;white-space:nowrap;flex-shrink:0;
+      background:#292d34;color:#fff;min-width:0;min-height:48px;padding:0 14px;touch-action:manipulation;font-size:16px;border:0;border-radius:14px}
+    @media (max-width:720px) {#view-live .touch-bar button {padding-inline:9px;font-size:15px}}
+    #view-live .touch-bar button[aria-pressed=true] {color:#052e29;background:#a7f4df}
+    #view-live .touch-bar [data-end] {color:#ffbbbb;background:#45252b}
+    [data-button-sheet] {position:absolute;inset:0;z-index:6;background:#17191ef7;padding:14px;overflow:auto;touch-action:pan-y;color:white}
+    [data-button-sheet] strong {margin-left:12px}
+    [data-native-list] {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:9px;margin-top:15px}
+    #view-live [data-native-list] button {white-space:normal;overflow-wrap:anywhere;padding:10px}
+    [data-hint] {position:absolute;top:10px;z-index:3;pointer-events:none;background:#101216ee;color:white;padding:10px;border-radius:12px}
+    .touch-bar {max-width:100%}
+    #view-live .live-stage.streaming:not(.expanded) {aspect-ratio:auto;height:clamp(225px,49dvh,520px)}
+    @media (orientation:landscape) {.quick-grid {grid-template-columns:repeat(4,minmax(0,1fr))}}
+    #voice-panel {z-index:3000;backdrop-filter:none;background:#000a}
+    #voice-panel .modal-card {gap:14px;max-height:94dvh;overflow:auto}
+    #voice-panel .modal-card>* {flex-shrink:0}
+    #voice-panel button,#voice-words {border-radius:15px;min-height:50px;background:#30333a;color:#fff;padding:10px;font-size:17px;font-weight:600}
+    #voice-panel #voice-record {background:#b3f3e1;color:#082b24;font-size:21px;min-height:68px}
+    #voice-panel #voice-wake[aria-pressed=true],#voice-panel #voice-record[aria-pressed=true] {background:#ffb9b0;color:#451509}
+    #voice-panel .voice-languages {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    #voice-panel [data-lang][aria-pressed=true],#voice-panel #voice-run {background:#d3dfff;color:#142352}
+    #voice-panel button:disabled {opacity:.5}
+    #voice-status {font-size:18px;line-height:1.45;color:#fff}
+    #voice-words {width:100%;border:1px solid #60626d;min-width:0}
+    .voice-note {color:#b8c0cc;font-size:14px;line-height:1.5}
+    @media (orientation:landscape) and (max-height:520px) {
+      #voice-panel .modal-card {display:grid;grid-template-columns:1fr 1fr;max-width:780px;gap:10px;align-items:center}
+      #voice-panel .voice-note {grid-column:1/-1}
     }
   </style>
 </head>
 <body>
-
-  <div class="ambient-backdrop">
-    <div class="glow-orb-top"></div>
-    <div class="glow-orb-mid"></div>
-  </div>
-
   <div class="toast-pill" id="toast-pill" role="status" aria-live="polite">
-    <span id="toast-dot" style="width:7px;height:7px;border-radius:50%;background:var(--accent-green);"></span>
+    <span id="toast-icon" aria-hidden="true"></span>
     <span id="toast-msg">Connected to MOM TV</span>
   </div>
-
-  <!-- VOLUME OSD — instant on-phone feedback for volume/mute presses -->
-  <div class="volume-osd" id="volume-osd" aria-hidden="true">
-    <span class="vol-osd-icon" id="vol-osd-icon"></span>
-    <span class="vol-osd-meter"><span class="vol-osd-fill" id="vol-osd-fill"></span></span>
-    <span class="vol-osd-label" id="vol-osd-label">Volume</span>
-  </div>
-
-  <main class="remote-shell" data-page="remote">
-
+  <main class="remote-shell" data-page="apps">
     <!-- TOP BAR -->
     <header class="top-bar">
       <div class="brand-group">
@@ -1098,29 +238,16 @@
           <span class="latency-pill" id="latency-pill"></span>
         </button>
       </div>
-
       <div class="top-actions">
-        <button class="btn-circle-action" onclick="RemoteApp.pairing.open()" title="Pairing details" aria-label="Pairing details">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r="0.5" fill="currentColor" stroke="none"/></svg>
-        </button>
-        <button class="btn-circle-action btn-exit-windows" id="btn-exit-top" onclick="RemoteApp.power.exitToWindows()" title="Exit TV to Windows desktop" aria-label="Exit TV to Windows desktop">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="8" rx="1"/><rect x="13" y="4" width="8" height="8" rx="1"/><rect x="3" y="14" width="8" height="6" rx="1"/><rect x="13" y="12" width="8" height="8" rx="1"/></svg>
-        </button>
         <button class="btn-circle-action btn-power" onclick="RemoteApp.power.openModal()" title="Power &amp; sleep" aria-label="Power and sleep controls">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v9"/><path d="M17.65 5.35a8 8 0 1 1-11.3 0"/></svg>Power
         </button>
       </div>
     </header>
-
     <!-- Laptop workspace -->
     <div class="mode-switcher-container">
-      <h1>Laptop</h1>
+      <div class="home-title"><h1>Laptop</h1><button onclick="RemoteApp.page('player')">Aethvyr ›</button></div>
       <div class="mode-switcher-pill" id="mode-switcher">
-
-        <button class="mode-btn active" id="btn-mode-remote" onclick="RemoteApp.mode.switch('remote')">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="12" rx="3"/><circle cx="8" cy="13" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="13" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="13" r="1.4" fill="currentColor" stroke="none"/></svg>
-          <span>Smart TV</span>
-        </button>
         <button class="mode-btn" id="btn-mode-trackpad" onclick="RemoteApp.mode.switch('trackpad')">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="12" y1="15" x2="12" y2="21"/></svg>
           <span>Trackpad</span>
@@ -1131,18 +258,26 @@
     </div>
       <p id="access-note" role="status" hidden></p>
     <section id="apps-page" hidden>
-      <h1>Watch on TV</h1>
+      <div class="home-title"><h1>Watch</h1><button id="large-type" aria-pressed="false">Aa · Larger text</button></div>
+      <div class="quick-grid">
+        <button id="home-speak" onclick="RemoteApp.speech.open()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg><span>Speak<small>Say a title to play on YouTube</small></span></button>
+        <button id="home-live" onclick="RemoteApp.mode.switch('live')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>Live Screen</button>
+        <button onclick="RemoteApp.speech.localVideo()">Local videos</button>
+        <button onclick="RemoteApp.speech.open(true)">Hands-free</button>
+        <button onclick="RemoteApp.page('laptop')">Trackpad</button>
+      </div>
+      <h2>Watch on TV</h2>
       <div class="shelf-container">
         <div class="apps-shelf" id="remote-apps-shelf" aria-label="Quick launch apps"><!-- populated from apps.json --></div>
       </div>
-
     </section>
     <section id="player-page" hidden>
-      <h1>Aethvyr</h1>
+      <div class="home-title"><h1>Aethvyr</h1><button onclick="RemoteApp.page('laptop')">Laptop</button></div>
       <details id="aethvyr-controls" open>
         <summary>Player controls</summary>
         <p data-aethvyr-status role="status"></p>
         <div class="live-controls">
+          <button data-local>Local videos</button>
           <button data-aethvyr-refresh>Refresh</button>
           <button data-rescan>Scan for videos</button>
         </div>
@@ -1150,27 +285,50 @@
           <select aria-label="Detected video"></select>
           <button data-launch>Play in Aethvyr</button>
         </div>
+        <div class="live-controls" data-session hidden>
+          <button data-player-command="toggle">Play / pause</button><button data-player-command="mute">Mute / unmute</button>
+          <button data-player-command="close">Close player</button>
+          <button data-player-command="download">Download</button>
+        </div>
+        <div data-native hidden>
+          <label>Website playback<select data-native-mode>
+            <option value="original">Original website player</option>
+            <option value="light">Lightweight shortcuts</option><option value="enhance">Enhancement only</option>
+          </select></label>
+          <div class="live-controls"><button data-player-command="cinema">Cinema mode</button>
+            <select data-shade aria-label="Cinema background"><option value="dim">Dim</option><option value="dark">Dark</option><option value="black">Black</option></select>
+          </div>
+        </div>
+        <details><summary>Play a link</summary>
+          <input type="url" data-link placeholder="https://" aria-label="Video link" autocomplete="off">
+          <button data-player-command="link">Play in Aethvyr</button>
+        </details>
+        <details><summary>Continue watching</summary>
+          <div data-history></div>
+          <button data-player-command="library">Open library on TV</button>
+        </details>
+        <details><summary>Activity</summary>
+          <p data-activity>Refresh to see playback activity</p>
+          <div class="live-controls"><button data-player-command="list">Update activity</button>
+            <button data-player-command="clear">Clear detected streams</button></div>
+        </details>
         <details id="player-options" hidden>
           <summary>Player settings</summary>
           <div data-fields></div>
         </details>
       </details>
     </section>
-
     <!-- VIEW 1: REMOTE -->
     <div class="remote-view" id="view-remote">
-
-
       <div class="dpad-section">
-        <div class="dpad-plate" id="dpad-plate" role="application" aria-label="Directional pad — tap or hold directions, center is OK">
-          <div class="dpad-btn up" data-key="up" title="Up"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></div>
-          <div class="dpad-btn left" data-key="left" title="Left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></div>
-          <div class="dpad-btn right" data-key="right" title="Right"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div>
-          <div class="dpad-btn down" data-key="down" title="Down"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
-          <div class="dpad-center-ok" data-key="ok" title="OK / Select">OK</div>
+        <div class="dpad-plate" id="dpad-plate" role="group" aria-label="Directional pad — tap or hold directions, center is OK">
+          <button type="button" class="dpad-btn up" data-key="up" aria-label="Up"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+          <button type="button" class="dpad-btn left" data-key="left" aria-label="Left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button type="button" class="dpad-btn right" data-key="right" aria-label="Right"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="dpad-btn down" data-key="down" aria-label="Down"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <button type="button" class="dpad-center-ok" data-key="ok" aria-label="OK / Select">OK</button>
         </div>
       </div>
-
       <div class="essentials-row">
         <button class="pill-control-btn" onclick="RemoteApp.commands.sendKey('back')" title="Back">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6"/><path d="M11 6l-6 6 6 6"/></svg>
@@ -1178,7 +336,7 @@
         </button>
         <button class="pill-control-btn home-accent" onclick="RemoteApp.commands.sendHome()" title="TV home">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
-          <span>Home</span>
+          <span>TV Home</span>
         </button>
         <button class="pill-control-btn" onclick="RemoteApp.commands.sendKey('f11')" title="Toggle fullscreen">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M20 9V5a1 1 0 0 0-1-1h-4"/><path d="M4 15v4a1 1 0 0 0 1 1h4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/></svg>
@@ -1186,30 +344,19 @@
         </button>
         <button class="pill-control-btn" onclick="RemoteApp.searchHub.open('text')" title="TV search &amp; keyboard">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <span>Search</span>
+          <span>Type</span>
         </button>
       </div>
-
       <div class="rockers-section">
         <div class="rocker-column">
           <div class="rocker-pillar">
-            <button class="rocker-btn" id="btn-vol-up" title="Volume up — hold to repeat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
-            <button class="rocker-mid-btn" onclick="RemoteApp.commands.sendVolume('mute')" title="Mute toggle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="4,9 8,9 12,5 12,19 8,15 4,15" fill="currentColor" stroke="none"/><line x1="17" y1="8" x2="22" y2="16"/><line x1="22" y1="8" x2="17" y2="16"/></svg></button>
             <button class="rocker-btn" id="btn-vol-down" title="Volume down — hold to repeat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+            <button class="rocker-mid-btn" onclick="RemoteApp.commands.sendVolume('mute')" title="Mute toggle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="4,9 8,9 12,5 12,19 8,15 4,15" fill="currentColor" stroke="none"/><line x1="17" y1="8" x2="22" y2="16"/><line x1="22" y1="8" x2="17" y2="16"/></svg></button>
+            <button class="rocker-btn" id="btn-vol-up" title="Volume up — hold to repeat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
           </div>
           <span class="rocker-label">Volume</span>
         </div>
-
-        <div class="rocker-column">
-          <div class="rocker-pillar">
-            <button class="rocker-btn" id="btn-page-up" title="Page up — hold to repeat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg></button>
-            <button class="rocker-mid-btn" onclick="RemoteApp.commands.sendKey('reload')" title="Reload page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6"/><path d="M20 20v-6h-6"/><path d="M5 15a8 8 0 0 0 14 3l1-2M19 9a8 8 0 0 0-14-3l-1 2"/></svg></button>
-            <button class="rocker-btn" id="btn-page-down" title="Page down — hold to repeat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-          </div>
-          <span class="rocker-label">Page</span>
-        </div>
       </div>
-
       <div class="media-playback-bar">
         <button class="media-btn" onclick="RemoteApp.commands.sendKey('rewind')" title="Rewind 10 seconds">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19V5l-8 7 8 7z" fill="currentColor" stroke="none"/><path d="M21 19V5l-8 7 8 7z" fill="currentColor" stroke="none"/></svg>
@@ -1222,20 +369,29 @@
           +10s
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5v14l8-7-8-7z" fill="currentColor" stroke="none"/><path d="M3 5v14l8-7-8-7z" fill="currentColor" stroke="none"/></svg>
         </button>
-        <button class="media-btn media-btn-voice" onclick="RemoteApp.searchHub.open('voice')" title="Voice search">
+        <button class="media-btn media-btn-voice" onclick="RemoteApp.speech.open()" title="Voice search">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="9" y1="22" x2="15" y2="22"/></svg>
         </button>
       </div>
+      <details><summary>More controls</summary>
+        <div class="rocker-column">
+          <div class="rocker-pillar">
+            <button class="rocker-btn" id="btn-page-up" title="Page up — hold to repeat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg></button>
+
+            <button class="rocker-btn" id="btn-page-down" title="Page down — hold to repeat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          </div>
+          <span class="rocker-label">Page</span>
+        </div>
       <div class="trackpad-settings">
         <button onclick="RemoteApp.commands.sendKey('speed_down')">Slower</button>
         <button onclick="RemoteApp.commands.sendKey('speed_up')">Faster</button>
         <button onclick="RemoteApp.commands.sendKey('subtitles')">Captions</button>
-      </div>
+          <button onclick="RemoteApp.commands.sendKey('reload')">Reload</button>
+        </div>
+      </details>
     </div>
-
     <!-- VIEW 2: MAGIC TRACKPAD -->
     <div class="remote-view" id="view-trackpad" style="display: none;">
-
       <div class="trackpad-hint-bar">
         <div class="trackpad-hint-text"><span>Tap to click</span></div>
         <div class="sens-toggle-group" title="Pointer sensitivity">
@@ -1244,7 +400,6 @@
           <span class="sens-pill" id="sens-2" onclick="RemoteApp.trackpad.setSensitivity(2.0)">2x</span>
         </div>
       </div>
-
       <div class="pad-toolbar">
         <button id="pad-scroll" aria-pressed="false" onclick="RemoteApp.trackpad.toggleScroll()">Scroll mode</button>
         <button onclick="RemoteApp.commands.sendKey('tab')">Tab</button>
@@ -1252,7 +407,6 @@
         <button onclick="RemoteApp.commands.sendKey('escape')">Esc</button>
       </div>
       <div class="trackpad-surface-card" id="trackpad-card">
-        <div class="trackpad-laser-grid"></div>
         <div class="trackpad-center-mark">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
           <span class="trackpad-center-label">Swipe to move</span>
@@ -1263,10 +417,7 @@
           <span>Scroll</span>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </div>
-        <div class="trackpad-thumb-dot" id="trackpad-thumb-dot"></div>
-        <div class="trackpad-tap-ripple" id="trackpad-tap-ripple"></div>
       </div>
-
       <div class="trackpad-actions-container">
         <div class="trackpad-clicks-row">
           <button class="btn-mouse-click btn-left-click" onclick="RemoteApp.trackpad.leftClick()" title="Left click (select / play)">
@@ -1278,7 +429,6 @@
             <span>Right click</span>
           </button>
         </div>
-
         <div class="trackpad-nav-row">
           <button class="pill-control-btn" onclick="RemoteApp.commands.sendKey('back')" title="Back">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6"/><path d="M11 6l-6 6 6 6"/></svg>
@@ -1286,7 +436,7 @@
           </button>
           <button class="pill-control-btn home-accent" onclick="RemoteApp.commands.sendHome()" title="TV home">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
-            <span>Home</span>
+            <span>TV Home</span>
           </button>
           <button class="pill-control-btn" onclick="RemoteApp.searchHub.open('text')" title="Search &amp; keyboard">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -1297,7 +447,6 @@
             <span>Fullscreen</span>
           </button>
         </div>
-
         <div class="trackpad-scroll-helpers">
           <button class="btn-scroll-helper" id="btn-scroll-up" title="Scroll page up">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg> Up
@@ -1330,7 +479,6 @@
         <button onclick="RemoteApp.trackpad.combo(['ctrl','v'])">Paste</button>
       </div></details>
     </div>
-
     <section id="view-live" hidden aria-label="Live Screen">
       <div class="live-controls live-actions">
         <select aria-label="Windows display"></select>
@@ -1345,64 +493,42 @@
         <output data-live-probe-status></output>
       </div>
       <div class="live-stage">
-        <button type="button" data-live-drag aria-pressed="false">Drag</button>
-        <button data-live-exit type="button">Exit full screen</button>
+        <div class="touch-bar" role="toolbar" aria-label="Screen controls">
+          <button type="button" data-live-exit aria-label="Exit full screen">Exit full</button>
+          <button type="button" onclick="RemoteApp.speech.open()">Speak</button>
+          <button type="button" data-win-back>Back</button>
+          <button type="button" data-focus aria-pressed="false">Zoom</button>
+          <button type="button" data-live-drag aria-pressed="false">Drag</button>
+          <button type="button" data-buttons>Buttons</button>
+          <button type="button" data-live-home>Watch</button>
+          <button type="button" data-end>Stop</button>
+        </div>
+        <div data-button-sheet hidden>
+          <button data-dismiss>Done</button>
+          <strong data-caption role="status"></strong>
+          <div data-native-list></div>
+        </div>
+        <div data-hint role="status" hidden>Tap where you want to zoom</div>
         <img hidden alt="Windows display preview">
         <video autoplay muted playsinline aria-label="Selected Windows display"></video>
       </div>
-      <p class="gesture-hint">Tap to click · Swipe to scroll · Hold and move to drag</p>
+      <p class="gesture-hint">Tap to click · Swipe to scroll · Hold to drag · Choose Zoom and tap a small target</p>
       <details class="pad-options live-options"><summary>Display settings</summary>
       <div class="live-controls">
         <label><input type="checkbox" data-live-frames> Compatibility mode</label>
         <button data-live-refresh>Refresh displays</button>
-        <label>Preview zoom <input type="range" min="1" max="2" step=".1" value="1"></label>
+        <label>Preview zoom <input type="range" min="1" max="3" step=".1" value="1"></label>
       </div>
       <p data-live-metrics></p></details>
     </section>
-  </main>
-  <nav aria-label="Remote sections" id="dock">
-    <button data-page="remote" aria-current="true" onclick="RemoteApp.page('remote')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z M10 6h4 M10 11h4 M10 16h4"/></svg>Remote</button>
-    <button data-page="apps" aria-current="false" onclick="RemoteApp.page('apps')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Apps</button>
-    <button data-page="type" aria-current="false" onclick="RemoteApp.page('type')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2z M6 10h.1 M10 10h.1 M14 10h.1 M18 10h.1 M8 15h8"/></svg>Type</button>
-    <button data-page="player" aria-current="false" onclick="RemoteApp.page('player')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L12 3l8 17-8-5z"/></svg>Aethvyr</button>
-    <button data-page="laptop" aria-current="false" onclick="RemoteApp.page('laptop')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3z M12 17v4 M8 21h8"/></svg>Laptop</button>
-  </nav>
-
-  <!-- MODAL: SEARCH & VOICE HUB -->
-  <div class="modal-overlay" id="search-hub-modal" role="dialog" aria-modal="true" aria-label="TV Search and Voice Hub" onclick="RemoteApp.ui.closeOnOverlay(event, 'search-hub-modal')">
-    <div class="search-hub-card">
-      <div class="modal-handle"></div>
-
-      <div class="modal-header">
-        <div class="modal-title">
-          <svg class="icon" style="color:var(--accent-cyan);" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          Type or speak
-        </div>
-        <button class="modal-close-btn" onclick="RemoteApp.searchHub.close()" aria-label="Close search hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg></button>
-      </div>
-
-      <div class="hub-voice-section">
-        <button class="hub-mic-btn" id="hub-mic-btn" onclick="RemoteApp.searchHub.toggleListening()" title="Start / stop voice search" aria-label="Start or stop voice search">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="9" y1="22" x2="15" y2="22"/></svg>
-        </button>
-        <div class="hub-voice-info">
-          <div class="hub-voice-status" id="hub-voice-status">Tap mic to speak or type below</div>
-          <div class="hub-wave-bars" id="hub-wave-bars">
-            <div class="hub-wave-bar"></div><div class="hub-wave-bar"></div><div class="hub-wave-bar"></div><div class="hub-wave-bar"></div><div class="hub-wave-bar"></div>
-          </div>
-        </div>
-        <div class="hub-lang-row">
-          <button class="hub-lang-chip active" id="hub-lang-en" onclick="RemoteApp.searchHub.setLanguage('en-IN')">EN</button>
-          <button class="hub-lang-chip" id="hub-lang-hi" onclick="RemoteApp.searchHub.setLanguage('hi-IN')">हिंदी</button>
-        </div>
-      </div>
-
+    <section id="type-page" hidden>
+      <h1>Type</h1>
       <div class="hub-input-group">
         <div class="hub-input-wrapper">
-          <input type="text" class="hub-search-input" id="hub-search-input" placeholder="Speak or type anything..."
+          <input type="text" class="hub-search-input" id="hub-search-input" placeholder="Enter text or a title"
                  autocomplete="off" autocorrect="off" spellcheck="false"
                  oninput="RemoteApp.searchHub.onInput(this.value)"
-                 onkeydown="if(event.key==='Enter') RemoteApp.searchHub.execute()">
+                 onkeydown="if(event.key==='Enter' && !event.isComposing) RemoteApp.searchHub.execute()">
           <button class="hub-clear-btn" id="hub-clear-btn" onclick="RemoteApp.searchHub.clearInput()" title="Clear text" aria-label="Clear text">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg>
           </button>
@@ -1443,18 +569,28 @@
         <button class="hub-live-type-btn" onclick="RemoteApp.commands.sendKey('escape')">Escape</button>
 
       </div>
-
-      <div class="hub-chips-section-title">Quick searches</div>
-      <div class="hub-quick-shortcuts">
-        <button class="hub-quick-pill" onclick="RemoteApp.searchHub.quickFill('Aarti Bhajans', 'youtube')">Bhajans</button>
-        <button class="hub-quick-pill" onclick="RemoteApp.searchHub.quickFill('DD News Live', 'youtube')">DD News Live</button>
-        <button class="hub-quick-pill" onclick="RemoteApp.searchHub.quickFill('Hindi Comedy Scenes', 'youtube')">Comedy</button>
-        <button class="hub-quick-pill" onclick="RemoteApp.searchHub.quickFill('Quick Veg Recipes', 'youtube')">Veg Recipes</button>
-        <button class="hub-quick-pill" onclick="RemoteApp.searchHub.quickFill('Anupama serial full episode', 'hotstar')">Anupama</button>
+    </section>
+  </main>
+  <nav aria-label="Remote sections" id="dock">
+    <button data-page="apps" aria-current="true" onclick="RemoteApp.page('apps')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Watch</button>
+    <button data-page="remote" aria-current="false" onclick="RemoteApp.page('remote')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z M10 6h4 M10 11h4 M10 16h4"/></svg>Remote</button>
+    <button data-page="type" aria-current="false" onclick="RemoteApp.page('type')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2z M6 10h.1 M10 10h.1 M14 10h.1 M18 10h.1 M8 15h8"/></svg>Type</button>
+    <button data-page="laptop" aria-current="false" onclick="RemoteApp.page('laptop')"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3z M12 17v4 M8 21h8"/></svg>Laptop</button>
+  </nav>
+  <div id="voice-panel" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="voice-title">
+    <div class="modal-card">
+      <div class="home-title"><h2 id="voice-title">Speak to MOM TV</h2><button id="voice-close">Close</button></div>
+      <div class="voice-languages" aria-label="Speech language">
+        <button data-lang="auto">தமிழ் + English</button><button data-lang="ta">தமிழ்</button><button data-lang="en">English</button>
       </div>
+      <button id="voice-wake" aria-pressed="false" hidden>Start hands-free</button>
+      <button id="voice-record">Tap to speak</button>
+      <p id="voice-status" role="status">Try “Netflix போடு” or “turn the sound down”.</p>
+      <input id="voice-words" aria-label="Your command" placeholder="Or type a request" maxlength="180" autocomplete="off">
+      <button id="voice-run">Understand</button>
+      <p class="voice-note">Your laptop processes speech offline. Titles go to YouTube. Hands-free listens until stopped or you leave. TV sound can trigger commands.</p>
     </div>
   </div>
-
   <!-- MODAL: POWER -->
   <div class="modal-overlay" id="power-modal" role="dialog" aria-modal="true" aria-label="TV Power and Screen Control" onclick="RemoteApp.ui.closeOnOverlay(event, 'power-modal')">
     <div class="modal-card">
@@ -1465,7 +601,6 @@
         </div>
         <button class="modal-close-btn" onclick="RemoteApp.power.closeModal()" aria-label="Close power menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg></button>
       </div>
-
       <div id="confirm-off" class="power-actions-list" hidden>
         <h2>Shut down this laptop?</h2>
         <p>Save your work first. You’ll need to turn the laptop back on in person.</p>
@@ -1473,36 +608,23 @@
         <button class="power-action-item danger" onclick="RemoteApp.power.confirm('shutdown')">Shut down now</button>
       </div>
       <div class="power-actions-list" id="power-actions-list">
-        <button class="power-action-item danger" onclick="RemoteApp.power.askShutdown()">Shut down laptop</button>
-        <div class="power-action-item action-exit-windows" role="button" tabindex="0" onclick="RemoteApp.power.exitToWindows()">
-          <div class="action-icon-wrapper">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="8" rx="1"/><rect x="13" y="4" width="8" height="8" rx="1"/><rect x="3" y="14" width="8" height="6" rx="1"/><rect x="13" y="12" width="8" height="8" rx="1"/></svg>
-          </div>
-          <div class="action-text-col">
-            <div class="action-title-row">
-              <span class="action-title-text">Exit TV to Windows</span>
-              <span class="action-badge-kiosk">DESKTOP</span>
-            </div>
-            <span class="action-desc-text">Closes TV mode and restores laptop desktop</span>
-          </div>
-        </div>
-
-        <div class="power-action-item danger" role="button" tabindex="0" onclick="RemoteApp.power.confirm('sleep')">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-          Sleep laptop
-        </div>
-        <div class="power-action-item" role="button" tabindex="0" onclick="RemoteApp.power.confirm('screen_off')">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-          Turn off screen
-        </div>
-        <div class="power-action-item" role="button" tabindex="0" onclick="RemoteApp.power.confirm('wake')">
+        <button type="button" class="power-action-item" onclick="RemoteApp.power.confirm('wake')">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.2" y1="4.2" x2="5.6" y2="5.6"/><line x1="18.4" y1="18.4" x2="19.8" y2="19.8"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.2" y1="19.8" x2="5.6" y2="18.4"/><line x1="18.4" y1="5.6" x2="19.8" y2="4.2"/></svg>
           Wake screen
-        </div>
+        </button>
+        <button type="button" class="power-action-item" onclick="RemoteApp.power.confirm('screen_off')">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          Turn off screen
+        </button>
+        <button type="button" class="power-action-item danger" onclick="RemoteApp.power.confirm('sleep')">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          Sleep laptop
+        </button>
+        <button type="button" class="power-action-item action-exit-windows" onclick="RemoteApp.power.exitToWindows()">Exit TV to Windows</button>
+        <button class="power-action-item danger" onclick="RemoteApp.power.askShutdown()">Shut down laptop</button>
       </div>
     </div>
   </div>
-
   <!-- MODAL: PAIRING & INFO -->
   <div class="modal-overlay" id="pairing-modal" role="dialog" aria-modal="true" aria-label="MOM TV Connection details" onclick="RemoteApp.ui.closeOnOverlay(event, 'pairing-modal')">
     <div class="modal-card">
@@ -1514,14 +636,12 @@
         </div>
         <button class="modal-close-btn" onclick="RemoteApp.pairing.close()" aria-label="Close pairing info"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg></button>
       </div>
-
       <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0;">
         <div style="background:#FFF;color:#111;padding:12px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,0.5);">
           <p>Open Pairing on the TV to scan a fresh code.</p>
         </div>
         <div style="text-align:center;font-size:13px;color:var(--ink-2);">Scan QR code with another phone to open this remote</div>
       </div>
-
       <div style="background:var(--surface-1);border:1px solid var(--border-subtle);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:12px;">
         <div style="display:flex;justify-content:space-between;"><span style="color:var(--ink-3);">Remote URL:</span><span id="info-remote-url" style="color:#FFF;font-weight:600;">http://...</span></div>
         <div style="display:flex;justify-content:space-between;"><span style="color:var(--ink-3);">WebSocket:</span><span id="info-ws-url" style="color:#FFF;font-weight:600;">ws://...:8766</span></div>
@@ -1530,8 +650,9 @@
     </div>
   </div>
   <script src="/aethvyr-remote.js?v=6"></script>
+  <script src="/voice.js"></script>
   <script src="/remote-input.js"></script>
-  <script src="/live-screen.js?v=6"></script>
+  <script src="/live-screen.js?v=17"></script>
   <script>
   /**
    * MOM TV Remote — application module (v2.1).
@@ -1559,7 +680,6 @@
       RECONNECT_BASE_MS: 1200,
       RECONNECT_MAX_MS: 10000,
     };
-
     /* ---------------------------------------------------------------------
        0. Tiny utilities
        --------------------------------------------------------------------- */
@@ -1570,14 +690,11 @@
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[c]));
     }
-
     /* ---------------------------------------------------------------------
        0b. Auth token persistence
        --------------------------------------------------------------------- */
     function authHeaders(extra = {}) { return extra; }
-
     let pairingNotice = "";
-
     async function redeemPairingLink() {
       const code = new URLSearchParams(location.hash.slice(1)).get('pair');
       if (!code) return;
@@ -1598,13 +715,11 @@
         Toast.show('Could not reach MOM TV. Scan the pairing code again.', 'error');
       }
     }
-
     /* ---------------------------------------------------------------------
        1. Haptics — vibration on Android, synthetic click impulse on iOS
        --------------------------------------------------------------------- */
     const Haptics = (() => {
       let audioCtx = null;
-
       function playClickImpulse(frequency = 180, durationMs = 10) {
         try {
           if (!audioCtx) {
@@ -1613,7 +728,6 @@
           }
           if (!audioCtx) return;
           if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-
           const t = audioCtx.currentTime;
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
@@ -1627,11 +741,9 @@
           osc.stop(t + durationMs / 1000 + 0.005);
         } catch (_) { /* audio unsupported — silently degrade */ }
       }
-
       const PATTERNS = {
         light: 14, click: 14, medium: 18, firm: 26, double: [12, 35, 12], long: 45
       };
-
       function trigger(type) {
         const pattern = PATTERNS[type] ?? PATTERNS.light;
         let vibrated = false;
@@ -1644,45 +756,24 @@
           else playClickImpulse(180, 10);
         }
       }
-
       return { trigger };
     })();
-
     /* ---------------------------------------------------------------------
        2. Toast notifications (success / info / warn / error)
        --------------------------------------------------------------------- */
     const Toast = (() => {
       const el = qs('toast-pill');
-      const dotEl = qs('toast-dot');
+      const iconEl = qs('toast-icon');
       const msgEl = qs('toast-msg');
       let hideTimer = null;
-
-      const DOT_COLORS = {
-        success: 'var(--accent-green)',
-        info: 'var(--accent-cyan)',
-        warn: 'var(--accent-amber)',
-        error: '#FF5252'
-      };
-
       const ICONS = {
         success: '✓',
         info: 'ℹ',
         warn: '⚠',
         error: '⚠'
       };
-
-      // Ensure there is an icon container
-      let iconEl = document.getElementById('toast-icon');
-      if (!iconEl && el) {
-        iconEl = document.createElement('span');
-        iconEl.id = 'toast-icon';
-        iconEl.style.marginRight = '4px';
-        el.insertBefore(iconEl, dotEl);
-      }
-
       function show(message, type = 'success', duration) {
         if (!el) return;
-        dotEl.style.background = DOT_COLORS[type] || DOT_COLORS.success;
         if (iconEl) iconEl.textContent = ICONS[type] || ICONS.success;
         msgEl.textContent = message;
         el.classList.add('show');
@@ -1690,47 +781,8 @@
         const timeoutMs = duration || (type === 'error' ? 3600 : 2800);
         hideTimer = setTimeout(() => el.classList.remove('show'), timeoutMs);
       }
-
       return { show };
     })();
-
-    /* ---------------------------------------------------------------------
-       3. Volume OSD — instant on-phone feedback for volume / mute.
-       The TV never reports its real level, so this is a local model that
-       tracks direction and mute state; it resets to a neutral mid value
-       whenever the page reloads.
-       --------------------------------------------------------------------- */
-    const VolumeOSD = (() => {
-      const el = qs('volume-osd');
-      const iconEl = qs('vol-osd-icon');
-      const fillEl = qs('vol-osd-fill');
-      const labelEl = qs('vol-osd-label');
-      if (!el) return { up() {}, down() {}, mute() {} };
-
-      let level = parseInt(localStorage.getItem('momtv_volume') || '45', 10);
-      let muted = false;
-      let timer = null;
-
-      const SPEAKER_ICON = '<svg class="icon" viewBox="0 0 24 24"><polygon points="4,9 8,9 12,5 12,19 8,15 4,15" fill="currentColor" stroke="none"/><path d="M16 8a5 5 0 0 1 0 8"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>';
-      const MUTE_ICON = '<svg class="icon" viewBox="0 0 24 24"><polygon points="4,9 8,9 12,5 12,19 8,15 4,15" fill="currentColor" stroke="none"/><line x1="17" y1="8" x2="22" y2="16"/><line x1="22" y1="8" x2="17" y2="16"/></svg>';
-
-      function render() {
-        iconEl.innerHTML = muted ? MUTE_ICON : SPEAKER_ICON;
-        el.classList.toggle('muted', muted);
-        fillEl.style.width = muted ? '0%' : `${level}%`;
-        labelEl.textContent = muted ? 'MUTED' : `VOL ${level}`;
-        el.classList.add('show');
-        clearTimeout(timer);
-        timer = setTimeout(() => el.classList.remove('show'), 1100);
-      }
-
-      function up() { muted = false; level = clamp(level + 10, 0, 100); localStorage.setItem('momtv_volume', level); render(); }
-      function down() { if (muted) { muted = false; } else { level = clamp(level - 10, 0, 100); } localStorage.setItem('momtv_volume', level); render(); }
-      function mute() { muted = !muted; render(); }
-
-      return { up, down, mute };
-    })();
-
     /* ---------------------------------------------------------------------
        4. Socket manager — connection, heartbeat, watchdog,
           jittered exponential backoff, offline awareness
@@ -1747,39 +799,34 @@
         this.latency = 0;                 // smoothed RTT (EMA)
         this.stopped = false;             // set on page unload — suppresses reconnect
         this.listeners = new Set();
-
         this.badgeEl = qs('status-badge');
         this.textEl = qs('status-text');
         this.latencyEl = qs('latency-pill');
       }
-
       onMessage(fn) { this.listeners.add(fn); }
-
       get isConnected() { return Boolean(this.ws?.ready); }
-
       connect(force = false) {
         if (this.stopped) return;
         if (this.ws && [WebSocket.OPEN, WebSocket.CONNECTING].includes(this.ws.ws.readyState)) return;
-
         clearTimeout(this.reconnectTimer);
         clearInterval(this.pingInterval);
-
         const host = window.location.hostname || 'localhost';
         const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + host + ':' + CONFIG.WS_PORT;
-
         this._setStatus('reconnecting', 'Connecting...');
-
         try {
           this.ws = new MomTVConnection(url);
         } catch (_) {
           this._scheduleReconnect();
           return;
         }
-
         this.ws.onready = (data) => {
           this.phoneId = data.phone_id;
+          speech.configure(data.offline_voice);
           LiveView.onExpand = expanded => {
-            if (this.ws?.ws instanceof PhoneChannel) this.ws.ws.setPreview(expanded);
+            if (this.ws?.ws instanceof PhoneChannel) {
+              this.ws.ws.setPreview(expanded);
+              if (expanded) this.ws.ws.port.postMessage('display:' + LiveView.select.value);
+            }
           };
           Mode.authorize(data);
           const showPlayback = new URLSearchParams(location.search).has('aethvyr');
@@ -1794,12 +841,12 @@
           this.lastPongAt = Date.now();
           pairingNotice = '';
           this._setStatus('connected', 'Connected');
-
           this.pingInterval = setInterval(() => this._ping(), CONFIG.PING_INTERVAL_MS);
           this._ping();
         };
-
         this.ws.onmessage = (data) => {
+          if (data.type === 'tv_result' && data.message) Toast.show(data.message,'error',5500);
+          if (data.type === "voice_result") speech.result(data);
           if (data.type === 'live_ended' && data.stream_id === LiveView.stream) {
             if (data.reason === 'The video connection ended') LiveView.recover(data.reason);
             else LiveView.stop(data.reason, false);
@@ -1831,8 +878,8 @@
             try { fn(data); } catch (_) { /* listener error shouldn't break the socket */ }
           }
         };
-
         this.ws.onclose = (event) => {
+          speech.configure(false);
           clearInterval(this.pingInterval);
           Trackpad.cancel(false);
           Keyboard.cancel(false);
@@ -1846,21 +893,17 @@
           this._setStatus('reconnecting', 'Reconnecting...');
           this._scheduleReconnect();
         };
-
       }
-
       shutdown() {
         this.stopped = true;
         clearTimeout(this.reconnectTimer);
         clearInterval(this.pingInterval);
         try { if (this.ws) this.ws.close(); } catch (_) {}
       }
-
       markOffline() {
         clearTimeout(this.reconnectTimer);
         this._setStatus('offline', 'Offline');
       }
-
       _scheduleReconnect() {
         // Jittered exponential backoff: 1.2s → ~10s, +/-25% so multiple
         // remotes don't thundering-herd the server after a restart.
@@ -1869,7 +912,6 @@
         const delay = Math.round(base * (0.75 + Math.random() * 0.5));
         this.reconnectTimer = setTimeout(() => this.connect(true), delay);
       }
-
       send(payload, done) {
         if (this.isConnected && this.ws.send(payload, done)) return true;
         if (!payload.cmd.startsWith('live_') && !['mouse_move', 'mouse_scroll', 'release_all'].includes(payload.cmd)) {
@@ -1877,7 +919,6 @@
         }
         return false;
       }
-
       _ping() {
         if (this.isConnected) {
           // Watchdog: if no pong for 10s the TCP link is zombie — recycle it.
@@ -1895,7 +936,6 @@
           this.ws.send({ cmd: 'ping' });
         }
       }
-
       _setStatus(className, label) {
         this.state = className;
         this.badgeEl.className = `status-badge ${className}`;
@@ -1904,23 +944,23 @@
       }
     }
     const socket = new SocketManager();
-
     /* ---------------------------------------------------------------------
        5. Apps shelf — renders custom channels synced from apps.json
        --------------------------------------------------------------------- */
     const BRAND_ICONS = {
+      airtelxstream: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#e32c44"/><path d="M9 9h6l12 18h-6zM22 9h5L14 27H9z" fill="white"/></svg>',
+      zee5: '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" stroke="#c69bff" stroke-width="3"/><path d="M24 10H13l-1 8c14-5 15 12 0 7" fill="none" stroke="white" stroke-width="3"/></svg>',
+      netmirror: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#6ae3c8"/><path d="M8 26V10l10 12 10-12v16" fill="none" stroke="#173837" stroke-width="3"/></svg>',
       youtube: '<svg viewBox="0 0 24 24" fill="#FF0000"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>',
       hotstar: '<svg viewBox="0 0 24 24" fill="#4285F4"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>',
       netflix: '<svg viewBox="0 0 24 24" fill="#E50914"><path d="M5.398 0v.006c3.028 8.556 5.37 15.175 8.348 23.596 2.344.058 4.85.398 4.85.398V0h-4.85v15.309L8.892 0H5.398z"/></svg>',
       prime: '<svg viewBox="0 0 24 24" fill="#00A8E1"><path d="M18.8 15.5c-3.7 2.8-9 4.3-13.6 4.3-1.6 0-3.1-.2-4.6-.6-.4-.1-.5-.5-.2-.7 2.1-1.3 4.6-2.1 7.2-2.1 4.1 0 8.1 1.7 11.2 4.1.3.2.1.8-.3.7l.3-5.7z"/></svg>',
       jiocinema: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#E5007D" stroke-width="2.5"/><path d="M10 8l6 4-6 4V8z" fill="#E5007D"/></svg>'
     };
-
     // Premium inline globe used when a channel has no brand mark / broken icon URL.
     const GLOBE_DATAURI = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#a8c7ff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 0 20 15.3 15.3 0 0 1 0-20"/></svg>'
     );
-
     async function fetchApps() {
       if (location.origin === 'https://momtv.invalid') {
         socket.send({cmd:'get_apps'}, data => renderApps(data.apps || []));
@@ -1935,29 +975,24 @@
       } catch (_) { /* network unavailable — fall through to empty state */ }
       renderApps([]);
     }
-
     function renderApps(apps) {
       const shelf = qs('remote-apps-shelf');
       if (!shelf) return;
       shelf.innerHTML = '';
-
       if (!apps.length) {
         shelf.innerHTML = '<div style="font-size:12px;color:var(--ink-3);padding:6px 12px;white-space:nowrap;">Add custom channels on your TV to quick-launch here</div>';
         return;
       }
-
       for (const app of apps) {
         const id = app.id || app.app || 'app';
         const pill = document.createElement('button');
         pill.className = `app-pill pill-${esc(id)}`;
         pill.onclick = () => Commands.launchApp(app.url || id, app.name || id);
-
         let iconHtml = BRAND_ICONS[id];
         if (!iconHtml) {
           const iconUrl = (app.icon && /^https?:\/\//.test(app.icon)) ? app.icon : GLOBE_DATAURI;
           iconHtml = `<img src="${esc(iconUrl)}" alt="">`;
         }
-
         pill.innerHTML = `${iconHtml}<span>${esc(app.name || 'App')}</span>`;
         // Broken icon URLs fall back to the globe instead of an empty gap.
         const img = pill.querySelector('img');
@@ -1965,7 +1000,6 @@
         shelf.appendChild(pill);
       }
     }
-
     /* ---------------------------------------------------------------------
        6. Command dispatch — key presses, home, volume, app launch
        --------------------------------------------------------------------- */
@@ -1975,23 +1009,18 @@
         if (key === 'ok' || key === 'enter') Haptics.trigger('firm');
         else if (key === 'back' || key === 'f11') Haptics.trigger('double');
         else Haptics.trigger('light');
-
         socket.send({ cmd: 'key', key });
       }
-
       function sendHome() {
         Haptics.trigger('double');
         socket.send({ cmd: 'home' });
       }
-
       function sendVolume(action) {
         Haptics.trigger('medium');
-        if (action === 'up') VolumeOSD.up();
-        else if (action === 'down') VolumeOSD.down();
-        else if (action === 'mute') VolumeOSD.mute();
-        socket.send({ cmd: 'volume', action });
+        socket.send({cmd:'volume',action}, ack => {
+          if (ack.status === 'ok') Toast.show({up:'Volume +',down:'Volume −',mute:'Mute toggled'}[action], 'info', 800);
+        });
       }
-
       function launchApp(target, displayName) {
         Haptics.trigger('medium');
         socket.send({ cmd: 'launch', app: target, url: target }, ack => {
@@ -2000,16 +1029,13 @@
         const name = displayName || target;
         Toast.show(`Launching ${name.charAt(0).toUpperCase()}${name.slice(1)}...`, 'info');
       }
-
       function netmirrorBrowser() {
         socket.send({cmd:'netmirror_browser'}, ack => {
           if (ack.status === 'ok') Toast.show('Complete any verification in the Windows browser.', 'info');
         });
       }
-
       return { sendKey, sendHome, sendVolume, launchApp, netmirrorBrowser };
     })();
-
     /* ---------------------------------------------------------------------
        7. Hold-to-repeat — press-and-hold auto-repeat helper (rockers, D-pad)
        --------------------------------------------------------------------- */
@@ -2038,7 +1064,6 @@
         window.addEventListener('blur', stop);
       }
     }
-
     function initHoldButtons() {
       const buttons = [
         ['btn-vol-up',    () => Commands.sendVolume('up')],
@@ -2053,7 +1078,6 @@
         if (el) new HoldRepeatManager(el, fire);
       }
     }
-
     /* ---------------------------------------------------------------------
        8. D-Pad — 360° radial hit-testing with pointer events,
           live zone tracking and hold-to-repeat (works for touch AND mouse)
@@ -2061,14 +1085,12 @@
     const DPad = (() => {
       const plate = qs('dpad-plate');
       if (!plate) return { init() {} };
-
       let activePointerId = null;
       let currentKey = null;
       let holdTimer = null;
       let repeatTimer = null;
       let _cachedRect = null;
       window.addEventListener('resize', () => { _cachedRect = null; });
-
       function resolveKey(x, y) {
         if (!_cachedRect) _cachedRect = plate.getBoundingClientRect();
         const rect = _cachedRect;
@@ -2077,51 +1099,47 @@
         const dx = x - cx;
         const dy = y - cy;
         const dist = Math.hypot(dx, dy);
-
         if (dist <= rect.width * 0.22) return 'ok';
-
         const deg = Math.atan2(dy, dx) * (180 / Math.PI);
         if (deg >= -45 && deg < 45) return 'right';
         if (deg >= 45 && deg < 135) return 'down';
         if (deg >= -135 && deg < -45) return 'up';
         return 'left';
       }
-
       function setActiveVisual(key) {
         plate.querySelectorAll('.dpad-btn, .dpad-center-ok').forEach(el => el.classList.remove('active'));
         if (!key) return;
         const target = key === 'ok' ? plate.querySelector('.dpad-center-ok') : plate.querySelector(`.dpad-btn.${key}`);
         if (target) target.classList.add('active');
       }
-
       function stopRepeat() {
         clearTimeout(holdTimer);
         clearInterval(repeatTimer);
         holdTimer = null;
         repeatTimer = null;
       }
-
       function beginHold() {
         stopRepeat();
         holdTimer = setTimeout(() => {
           repeatTimer = setInterval(() => Commands.sendKey(currentKey), CONFIG.REPEAT_MS);
         }, CONFIG.HOLD_DELAY_MS);
       }
-
       function init() {
+        plate.addEventListener('click', e => {
+          const key = e.target.closest('button')?.dataset.key;
+          if (!e.detail && key) Commands.sendKey(key);
+        });
         plate.addEventListener('pointerdown', (e) => {
           if (activePointerId !== null) return;   // ignore extra fingers
           e.preventDefault();
           _cachedRect = plate.getBoundingClientRect();
           activePointerId = e.pointerId;
           try { plate.setPointerCapture(e.pointerId); } catch (_) {}
-
           currentKey = resolveKey(e.clientX, e.clientY);
           setActiveVisual(currentKey);
           Commands.sendKey(currentKey);
           if (currentKey !== "ok") beginHold();
         });
-
         // Finger sliding across the wheel changes zones instantly, exactly
         // like rolling a thumb around a physical jog dial.
         plate.addEventListener('pointermove', (e) => {
@@ -2134,7 +1152,6 @@
             beginHold();
           }
         });
-
         const endPointer = (e) => {
           if (e.pointerId !== activePointerId) return;
           activePointerId = null;
@@ -2149,31 +1166,26 @@
         // Safety net if pointer capture is unavailable on old engines.
         window.addEventListener('pointerup', endPointer);
       }
-
       return { init };
     })();
-
     /* ---------------------------------------------------------------------
        9. UI helpers — modal registry, overlay close, focus trap
        --------------------------------------------------------------------- */
     const UI = {
-      MODAL_IDS: ['search-hub-modal', 'power-modal', 'pairing-modal'],
-
+      MODAL_IDS: ['voice-panel', 'power-modal', 'pairing-modal'],
       topOpenModal() {
         return this.MODAL_IDS.find((id) => qs(id) && qs(id).classList.contains('active'));
       },
-
       closeModal(modalId) {
         const el = qs(modalId);
         if (el) el.classList.remove('active');
-        if (modalId === 'search-hub-modal') SearchHub.stopListening();
+        if (modalId === 'voice-panel') speech.close();
+        if (modalId === 'power-modal') Power.closeModal();
       },
-
       closeOnOverlay(e, modalId) {
         if (e.target.id !== modalId) return;
         this.closeModal(modalId);
       },
-
       // Keep Tab focus cycling inside the open dialog (a11y).
       trapTab(modalId, e) {
         const modal = qs(modalId);
@@ -2186,14 +1198,12 @@
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       }
     };
-
     /* ---------------------------------------------------------------------
        10. Power modal + two-step exit confirmation
        --------------------------------------------------------------------- */
     const Power = (() => {
       const EXIT_ARM_WINDOW_MS = CONFIG.EXIT_ARM_WINDOW_MS;
-      let exitArmedAt = 0;
-
+      let exitArmedAt = 0, exitTimer;
       function openModal() {
         Haptics.trigger('medium');
         qs('confirm-off').hidden = true;
@@ -2203,13 +1213,11 @@
         if (closeBtn) setTimeout(() => closeBtn.focus(), 120);
       }
       function closeModal() { qs('power-modal').classList.remove('active'); disarmExit(); }
-
       function askShutdown() {
         qs('power-actions-list').hidden = true;
         qs('confirm-off').hidden = false;
         qs('confirm-off').querySelector('button').focus();
       }
-
       function confirmAction(action) {
         if (action === 'shutdown' && qs('confirm-off').hidden) return;
         Haptics.trigger('long');
@@ -2221,13 +1229,13 @@
           else Toast.show(ack.error?.message || 'Power request failed', 'error');
         });
       }
-
       function disarmExit() {
+        clearTimeout(exitTimer);
         exitArmedAt = 0;
-        const topBtn = qs('btn-exit-top');
-        if (topBtn) topBtn.classList.remove('armed');
+        const topBtn = document.querySelector('.action-exit-windows');
+        topBtn.classList.remove('armed');
+        topBtn.textContent = 'Exit TV to Windows';
       }
-
       /**
        * Exiting the kiosk is destructive (closes the TV). Require a second tap
        * within 2.6s so a stray touch can't kick Mom out of her show.
@@ -2237,73 +1245,48 @@
         if (now - exitArmedAt > EXIT_ARM_WINDOW_MS) {
           exitArmedAt = now;
           Haptics.trigger('double');
-          const topBtn = qs('btn-exit-top');
-          if (topBtn) topBtn.classList.add('armed');
-          setTimeout(disarmExit, EXIT_ARM_WINDOW_MS + 200);
+          const topBtn = document.querySelector('.action-exit-windows');
+          topBtn.classList.add('armed');
+          topBtn.textContent = 'Tap again to exit';
+          exitTimer = setTimeout(disarmExit, EXIT_ARM_WINDOW_MS + 200);
           Toast.show('Tap Exit again to leave TV mode', 'warn');
           return;
         }
-
         disarmExit();
         Haptics.trigger('long');
         closeModal();
-        socket.send({ cmd: 'kiosk_close' });
-        Toast.show('Returned to Windows Desktop', 'success');
-      }
-
-      // Keyboard activation for the power sheet items (role="button" divs).
-      function init() {
-        const list = qs('power-actions-list');
-        if (!list) return;
-        list.addEventListener('keydown', (e) => {
-          if (e.key !== 'Enter' && e.key !== ' ') return;
-          const item = e.target.closest('.power-action-item');
-          if (item) { e.preventDefault(); item.click(); }
+        if (Mode.current() !== 'desktop') {
+          const tab = qs('btn-mode-desktop');
+          if (tab.getAttribute('aria-disabled') === 'true') return Toast.show(tab.title, 'warn');
+          Mode.switch('desktop');
+        }
+        socket.send({ cmd: 'kiosk_close' }, ack => {
+          if (ack.status !== 'ok') Toast.show(ack.error?.message || 'Could not exit TV', 'error');
+          if (ack.status === 'ok') Toast.show('Returned to Windows Desktop', 'success');
         });
       }
-
-      return { openModal, closeModal, askShutdown, confirm: confirmAction, exitToWindows, init };
+      return { openModal, closeModal, askShutdown, confirm: confirmAction, exitToWindows };
     })();
-
     /* ---------------------------------------------------------------------
-       11. Search & Voice Hub
+       11. Type page
        --------------------------------------------------------------------- */
     const SearchHub = (() => {
-      let recognition = null;
-      let isListening = false;
-      let currentLang = 'en-IN';
-
-      const modalEl = qs('search-hub-modal');
       const inputEl = qs('hub-search-input');
       const clearBtn = qs('hub-clear-btn');
-      const statusEl = qs('hub-voice-status');
-      const micBtn = qs('hub-mic-btn');
-      const waveEl = qs('hub-wave-bars');
-
-      function open(mode = 'text') {
-        Haptics.trigger('medium');
-        modalEl.classList.add('active');
-        clearBtn.style.display = inputEl.value ? 'flex' : 'none';
-        if (mode === 'voice') startListening();
-        else setTimeout(() => inputEl.focus(), 180);
+      function open() {
+        page('type');
+        inputEl.focus();
       }
-
-      function close() {
-        stopListening();
-        modalEl.classList.remove('active');
-      }
-
+      function close() { inputEl.blur(); }
       function clearInput() {
         Haptics.trigger('light');
         inputEl.value = '';
         inputEl.focus();
         clearBtn.style.display = 'none';
       }
-
       function onInput(value) {
         clearBtn.style.display = value ? 'flex' : 'none';
       }
-
       function sendLiveText() {
         const text = inputEl.value;
         if (!text) { inputEl.focus(); return; }
@@ -2314,117 +1297,19 @@
           close();
         }
       }
-
-      function setLanguage(lang) {
-        currentLang = lang;
-        Haptics.trigger('light');
-        qs('hub-lang-en').classList.toggle('active', lang === 'en-IN');
-        qs('hub-lang-hi').classList.toggle('active', lang === 'hi-IN');
-        statusEl.textContent = lang === 'hi-IN' ? 'भाषा: हिंदी (Hindi) सक्रिय' : 'Language: Indian English Active';
-        if (isListening) { stopListening(); startListening(); }
-      }
-
-      function toggleListening() { isListening ? stopListening() : startListening(); }
-
-      function voiceResult(text, error) {
-        stopListening();
-        if (!modalEl.classList.contains('active')) return;
-        if (text) {
-          inputEl.value = text;
-          onInput(text);
-        }
-        statusEl.textContent = error || (text ? 'Check your words and choose where to search.' : 'Tap the mic to try again.');
-      }
-
-      function startListening() {
-        if (location.origin === 'https://momtv.invalid') {
-          const port = socket.ws?.ws?.port;
-          if (!port) return voiceResult('', 'Connect to the laptop first.');
-          isListening = true;
-          micBtn.classList.add('listening');
-          statusEl.textContent = 'Opening voice search…';
-          port.postMessage('voice:' + currentLang);
-          return;
-        }
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR || !window.isSecureContext) {
-          statusEl.textContent = 'Use the mic on your phone keyboard or open the Android app.';
-          inputEl.focus();
-          return;
-        }
-
-        try { if (recognition) recognition.stop(); } catch (_) {}
-
-        recognition = new SR();
-        recognition.lang = currentLang;
-        recognition.continuous = false;
-        recognition.interimResults = true;
-
-        recognition.onstart = () => {
-          isListening = true;
-          micBtn.classList.add('listening');
-          waveEl.classList.add('listening');
-          statusEl.textContent = currentLang === 'hi-IN' ? 'सुन रहे हैं... बोलिए' : 'Listening... Speak now';
-          Haptics.trigger('medium');
-        };
-
-        recognition.onresult = (event) => {
-          let transcript = '';
-          let isFinal = false;
-          for (const result of event.results) {
-            transcript += result[0].transcript;
-            if (result.isFinal) isFinal = true;
-          }
-          inputEl.value = transcript;
-          onInput(transcript);
-          if (isFinal) {
-            Haptics.trigger('firm');
-            statusEl.textContent = `Heard: "${transcript}" — tap a destination below`;
-            stopListening();
-          }
-        };
-
-        recognition.onerror = (event) => {
-          stopListening();
-          statusEl.textContent = event.error === 'no-speech' ? 'No speech detected. Tap mic to retry.' : `Voice: ${event.error}`;
-        };
-        recognition.onend = stopListening;
-
-        try { recognition.start(); } catch (_) { stopListening(); statusEl.textContent = 'Could not start microphone.'; }
-      }
-
-      function stopListening() {
-        isListening = false;
-        micBtn.classList.remove('listening');
-        waveEl.classList.remove('listening');
-        try { recognition?.stop(); } catch (_) {}
-      }
-
       function executeDestination(destination = 'youtube') {
         const query = inputEl.value.trim();
-        if (!query) { Haptics.trigger('light'); Toast.show('Please speak or type what to search first', 'warn'); inputEl.focus(); return; }
-
+        if (!query) { Haptics.trigger('light'); Toast.show('Type what to search first', 'warn'); inputEl.focus(); return; }
         Haptics.trigger('firm');
-        stopListening();
-        socket.send({ cmd: 'search', query, destination });
 
+        socket.send({ cmd: 'search', query, destination });
         const names = { youtube: 'YouTube', hotstar: 'Hotstar', web: 'Google Web' };
         Toast.show(`Searching ${names[destination] || destination}: "${query}"`, 'info');
         close();
       }
-
       function execute() { executeDestination('youtube'); }
-
-      function quickFill(query, destination) {
-        Haptics.trigger('light');
-        inputEl.value = query;
-        onInput(query);
-        executeDestination(destination);
-      }
-
-      return { open, close, clearInput, onInput, sendLiveText, setLanguage, toggleListening, stopListening, voiceResult, executeDestination, execute, quickFill };
+      return {open, close, clearInput, onInput, sendLiveText, executeDestination, execute};
     })();
-
     /* ---------------------------------------------------------------------
        12. Pairing modal
        --------------------------------------------------------------------- */
@@ -2440,45 +1325,57 @@
           qs('info-ws-url').textContent = 'Pinned TLS';
           return;
         }
-        qs('info-remote-url').textContent = `http://${host}:8765/`;
-        qs('info-ws-url').textContent = `ws://${host}:8766`;
+        qs('info-remote-url').textContent = `${location.origin}/`;
+        qs('info-ws-url').textContent = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${host}:${CONFIG.WS_PORT}`;
       }
       function close() { qs('pairing-modal').classList.remove('active'); }
       return { open, close };
     })();
-
     /* ---------------------------------------------------------------------
        13. Mode switcher (D-Pad remote <-> Magic trackpad)
        --------------------------------------------------------------------- */
     const LiveView = new MomTVLive.LiveScreenView(qs('view-live'), (data, done) => socket.send(data, done));
-
+    LiveView.panel.querySelector('[data-live-home]').onclick = () => page('apps');
+    function back() {
+      if (speech.visible()) { speech.close(); return true; }
+      const modal = UI.topOpenModal();
+      if (modal) { UI.closeModal(modal); return true; }
+      if (LiveView.back()) return true;
+      if (Mode.current() === 'live' && LiveView.stream) {
+        LiveView.stop();
+        return true;
+      }
+      if (document.querySelector('main').dataset.page !== 'apps') {
+        page('apps');
+        return true;
+      }
+      return false;
+    }
     function setPage(name) {
       document.querySelector('main').dataset.page = name;
+      qs('type-page').hidden = name !== 'type';
       qs('apps-page').hidden = name !== 'apps';
       qs('player-page').hidden = name !== 'player';
       for (const button of qs('dock').children)
-        button.setAttribute('aria-current', String(button.dataset.page === name));
+        button.setAttribute('aria-current', String(button.dataset.page === (name === 'player' ? 'laptop' : name)));
       window.scrollTo(0, 0);
     }
-
     function page(name) {
-      if (name === 'type') {
-        if (Mode.current() === 'live') Mode.switch('remote');
-        return SearchHub.open();
-      }
       if (name === 'laptop') return Mode.switch('trackpad');
       Mode.switch('remote');
       setPage(name);
       if (name === 'player') MomAethvyrControls.refresh();
     }
-
     const Mode = (() => {
       let current = 'remote';
-
       function switchTo(mode) {
         const tab = qs('btn-mode-' + mode);
+        if (mode === 'live' && tab.disabled) {
+          Toast.show('Connect to the laptop first.', 'info');
+          return;
+        }
         const note = qs('access-note');
-        if (tab.getAttribute('aria-disabled') === 'true') {
+        if (tab?.getAttribute('aria-disabled') === 'true') {
           note.textContent = tab.title;
           note.hidden = false;
           return;
@@ -2491,10 +1388,9 @@
         Keyboard.cancel(false);
         current = mode;
         Haptics.trigger('click');
-
         const isRemote = mode === 'remote';
         const isLive = mode === 'live';
-        qs('btn-mode-remote').classList.toggle('active', isRemote);
+
         qs('btn-mode-trackpad').classList.toggle('active', mode === 'trackpad');
         qs('btn-mode-desktop').classList.toggle('active', mode === 'desktop');
         qs('btn-mode-live').classList.toggle('active', isLive);
@@ -2506,28 +1402,20 @@
         qs('trackpad-card').classList.remove('scrolling');
         document.querySelector('.trackpad-center-label').textContent = 'Swipe to move';
         qs('pad-caption').textContent = 'Two fingers to scroll';
-
         if (isLive) LiveView.listDisplays();
         else if (socket.isConnected) sync();
-        if (!isLive) {
-          try { localStorage.setItem('momtv_remote_mode', mode); } catch (_) {}
-        }
       }
-
       function sync() {
         if (current === 'live') return;
         socket.send({ cmd: 'mode', mode: current }, (ack) => {
           if (ack.status === 'error' && current !== 'remote') switchTo('remote');
         });
       }
-
       function authorize(data) {
         const desktop = qs('btn-mode-desktop'), live = qs('btn-mode-live');
-        const upgrade = data.phone_id && !data.desktop_enabled ?
-          'Restart MOM TV on Windows. Enable Windows access and approve phone ' + data.phone_id + ' if prompted.' :
-          data.phone_id ?
-          'On Windows, restart MOM TV and answer Y for Windows access and phone ' + data.phone_id + '. Then reopen the app.' :
-          'Enable Windows access at startup, then pair again using the TV checkbox.';
+        const upgrade = data.phone_id ?
+          'On Windows, open MOM TV near the clock. Enable Windows control and approve phone ' + data.phone_id + '.' :
+          'Enable Windows access and pair using the TV checkbox.';
         const reason = !data.desktop_allowed ? upgrade : !data.live_enabled ?
           'Enable Live Screen at Windows startup.' : 'Use the Android app or HTTPS and check capture dependencies.';
         for (const [tab, allowed] of [[desktop,data.desktop_allowed], [live,data.live_allowed]]) {
@@ -2537,22 +1425,18 @@
         }
         qs('access-note').hidden = true;
         LiveView.configure(data.frame_preview);
+        if (location.origin === 'https://momtv.invalid' && data.live_allowed && data.resume_live && !document.hidden) {
+          LiveView.resumeDevice = data.resume_live;
+          if (current !== 'live') return switchTo('live');
+        }
         if (!data.desktop_allowed && current === 'desktop') switchTo('trackpad');
         if (current === 'live') {
           if (!data.live_allowed) switchTo('remote');
           else LiveView.listDisplays();
         }
       }
-
-      function restore() {
-        try {
-          if (localStorage.getItem('momtv_remote_mode') === 'trackpad') switchTo('trackpad');
-        } catch (_) {}
-      }
-
-      return { switch: switchTo, restore, sync, authorize, current: () => current };
+      return { switch: switchTo, sync, authorize, current: () => current };
     })();
-
     /* ---------------------------------------------------------------------
        14. Magic Trackpad — touch tracking, rAF-batched packets,
            sensitivity persistence, mouse-drag support for desktop testing
@@ -2564,7 +1448,6 @@
       let sensitivity = 1.5;
       let gesture = null, dragging = false, hold = 0, frame = 0, previousTap = 0;
       let batch = null, motionInFlight = 0, generation = 0;
-
       function flush(force = false) {
         cancelAnimationFrame(frame);
         frame = 0;
@@ -2584,7 +1467,6 @@
           frame = requestAnimationFrame(() => flush());
         }
       }
-
       function queue(cmd, dx, dy) {
         if (batch && batch.cmd !== cmd) flush(true);
         batch ??= { cmd, dx: 0, dy: 0 };
@@ -2593,17 +1475,14 @@
         batch.dy = Math.max(-limit, Math.min(limit, batch.dy + dy));
         if (!frame) frame = requestAnimationFrame(() => flush());
       }
-
       function feedback(type) {
         if (qs('trackpad-haptics').checked) Haptics.trigger(type);
       }
-
       function click(button) {
         flush(true);
         feedback('firm');
         socket.send({ cmd: 'mouse_click', button });
       }
-
       function begin(event) {
         if (event.button !== 0 || !socket.isConnected || pointers.has(event.pointerId)) return;
         if (pointers.size >= 2) { cancel(); return; }
@@ -2630,7 +1509,6 @@
           }, 180);
         }
       }
-
       function move(event) {
         const point = pointers.get(event.pointerId);
         if (!point || !gesture) return;
@@ -2653,13 +1531,11 @@
           queue('mouse_move', dx * scale, dy * scale);
         }
       }
-
       function endDrag() {
         flush(true);
         socket.send({ cmd: 'mouse_button', button: 'left', action: 'up' });
         dragging = false;
       }
-
       function end(event) {
         if (!pointers.delete(event.pointerId)) return;
         clearTimeout(hold);
@@ -2678,7 +1554,6 @@
         }
         gesture = null;
       }
-
       function cancel(release = true) {
         clearTimeout(hold);
         cancelAnimationFrame(frame);
@@ -2694,7 +1569,6 @@
         previousTap = 0;
         if (release && socket.isConnected) socket.send({ cmd: 'release_all' });
       }
-
       function setSensitivity(value) {
         if (![1, 1.5, 2].includes(value)) return;
         sensitivity = value;
@@ -2703,11 +1577,9 @@
         }
         try { localStorage.setItem('momtv_sens', String(value)); } catch (_) {}
       }
-
       function restore() {
         try { setSensitivity(Number(localStorage.getItem('momtv_sens')) || 1.5); } catch (_) {}
       }
-
       function init() {
         card.style.touchAction = 'none';
         card.addEventListener('pointerdown', begin);
@@ -2722,7 +1594,6 @@
           if (document.hidden) cancel();
         });
       }
-
       return {
         init, cancel, restore, setSensitivity,
         toggleScroll() {
@@ -2739,7 +1610,6 @@
         combo: (keys) => socket.send({ cmd: 'combo', keys }),
       };
     })();
-
     /* ---------------------------------------------------------------------
        15. Desktop keyboard bridge — control the remote from a real keyboard
            (arrows / Enter / Back / Space / +- / M / F / H / T / /)
@@ -2749,12 +1619,10 @@
         ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
         Enter: 'ok', Escape: 'back', Backspace: 'back'
       };
-
       function isTyping() {
         const a = document.activeElement;
         return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable);
       }
-
       const forwarded = new Map();
       const physicalKeys = {
         ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -2762,7 +1630,6 @@
         Tab: 'tab', Home: 'home_key', End: 'end', Space: 'space',
         PageUp: 'pageup', PageDown: 'pagedown',
       };
-
       function physicalKey(code) {
         if (/^(Key[A-Z]|Digit[0-9])$/.test(code)) return code.at(-1).toLowerCase();
         if (/^(F[1-9]|F1[0-2]|(Shift|Control|Alt)(Left|Right)|Insert|CapsLock|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Backquote|Comma|Period|Slash)$/.test(code)) {
@@ -2770,19 +1637,16 @@
         }
         return physicalKeys[code];
       }
-
       function onKeyup(e) {
         if (!forwarded.has(e.code)) return;
         e.preventDefault();
         socket.send({ cmd: 'key', key: forwarded.get(e.code), action: 'up' });
         forwarded.delete(e.code);
       }
-
       function cancel(release = true) {
         if (forwarded.size && release) socket.send({ cmd: 'release_all' });
         forwarded.clear();
       }
-
       function onKeydown(e) {
         const modalId = UI.topOpenModal();
         if (modalId) {
@@ -2799,10 +1663,9 @@
           if (socket.send({ cmd: 'key', key, action })) forwarded.set(e.code, key);
           return;
         }
-
+        if (['Enter',' '].includes(e.key) && e.target.closest?.('button, summary')) return;
         const alias = KEY_ALIASES[e.key];
         if (alias) { e.preventDefault(); Commands.sendKey(alias); return; }
-
         switch (e.key) {
           case ' ': e.preventDefault(); Commands.sendKey('play_pause'); break;
           case '+': case '=': e.preventDefault(); Commands.sendVolume('up'); break;
@@ -2814,7 +1677,6 @@
           case '/': e.preventDefault(); SearchHub.open('text'); break;
         }
       }
-
       function init() {
         window.addEventListener('keydown', onKeydown);
         window.addEventListener('keyup', onKeyup);
@@ -2824,7 +1686,6 @@
       }
       return { init, cancel };
     })();
-
     /* ---------------------------------------------------------------------
        16. Network awareness — online/offline with auto-reconnect
        --------------------------------------------------------------------- */
@@ -2842,7 +1703,6 @@
       }
       return { init, isOnline: () => navigator.onLine !== false };
     })();
-
     /* ---------------------------------------------------------------------
        17. Screen wake lock — keep the remote awake while in use
        --------------------------------------------------------------------- */
@@ -2853,59 +1713,42 @@
         }
       } catch (_) { /* wake lock unsupported or denied — non-fatal */ }
     }
-
     /* ---------------------------------------------------------------------
        18. Boot sequence
        --------------------------------------------------------------------- */
     function registerServiceWorker() {
       if (!('serviceWorker' in navigator)) return;
-      
-      navigator.serviceWorker.addEventListener('message', (event) => {
-        if (event.data && event.data.type === 'SW_UPDATED') {
-          Toast.show('Update available! Tap to refresh', 'info', 5000);
-          document.body.addEventListener('click', () => window.location.reload(), { once: true });
-        }
-      });
-
-      window.addEventListener('load', async () => {
-        try {
-          const reg = await navigator.serviceWorker.register('/sw.js');
-
-          // Auto-apply updates: when a new SW finishes installing, tell the
-          // user and reload once so they're always on the latest remote.
-          reg.addEventListener('updatefound', () => {
-            const incoming = reg.installing;
-            if (!incoming) return;
-            incoming.addEventListener('statechange', () => {
-              if (incoming.state === 'installed' && navigator.serviceWorker.controller) {
-                Toast.show('Remote updated — restarting', 'info');
-                setTimeout(() => window.location.reload(), 900);
-              }
-            });
-          });
-        } catch (_) { /* SW registration failed — app still works online */ }
-      });
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
-
+    const speech = createVoiceControl({socket, page, Mode, LiveView, Commands, Toast});
     async function boot() {
       DPad.init();
       Trackpad.init();
       Trackpad.restore();
       initHoldButtons();
-      Power.init();
+
       Keyboard.init();
       Net.init();
-      Mode.restore();
-
+      const type = qs('large-type');
+      function resizeText(enabled) {
+        document.body.classList.toggle('large-type', enabled);
+        type.setAttribute('aria-pressed', String(enabled));
+        type.textContent = enabled ? 'Aa · Standard text' : 'Aa · Larger text';
+      }
+      try { resizeText(localStorage.getItem('momtv_large') === '1'); } catch (_) {}
+      type.onclick = () => {
+        const large = !document.body.classList.contains('large-type');
+        resizeText(large);
+        try { localStorage.setItem('momtv_large', large ? '1' : '0'); } catch (_) {}
+      };
+      setPage('apps');
       // Keep the apps shelf in sync whenever the TV reports a change.
       socket.onMessage((data) => {
         if (data.type === 'apps_updated') fetchApps();
       });
       await redeemPairingLink();
       socket.connect();
-
       if (location.origin !== 'https://momtv.invalid') registerServiceWorker();
-
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           requestWakeLock();
@@ -2919,15 +1762,13 @@
       window.addEventListener('load', requestWakeLock);
       document.addEventListener('touchstart', requestWakeLock, { once: true });
     }
-
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', boot);
     } else {
       boot();
     }
-
     return {
-      page, commands: Commands,
+      page, back, speech, commands: Commands,
       searchHub: SearchHub,
       power: Power,
       pairing: Pairing,

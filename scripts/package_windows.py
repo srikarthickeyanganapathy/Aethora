@@ -10,13 +10,16 @@ FILES = (
 
 
 def main():
-    output = ROOT / "dist" / "MOM-TV-1.6-windows-source.zip"
+    output = ROOT / "dist" / "MOM-TV-1.11-windows-source.zip"
     output.parent.mkdir(exist_ok=True)
     files = [ROOT / name for name in FILES]
     files += sorted((ROOT / "web").glob("*.*"))
     files += sorted((ROOT / "core").glob("*.py"))
     files += sorted((ROOT / "docs").glob("*.md"))
-    files.append(ROOT / "scripts" / "live_phone_fixture.py")
+    files.extend(ROOT / "scripts" / script for script in
+                 ("live_phone_fixture.py", "prepare_voice.py", "benchmark_voice.py"))
+    files.extend((ROOT / "docs" / "voice-licenses").glob("*.txt"))
+    files.extend([ROOT / "scripts/build_controls.ps1", ROOT / "scripts/TouchControls.cs"])
     temporary = output.with_suffix(".tmp")
     try:
         with ZipFile(temporary, "w", compression=ZIP_DEFLATED) as package:

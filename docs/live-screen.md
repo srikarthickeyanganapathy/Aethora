@@ -1,16 +1,24 @@
 # Live Screen
 
-Live Screen uses Windows Graphics Capture to acquire one display and sends it over the approved Android connection or WebRTC. The host starts with screen sharing off. Turning on the feature leaves Smart TV, Trackpad and Desktop input available without loading the capture and WebRTC libraries until a preview is started.
+Live Screen uses Windows Graphics Capture to acquire one display and sends it over the approved Android connection or WebRTC. Capture begins only after an approved preview request. Turning on the feature leaves Smart TV, Trackpad and Desktop input available without loading the capture and WebRTC libraries until a preview is started.
 
 ## Full screen
 
 Tap **Start preview**. Android turns the phone to landscape when the first frame arrives and fits the entire display without cropping. Black margins are normal when the shapes of the two screens differ. Tap **Exit full screen** or use Android Back to return to the controls while the preview keeps running. Tap **Full screen** to expand again. Tap **Stop** to end capture. In a web browser, tap **Full screen** after starting the preview.
 
+## Touch controls in 1.7
+
+- Tap to click. Swipe to scroll. Hold and move to drag, or enable **Drag** to start dragging immediately. Tap **Zoom**, then tap the small target to enlarge it 2.5× without clicking. Tap again to click. **Fit** restores the full display.
+- **Buttons** uses Windows UI Automation on demand to find up to 16 named, visible buttons in the foreground app. It sends labels and the app name to the approved phone. It excludes password controls and checks the window, element, label and position again before tapping. The selection expires after 20 seconds. Apps without accessible buttons still support direct touch.
+- **Back** sends the Windows browser Back key on the selected monitor. Support varies by app. **Home** stops capture and opens the phone home screen. **Stop** ends capture. In narrow layouts swipe across the toolbar for additional controls.
+- Android can reopen a full-screen preview after a brief connection loss while the app stays in front. This requires the same saved host, a matching display, permission and reconnection within 30 seconds. Leaving the app cancels automatic preview recovery.
+- During sustained gestures the WebRTC client can request a lower resolution while keeping a 30 fps capture target. Packet loss and delay can lower it further. Compatibility mode also adjusts resolution. These are targets, not measured performance gains.
+
 ## Packaged app
 
-Enable Desktop and Live Screen at Windows startup. Approve a previously TV-only phone by matching its ID on the laptop and phone. Android tries WebRTC first and switches to Compatibility mode if video stalls or negotiation fails. This requests one JPEG at a time over TLS. Select **Display settings → Compatibility mode** to use it immediately. Ordinary unencrypted LAN browsers cannot use the JPEG transport.
+Enable Windows access in the tray settings. Approve a previously TV-only phone by matching its ID on the laptop and phone. Android tries WebRTC first and switches to Compatibility mode if video stalls or negotiation fails. This requests one JPEG at a time over TLS. Select **Display settings → Compatibility mode** to use it immediately. Ordinary unencrypted LAN browsers cannot use the JPEG transport.
 
-Run `MOM-TV-1.6.exe --check-preview` to test three local frames of the primary display without storing or transmitting them. Run the test only when local capture is appropriate.
+Run `MOM-TV-1.7.exe --check-preview` to test three local frames of the primary display without storing or transmitting them. Run the test only when local capture is appropriate.
 
 ## Browser and source setup
 

@@ -55,6 +55,12 @@ def test_kiosk_with_real_aethvyr(browser, tmp_path, monkeypatch):
             assert extension is not None
             listing = (await client.dispatch("aethvyr_popup", {"action": "scan"}))["result"]
             assert listing["classic"] and listing["streams"] and listing["fields"]
+            assert listing["native"]
+            for action, value in [("mode", "light"), ("cinema", None), ("shade", "dark"),
+                                  ("cinema", None), ("mode", "original")]:
+                result = (await client.dispatch("aethvyr_popup", {"action": action, "value": value}))["result"]
+                if value:
+                    assert result["native"][action] == value
             with pytest.raises(InputError, match="Video changed"):
                 await client.dispatch("aethvyr_popup", {"action": "launch", "token": "expired"})
             result = await client.dispatch("aethvyr_popup", {
@@ -67,6 +73,26 @@ def test_kiosk_with_real_aethvyr(browser, tmp_path, monkeypatch):
                 await asyncio.sleep(.1)
             else:
                 pytest.fail("Aethvyr player did not mount")
+            await bridge.request("Page.addScriptToEvaluateOnNewDocument", {"source": """
+                window.showOpenFilePicker = async () => {
+                    window.chooserOpened = true;
+                    throw new DOMException('cancel', 'AbortError');
+                };
+            """})
+            await client.dispatch("aethvyr_local", {})
+            assert await bridge.evaluate("window.chooserOpened")
+            node = await bridge.request("Runtime.evaluate", {"expression": """
+                document.getElementById('velostream-host').shadowRoot.querySelector('input[accept^="video/"]')
+            """})
+            await bridge.request("DOM.setFileInputFiles", {"objectId": node["result"]["objectId"],
+                                                          "files": [str(tmp_path / "video.webm")]})
+            for _ in range(50):
+                if await bridge.evaluate("""Array.from(document.getElementById('velostream-host').shadowRoot
+                        .querySelectorAll('video')).some(v => v.readyState >= 2 && v.currentSrc.startsWith('blob:'))"""):
+                    break
+                await asyncio.sleep(.1)
+            else:
+                pytest.fail("Local video did not load")
         finally:
             worker.cancel()
             await asyncio.gather(worker, return_exceptions=True)

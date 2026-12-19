@@ -1,9 +1,9 @@
 package local.momtv.remote;
 
 import android.app.Activity;
-import android.content.Intent;
+
 import android.content.ActivityNotFoundException;
-import android.speech.RecognizerIntent;
+
 import android.view.View;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -47,6 +47,10 @@ public class Remote extends Activity {
     }
     protected void onPause() {
         foreground = false;
+        cancelRecording();
+        if (view != null && permissionOwner < 0)
+            view.evaluateJavascript("typeof RemoteApp !== 'undefined' && RemoteApp.speech.close()", null);
+        resumeUntil = 0;
         super.onPause();
     }
     private void waitForLaptop(int id, boolean auto, String message) {
@@ -117,6 +121,8 @@ public class Remote extends Activity {
         form.addView(b);
     }
     private boolean expanded;
+    private String lastDisplay, resumeHost;
+    private long resumeUntil;
 
     private void setPreview(boolean full) {
         if (!expanded && !full) return;
@@ -129,6 +135,7 @@ public class Remote extends Activity {
     }
 
     private void reset() {
+        cancelRecording();
         setPreview(false);
         generation++;
         retry = false;
@@ -178,6 +185,7 @@ public class Remote extends Activity {
     }
 
     private void search(boolean auto, String direct) {
+        if (!auto) resumeUntil = 0;
         reset();
         int id = generation;
         String saved = prefs.getString("host","");
@@ -250,7 +258,7 @@ public class Remote extends Activity {
                         button(display(host)+"\n"+addr.getHostAddress(), () -> pair(network,addr,host));
                     });
                 }
-                if (seen.isEmpty()) post(id, () -> waitForLaptop(id,auto,"No laptop found. Start MOM TV and check Wi-Fi or try its IP address."));
+                if (seen.isEmpty() || (auto && !saved.isEmpty())) post(id, () -> waitForLaptop(id,auto,"No laptop found. Start MOM TV and check Wi-Fi or try its IP address."));
             } catch (Exception e) {
                 post(id, () -> waitForLaptop(id,auto,"Wi-Fi search failed. Check local network access."));
             }
@@ -351,6 +359,10 @@ public class Remote extends Activity {
             } catch (Exception e) {
                 if (link!=null) close(link);
                 post(id, () -> {
+                    if (pin == null && host.equals(prefs.getString("host",""))) {
+                        waitForLaptop(id, true, "Reconnecting to the saved laptop…");
+                        return;
+                    }
                     search(false,null);
                     Toast.makeText(this,"Could not verify or reach the laptop",Toast.LENGTH_LONG).show();
                 });
@@ -358,37 +370,95 @@ public class Remote extends Activity {
         });
     }
 
-    private static final int SPEAK = 104;
-    private int speechOwner = -1;
+    private static final int MIC = 105;
+    private volatile int recording;
+    private volatile boolean finishRecording;
+    private int permissionOwner = -1;
+    private String permissionTicket;
 
-    private void speak(String lang) {
-        Intent speech = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        speech.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        speech.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
-        speech.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-        speech.putExtra(RecognizerIntent.EXTRA_PROMPT, "Search on TV");
-        speechOwner = generation;
-        try { startActivityForResult(speech, SPEAK); }
-        catch (ActivityNotFoundException | SecurityException e) {
-            finishSpeech("", "Enable an Android speech service or use your keyboard microphone.");
+    private void cancelRecording() {
+        recording++;
+        finishRecording = false;
+    }
+
+    private void micResult(String ticket, String pcm, String error) {
+        if (view != null) view.evaluateJavascript("RemoteApp.speech.audio(" +
+            JSONObject.quote(ticket) + "," + JSONObject.quote(pcm) + "," + JSONObject.quote(error) + ")", null);
+    }
+
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] grants) {
+        super.onRequestPermissionsResult(code, permissions, grants);
+        if (code == MIC && permissionOwner == generation) {
+            // Permission dialogs pause the activity. A second tap explicitly starts capture.
+            micResult(permissionTicket, "", grants.length > 0 && grants[0] == 0 ?
+                "permission-ready" : "Microphone off. Type your request instead.");
+            permissionOwner = -1;
         }
     }
 
-    private void finishSpeech(String text, String error) {
-        if (view != null && speechOwner == generation) {
-            view.evaluateJavascript("RemoteApp.searchHub.voiceResult(" + JSONObject.quote(text)
-                + "," + JSONObject.quote(error) + ")",null);
+    private void recordCommand(String ticket) {
+        if (!foreground || view == null) return;
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != 0) {
+            permissionTicket = ticket;
+            permissionOwner = generation;
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, MIC);
+            return;
         }
-        speechOwner = -1;
-    }
-
-    protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request,result,data);
-        if (request != SPEAK) return;
-        ArrayList<String> words = result == RESULT_OK && data != null
-                ? data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
-        if (words == null || words.isEmpty()) finishSpeech("", "Tap the microphone to try again.");
-        else finishSpeech(words.get(0), "");
+        cancelRecording();
+        final int turn = recording, id = generation;
+        io.execute(() -> {
+            android.media.AudioRecord mic = null;
+            try {
+                int mono = android.media.AudioFormat.CHANNEL_IN_MONO;
+                int pcm = android.media.AudioFormat.ENCODING_PCM_16BIT;
+                int min = android.media.AudioRecord.getMinBufferSize(16000, mono, pcm);
+                if (min <= 0) throw new IOException();
+                mic = new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                    16000, mono, pcm, Math.max(min, 8192));
+                if (turn != recording) return;
+                mic.startRecording();
+                byte[] clip = new byte[7*32000];
+                double floor = 0;
+                int length=0, quiet=0, voiced=0, start=0;
+                while (turn == recording && !finishRecording && length < clip.length) {
+                    int n = mic.read(clip, length, Math.min(1280, clip.length-length));
+                    if (n <= 0) throw new IOException();
+                    long energy = 0;
+                    for (int j=length; j+1<length+n; j+=2) {
+                        int sample = (clip[j]&255) | (clip[j+1]<<8);
+                        energy += sample*sample;
+                    }
+                    // Retain 240 ms before speech so a soft first syllable survives.
+                    // Estimate steady TV noise from the quieter frames. Keep a bounded
+                    // threshold so a loud opening syllable cannot suppress the rest.
+                    double rms = Math.sqrt(energy / (n / 2.0));
+                    double threshold = Math.max(175, Math.min(650, floor * 1.8));
+                    floor += (rms - floor) * (rms < floor ? .35 : .045);
+                    if (rms > threshold) {
+                        if (voiced == 0) start = Math.max(0, length - 7680);
+                        voiced += n;
+                        quiet = 0;
+                    }
+                    else quiet += n;
+                    length += n;
+                    if (voiced > 3200 && quiet > 19200) break;
+                }
+                if (turn != recording) return;
+                final String data = length - start >= 8000 && voiced > 3200 ?
+                    android.util.Base64.encodeToString(clip,start,length-start,android.util.Base64.NO_WRAP) : "";
+                Arrays.fill(clip, (byte)0);
+                post(id, () -> {
+                    if (turn == recording && foreground)
+                        micResult(ticket,data,data.isEmpty() ? "quiet" : "");
+                });
+            } catch (Exception e) {
+                post(id, () -> {
+                    if (turn == recording) micResult(ticket,"","Microphone unavailable. Try typing instead.");
+                });
+            } finally {
+                if (mic != null) mic.release();
+            }
+        });
     }
 
     private void showRemote(int id, SSLSocket link, BufferedReader in, BufferedWriter out, String welcome) {
@@ -408,7 +478,7 @@ public class Remote extends Activity {
                 Uri uri = request.getUrl();
                 String path = uri.getPath();
                 if ("https".equals(uri.getScheme()) && "momtv.invalid".equals(uri.getAuthority())
-                        && Arrays.asList("/index.html","/remote-input.js","/live-screen.js","/aethvyr-remote.js","/icon.svg").contains(path)) {
+                        && Arrays.asList("/index.html","/voice.js","/remote-input.js","/live-screen.js","/aethvyr-remote.js","/icon.svg").contains(path)) {
                     String mime = path.endsWith(".html")?"text/html":path.endsWith(".svg")?"image/svg+xml":"application/javascript";
                     try { return new WebResourceResponse(mime,"UTF-8",getAssets().open(path.substring(1))); }
                     catch (IOException ignored) {}
@@ -423,8 +493,14 @@ public class Remote extends Activity {
                     public void onMessage(WebMessagePort port, WebMessage message) {
                         if (id!=generation) return;
                         String data = message.getData();
-                        if ("voice:hi-IN".equals(data) || "voice:en-IN".equals(data)) {
-                            speak(data.substring(6));
+                        if ("mic:cancel".equals(data)) { cancelRecording(); return; }
+                        if ("mic:finish".equals(data)) { finishRecording = true; return; }
+                        if (data != null && data.matches("mic:start:[0-9]{1,16}")) {
+                            recordCommand(data.substring(10));
+                            return;
+                        }
+                        if (data != null && data.startsWith("display:") && data.length() <= 40) {
+                            lastDisplay = data.substring(8);
                             return;
                         }
                         if ("preview:full".equals(data) || "preview:exit".equals(data)) {
@@ -439,7 +515,14 @@ public class Remote extends Activity {
                     }
                 });
                 v.postWebMessage(new WebMessage("momtv",new WebMessagePort[]{ports[1]}),Uri.parse(ORIGIN));
-                nativePort.postMessage(new WebMessage(welcome));
+                String packetWelcome = welcome;
+                if (foreground && android.os.SystemClock.elapsedRealtime() < resumeUntil &&
+                        prefs.getString("host","").equals(resumeHost) && lastDisplay != null) {
+                    try { packetWelcome = new JSONObject(welcome).put("resume_live", lastDisplay).toString(); }
+                    catch (Exception ignored) {}
+                }
+                resumeUntil = 0;
+                nativePort.postMessage(new WebMessage(packetWelcome));
                 io.execute(() -> {
                     try {
                         String line;
@@ -448,7 +531,13 @@ public class Remote extends Activity {
                             post(id, () -> nativePort.postMessage(new WebMessage(packet)));
                         }
                     } catch (IOException ignored) {}
-                    finally { post(id, () -> search(true,null)); }
+                    finally { post(id, () -> {
+                        if (foreground && expanded) {
+                            resumeHost = prefs.getString("host","");
+                            resumeUntil = android.os.SystemClock.elapsedRealtime() + 30000;
+                        }
+                        search(true,null);
+                    }); }
                 });
             }
         });
@@ -462,13 +551,16 @@ public class Remote extends Activity {
     }
 
     public void onBackPressed() {
-        if (expanded && view!=null) {
-            view.evaluateJavascript("document.querySelector('[data-live-exit]').click()", null);
-            setPreview(false);
-        } else if (view!=null) search(false,null);
+        if (view!=null) {
+            int id = generation;
+            view.evaluateJavascript("typeof RemoteApp !== 'undefined' && RemoteApp.back()", result -> {
+                if (generation == id && !"true".equals(result)) search(false,null);
+            });
+        }
         else super.onBackPressed();
     }
     protected void onDestroy() {
+        cancelRecording();
         generation++;
         if (active!=null) io.execute(() -> close(active));
         if (view!=null) view.destroy();

@@ -42,4 +42,4 @@ if __name__ == "__main__":
             if manifest.get("version") != "2.10.6" or manifest.get("short_name") != "Aethvyr" or archive.testzip():
                 raise ValueError(f"Unexpected package {package}")
     collect("Aethvyr-2.10.6", packages)
-    collect("MOM-TV-1.6", [DIST / f"MOM-TV-1.6{suffix}" for suffix in (".exe", ".apk", "-windows-source.zip")])
+    collect("MOM-TV-1.11", [DIST / f"MOM-TV-1.11{suffix}" for suffix in (".exe", ".apk", "-windows-source.zip")])

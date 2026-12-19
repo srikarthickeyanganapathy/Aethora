@@ -181,11 +181,40 @@
         this.dragSwitch.textContent = drag ? 'Drag on' : 'Drag';
       };
       this.zoom = panel.querySelector('input[type="range"]');
+      this.focus = this.stage.querySelector('[data-focus]');
+      this.sheet = this.stage.querySelector('[data-button-sheet]');
+      this.hint = this.stage.querySelector('[data-hint]');
+      this.focus.onclick = () => {
+        this.cancelPointer();
+        if (this.zoom.value > 1 || this.choosing) this.resetZoom();
+        else {
+          this.choosing = true;
+          this.hint.textContent = 'Tap where you want to zoom';
+          this.focus.textContent = 'Cancel';
+          this.focus.setAttribute('aria-pressed', 'true');
+          this.hint.hidden = false;
+        }
+      };
+      this.stage.querySelector('[data-buttons]').onclick = () => this.showButtons();
+      this.stage.querySelector('[data-dismiss]').onclick = () => this.hideButtons();
+      this.stage.querySelector('[data-end]').onclick = () => this.stop();
       this.fullButton.addEventListener('click', () => {
         if (this.readyForFull) this.expand(true);
         else { this.pendingFull = true; this.start(); }
       });
       this.exitButton.addEventListener('click', () => this.expand(false));
+      this.stage.querySelector('[data-win-back]').onclick = async () => {
+        this.cancelPointer();
+        const id = this.stream;
+        try { await this.request('live_back', {stream_id:id}); }
+        catch (error) {
+          if (id !== this.stream) return;
+          this.resetZoom();
+          this.hint.textContent = error.message;
+          this.hint.hidden = false;
+          setTimeout(() => { if (!this.choosing) this.hint.hidden = true; }, 2500);
+        }
+      };
       document.addEventListener('fullscreenchange', () => {
         if (!document.fullscreenElement && this.expanded) this.expand(false);
       });
@@ -197,7 +226,7 @@
       panel.querySelector('[data-live-refresh]').addEventListener('click', () => this.listDisplays());
       this.zoom.addEventListener('input', (event) => {
         this.cancelPointer();
-        this.image.style.transform = this.video.style.transform = 'scale(' + event.target.value + ')';
+        this.transform(Number(event.target.value), .5, .5);
       });
       this.stage.addEventListener('pointerdown', (event) => this.pointerDown(event));
       this.stage.addEventListener('pointermove', (event) => this.pointerMove(event));
@@ -208,7 +237,7 @@
         });
       }
       this.stage.addEventListener('wheel', (event) => {
-        if (!this.canTouch()) return;
+        if (event.target.closest('[data-button-sheet],.touch-bar') || !this.canTouch()) return;
         const point = this.point(event);
         if (!point) return;
         event.preventDefault();
@@ -230,16 +259,77 @@
       });
     }
 
+    transform(scale, x, y) {
+      this.choosing = false;
+      this.hint.hidden = true;
+      this.zoom.value = String(scale);
+      this.focus.textContent = scale > 1 ? 'Fit' : 'Zoom';
+      this.focus.setAttribute('aria-pressed', String(scale > 1));
+      for (const surface of [this.image, this.video]) {
+        surface.style.transformOrigin = (100*x) + '% ' + (100*y) + '%';
+        surface.style.transform = scale > 1 ? 'scale(' + scale + ')' : '';
+      }
+    }
+
+    resetZoom() { this.transform(1, .5, .5); }
+
+    back() {
+      if (!this.sheet.hidden) this.hideButtons();
+      else if (this.choosing || this.zoom.value > 1) this.resetZoom();
+      else if (this.expanded) this.expand(false);
+      else return false;
+      return true;
+    }
+
+    hideButtons() {
+      this.sheet.hidden = true;
+      this.sheet.querySelector('[data-native-list]').replaceChildren();
+      this.sheet.querySelector('[data-caption]').textContent = '';
+      this.buttonsTicket = null;
+    }
+
+    async showButtons() {
+      this.cancelPointer();
+      this.hideButtons();
+      this.sheet.hidden = false;
+      const ticket = this.buttonsTicket = {};
+      const caption = this.sheet.querySelector('[data-caption]');
+      const list = this.sheet.querySelector('[data-native-list]');
+      caption.textContent = 'Finding visible buttons…';
+      try {
+        const {buttons} = await this.request('live_buttons', {stream_id:this.stream});
+        if (this.buttonsTicket !== ticket) return;
+        caption.textContent = buttons.length ? buttons[0].app : 'No supported buttons here. Use touch.';
+        for (const item of buttons) {
+          const button = document.createElement('button');
+          button.textContent = item.label;
+          button.onclick = async () => {
+            list.replaceChildren();
+            caption.textContent = 'Checking window…';
+            try {
+              await this.request('live_press', {stream_id:this.stream, button:item.id});
+              if (this.buttonsTicket === ticket) this.hideButtons();
+            } catch (error) {
+              if (this.buttonsTicket === ticket) caption.textContent = error.message;
+            }
+          };
+          list.append(button);
+        }
+      } catch (error) {
+        if (this.buttonsTicket === ticket) caption.textContent = error.message;
+      }
+    }
+
     expand(enabled) {
       if (enabled === Boolean(this.expanded) || (enabled && !this.stream)) return;
       this.cancelPointer();
+      this.hideButtons();
       this.expanded = enabled;
       document.body.classList.toggle('preview-open', enabled);
       this.stage.classList.toggle('expanded', enabled);
       this.onExpand?.(enabled);
       if (enabled) {
-        this.zoom.value = '1';
-        this.image.style.transform = this.video.style.transform = '';
+        this.resetZoom();
         if (location.origin !== 'https://momtv.invalid' && this.stage.requestFullscreen) {
           this.stage.requestFullscreen().catch(() => {}); // Fixed viewport remains available.
         }
@@ -280,18 +370,24 @@
       this.fullButton.disabled = this.startButton.disabled = true;
       try {
         const { displays } = await this.request('live_displays');
-        const previous = this.select.value;
+        const resume = this.resumeDevice;
+        this.resumeDevice = null;
+        const previous = resume || this.select.value;
         this.select.replaceChildren(...displays.map((display) => {
           const suffix = display.primary ? ' · Primary' : '';
           const id = /DISPLAY[0-9]+$/i.exec(display.device)?.[0] || display.device;
           return new Option(display.name + ' · ' + id + ' · ' + display.width + ' × ' + display.height + suffix, display.device);
         }));
         if (displays.some((display) => display.device === previous)) this.select.value = previous;
+        if (resume && previous === this.select.value && !this.panel.hidden && !document.hidden) {
+          this.start();
+          return;
+        }
         this.status.textContent = displays.length ? 'Choose a display, then tap Start preview.' : 'No displays available';
       } catch (error) {
         this.status.textContent = error.message;
       } finally {
-        this.fullButton.disabled = this.startButton.disabled = !this.select.value;
+        this.fullButton.disabled = this.startButton.disabled = !this.select.value || !!this.peer || !!this.frames;
       }
     }
 
@@ -304,6 +400,8 @@
 
     async startFrames(epoch) {
       this.frames = true;
+      this.profile = 1;
+      this.lastChange = 0;
       this.video.hidden = true;
       this.image.hidden = false;
       try {
@@ -315,6 +413,7 @@
         this.stream = answer.stream_id;
         this.display = answer.display;
         while (epoch === this.epoch) {
+          const began = performance.now();
           const frame = await this.request('live_frame', {stream_id:this.stream}, 5000);
           if (epoch !== this.epoch) return;
           const src = 'data:image/jpeg;base64,' + frame.jpeg;
@@ -322,6 +421,14 @@
           next.src = src;
           await next.decode();
           if (epoch !== this.epoch) return;
+          const now = performance.now();
+          const target = now - began > 160 || now < this.interactionUntil ? 0 : 1;
+          if (target !== this.profile && now - this.lastChange > 2400) {
+            this.lastChange = now;
+            this.send({cmd:'live_quality', stream_id:this.stream, profile:target}, ack => {
+              if (this.epoch === epoch && ack.status === 'ok') this.profile = ack.profile;
+            });
+          }
           this.image.src = src;
           this.previewReady();
           this.status.textContent = 'Live · ' + this.display.name;
@@ -400,7 +507,7 @@
         this.heartbeat = setInterval(() => {
           this.send({ cmd: 'live_heartbeat', stream_id: this.stream });
         }, 1000);
-        this.statsTimer = setInterval(() => this.adjustQuality(peer), 3000);
+        this.statsTimer = setInterval(() => this.adjustQuality(peer), 1500);
         this.lastFrame = performance.now();
         this.watchdog = setInterval(() => {
           if (this.peer !== peer) return;
@@ -448,7 +555,10 @@
         if ((lost > 2 && lost / (lost + received) > 0.03) || (emitted > 5 && delay > 0.18)) {
           this.stable = 0;
           next = Math.max(0, next - 1);
-        } else if (received > 30 && ++this.stable >= 4) {
+        } else if (performance.now() < this.interactionUntil) {
+          this.stable = 0;
+          next = Math.min(1, next);
+        } else if (received > 15 && ++this.stable >= 3) {
           this.stable = 0;
           next = Math.min(2, next + 1);
         }
@@ -469,6 +579,11 @@
     stop(message = 'Preview stopped', tellHost = true) {
       const peer = this.peer, stream = this.stream;
       this.cancelPointer(tellHost);
+      this.hideButtons();
+      this.resetZoom();
+      this.resumeDevice = null;
+      this.dragSwitch.setAttribute('aria-pressed','false');
+      this.dragSwitch.textContent = 'Drag';
       this.expand(false);
       this.readyForFull = this.pendingFull = false;
       this.stage.classList.remove('streaming');
@@ -519,14 +634,20 @@
 
     input(action, point = {}, additional = {}, done) {
       if (!this.stream) return false;
+      if (action === 'move' || action === 'scroll') this.interactionUntil = performance.now() + 1800;
       return this.send({ cmd: 'live_pointer', stream_id: this.stream, action, ...point, ...additional }, done);
     }
 
     pointerDown(event) {
-      if (event.target.closest("button") || !this.canTouch() || event.button !== 0 || this.pointers.size >= 2) return;
+      if (event.target.closest("button,[data-button-sheet],.touch-bar") || !this.canTouch() || event.button !== 0 || this.pointers.size >= 2) return;
       const point = this.point(event);
       if (!point) return;
       event.preventDefault();
+      if (this.choosing) {
+        const rect = this.geometry().rect;
+        this.transform(2.5, (event.clientX - rect.left)/rect.width, (event.clientY - rect.top)/rect.height);
+        return;
+      }
       const raw = { x: event.clientX, y: event.clientY };
       this.stage.setPointerCapture(event.pointerId);
       this.pointers.set(event.pointerId, raw);

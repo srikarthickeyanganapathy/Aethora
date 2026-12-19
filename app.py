@@ -82,7 +82,8 @@ async def main():
     http_thread.start()
 
     # 2. Print Startup Banner & QR code
-    print_startup_banner()
+    if sys.stdout is not None:
+        print_startup_banner()
     if aethvyr:
         print("Aethvyr 2.10.6")
 

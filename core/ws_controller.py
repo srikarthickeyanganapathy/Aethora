@@ -12,7 +12,8 @@ from core.aethvyr import AethvyrClient, OPERATIONS, configured_extension
 from core.apps_manager import APP_SHORTCUTS, delete_custom_app, load_all_apps, save_custom_app
 from core.auth import allowed_origins, cookie_token, pairing, web_url
 from core.cdp_bridge import cdp_bridge
-from core import config
+from core import config, voice
+from core.youtube_tv import TVPlayer, URL as YOUTUBE_TV
 from core.config import HTTP_PORT, HTTP_SCHEME, LIVE_MEASURE, WS_PORT
 from core.input_controller import INPUT_COMMANDS, RemoteInput, controller, native
 from core.input_protocol import InputError, Sequence, choice, string
@@ -80,6 +81,18 @@ async def handle_websocket_message(data, remote):
         from core.config import TV_URL
 
         return {"status": "ok", **await navigate_to(TV_URL)}
+    if cmd in ("youtube_play", "youtube_next") or (cmd == "search" and data.get("destination","youtube") == "youtube"):
+        async with controller.browser_lock:
+            player = TVPlayer(cdp_bridge)
+            if cmd == "youtube_next":
+                return {"status":"ok", **await player.next()}
+            query = " ".join(string(data, "query", limit=2048).split())[:120]
+            if not query:
+                raise InputError("invalid_payload", "Say a title to play")
+            if not kiosk_supervisor.is_running:
+                await navigate_to(YOUTUBE_TV)
+                await cdp_bridge.wait_connected(8)
+            return {"status":"ok", **await player.search(query, play=cmd=="youtube_play")}
     if cmd == "search":
         query = string(data, "query", limit=2048).strip()
         destination = choice(data, "destination", {"youtube", "web", "google", "hotstar", "disney"}, "youtube")
@@ -88,7 +101,6 @@ async def handle_websocket_message(data, remote):
         urls = {
             "web": "https://www.google.com/search?q=",
             "hotstar": "https://www.hotstar.com/in/explore?search_query=",
-            "youtube": "https://www.youtube.com/results?search_query=",
         }
         destination = {"google": "web", "disney": "hotstar"}.get(destination, destination)
         return {"status": "ok", **await navigate_to(urls[destination] + quote_plus(query))}
@@ -176,11 +188,40 @@ async def serve_remote(ws, token, local, *, secure=False):
         except (ConnectionClosed, ConnectionError, TimeoutError):
             pass
 
+    speech = voice.VoiceSession(notify)
+    voice_enabled = bool((secure or local) and voice.available())
+
+    tv_job = None
+
+    async def play_on_tv(data):
+        try:
+            async with asyncio.timeout(35):
+                result = await handle_websocket_message(data, remote)
+            await notify({"type":"tv_result", **result})
+        except InputError as error:
+            await notify({"type":"tv_result", "message":str(error)})
+        except Exception:
+            await notify({"type":"tv_result", "message":"YouTube TV took too long. Please try again."})
+
     async def dispatch(data):
+        nonlocal tv_job
         if not pairing.identity(token, local=local):
             raise InputError("permission_denied", "Pair this device on the TV")
         try:
             cmd = data["cmd"]
+            # Keep acknowledgements, audio chunks and Live Screen traffic moving during TV navigation.
+            youtube = cmd in {"youtube_play","youtube_next"} or (
+                cmd == "search" and data.get("destination","youtube") == "youtube")
+            if tv_job and not tv_job.done() and (youtube or cmd in {"home","launch","key","kiosk_close","aethvyr_local"}):
+                tv_job.cancel()
+                await asyncio.gather(tv_job, return_exceptions=True)
+            if youtube:
+                tv_job = asyncio.create_task(play_on_tv(data))
+                return {"status":"ok","accepted":True}
+            if cmd in voice.COMMANDS:
+                if not voice_enabled:
+                    raise InputError("permission_denied", "Use the paired Android app for offline voice")
+                return {"status": "ok", **speech.dispatch(data)}
             if cmd in LIVE_COMMANDS:
                 if not live_allowed or (cmd in {"live_frames", "live_frame"} and not frames_allowed):
                     raise InputError("permission_denied", "Live Screen requires host approval and secure signaling")
@@ -205,6 +246,7 @@ async def serve_remote(ws, token, local, *, secure=False):
             "desktop_enabled": config.DESKTOP_CONTROL,
             "live_enabled": config.LIVE_SCREEN,
             "frame_preview": frames_allowed,
+            "offline_voice": voice_enabled,
             "live_measure": live_allowed and LIVE_MEASURE,
             "cdp_active": cdp_bridge.is_connected,
             "aethvyr_enabled": configured_extension() is not None,
@@ -220,6 +262,10 @@ async def serve_remote(ws, token, local, *, secure=False):
     except (ConnectionClosed, ConnectionError, TimeoutError):
         pass
     finally:
+        speech.clear()
+        if tv_job:
+            tv_job.cancel()
+            await asyncio.gather(tv_job, return_exceptions=True)
         CONNECTED_CLIENTS.pop(ws, None)
         controller.active.discard(remote)
         controller.release(remote)

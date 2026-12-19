@@ -62,6 +62,7 @@ ALLOWED_STATIC_FILES = {
     "remote-input.js",
     "aethvyr-remote.js",
     "live-screen.js",
+    "voice.js",
     "manifest.json",
     "sw.js",
     "icon.svg",

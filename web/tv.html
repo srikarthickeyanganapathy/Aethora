@@ -3,404 +3,144 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>MOM TV — Smart Hub</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23148CFF'/%3E%3Cpath d='M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z' fill='white'/%3E%3C/svg%3E">
+  <title>MOM TV</title>
   <style>
-    :root {
-      --bg-oled: #0b0d10;
-      --surface-1: rgba(255, 255, 255, 0.05);
-      --surface-2: rgba(255, 255, 255, 0.10);
-      --surface-card: #1b1e24;
-      --border-subtle: rgba(255, 255, 255, 0.10);
-      --border-strong: rgba(255, 255, 255, 0.30);
-      --ink-1: #ffffff;
-      --ink-2: rgba(255, 255, 255, 0.72);
-      --ink-3: rgba(255, 255, 255, 0.46);
-      --accent-active: #148CFF;
-      --glow-active: rgba(20, 140, 255, 0.35);
-      --focus-ring: #ffffff;
-
-      --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px;
-      --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px;
-
-      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-      --font-stack: "Samsung Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-font-smoothing: antialiased; }
-
-    html, body { width: 100vw; height: 100vh; overflow: hidden; background-color: var(--bg-oled); color: var(--ink-1); font-family: var(--font-stack); cursor: none !important; }
-    * { cursor: none !important; scrollbar-width: none; -ms-overflow-style: none; }
-    *::-webkit-scrollbar { display: none; }
-
-    .icon { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .icon.icon-filled { fill: currentColor; stroke: none; }
-
-    #ambient-canvas-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-    .ambient-glow-mesh {
-      position: absolute; inset: -10%; width: 120%; height: 120%;
-      background:
-        radial-gradient(circle at 20% 15%, var(--glow-active) 0%, transparent 55%),
-        linear-gradient(160deg, #10151d 0%, #0b0d10 60%);
-      filter: blur(2px); opacity: 0.9;
-      transition: background 0.7s var(--ease-spring);
-    }
-    .ambient-grid-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,13,16,0.15) 0%, rgba(11,13,16,0.55) 55%, rgba(11,13,16,0.97) 100%); }
-
-    .tv-shell { position: relative; z-index: 10; display: flex; flex-direction: column; height: 100vh; padding: 30px 48px 20px; justify-content: space-between; }
-
-    .header-bar { display: flex; align-items: center; justify-content: space-between; height: 46px; padding: 0 2px; }
-    .brand-cluster { display: flex; align-items: center; gap: var(--sp-3); }
-    .brand-logo-icon { width: 34px; height: 34px; border-radius: var(--r-sm); background: var(--accent-active); display: flex; align-items: center; justify-content: center; }
-    .brand-logo-icon .icon { width: 19px; height: 19px; }
-    .brand-title { font-size: 16px; font-weight: 600; letter-spacing: 0.2px; display: flex; align-items: center; gap: var(--sp-2); color: var(--ink-2); }
-    .brand-badge { font-size: 10px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-3); }
-
-    .header-center-info { display: flex; align-items: center; gap: var(--sp-3); }
-    .status-badge { display: flex; align-items: center; gap: 7px; background: transparent; padding: 6px 10px; border-radius: 20px; }
-    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #2fd06a; }
-    .status-dot.disconnected { background: #ff5252; }
-    .status-dot.connected-phone { background: var(--accent-active); }
-    .status-label { font-size: 13px; font-weight: 500; color: var(--ink-3); }
-
-    .btn-qr-pair { display: flex; align-items: center; gap: var(--sp-2); background: var(--surface-1); border: 1px solid var(--border-subtle); padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; color: var(--ink-2); transition: background 0.15s ease, border-color 0.15s ease; }
-    .btn-qr-pair .icon { width: 14px; height: 14px; }
-
-    .clock-cluster { text-align: right; }
-    .ambient-clock { font-size: 22px; font-weight: 300; letter-spacing: 0.2px; line-height: 1.1; color: var(--ink-1); }
-    .ambient-clock .ampm { font-size: 12px; font-weight: 500; color: var(--ink-3); margin-left: 3px; }
-    .ambient-date { font-size: 12px; font-weight: 500; color: var(--ink-3); letter-spacing: 0.2px; }
-
-    .hero-spotlight { display: flex; align-items: flex-end; justify-content: space-between; height: 90px; padding: 4px 2px; }
-    .hero-content { max-width: 760px; }
-    .hero-category-chip { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--accent-active); margin-bottom: 4px; }
-    .hero-title { font-size: 30px; font-weight: 600; letter-spacing: -0.3px; line-height: 1.1; margin-bottom: 4px; }
-    .hero-description { font-size: 14px; font-weight: 400; line-height: 1.4; color: var(--ink-2); max-width: 620px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-    .hero-meta-row { display: none; }
-
-    .hero-cta { display: flex; align-items: center; gap: var(--sp-2); background: var(--surface-1); border: 1px solid var(--border-subtle); padding: 8px 16px; border-radius: 20px; }
-    .keycap-icon { background: rgba(255,255,255,0.9); color: #000000; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 4px; }
-    .cta-text { font-size: 13px; font-weight: 600; color: var(--ink-2); }
-
-    .shelf-container { display: flex; flex-direction: column; gap: 6px; }
-    .shelf-header { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
-    .shelf-title { font-size: 28px; font-weight: bolder; letter-spacing: 0.2px; color: var(--ink-1); }
-    .shelf-hint { font-size: 12px; font-weight: 500; color: var(--ink-3); }
-
-    .app-track { display: flex; gap: 14px; overflow-x: auto; padding: 26px 16px 14px; align-items: flex-end; }
-
-    .app-card { flex: 0 0 200px; height: 118px; border-radius: var(--r-md); background: var(--surface-card); border: 1px solid transparent; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; transition: transform 0.18s var(--ease-spring), box-shadow 0.18s ease, border-color 0.18s ease; }
-    .app-card-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; filter: saturate(0.95); }
-    .app-card-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,0.72) 100%); z-index: 2; opacity: 0; transition: opacity 0.18s ease; }
-    .app-card-content { position: relative; z-index: 3; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; padding: 10px 12px; gap: 4px; }
-
-    .app-icon-wrapper { width: 30px; height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.35); transition: opacity 0.15s ease; }
-    .app-icon-wrapper svg, .app-icon-wrapper .icon { width: 17px; height: 17px; }
-    .app-icon-wrapper img { width: 18px; height: 18px; object-fit: contain; }
-
-    .app-card-text { display: flex; flex-direction: column; gap: 1px; opacity: 0; transform: translateY(4px); transition: opacity 0.18s ease, transform 0.18s ease; }
-    .app-name { font-size: 14px; font-weight: 600; letter-spacing: -0.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .app-subtitle { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.68); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .app-card.focused { transform: translateY(-14px) scale(1.12); border-color: transparent; outline: 3px solid var(--focus-ring); outline-offset: 2px; box-shadow: 0 0 20px var(--card-glow, rgba(0, 240, 255, 0.45)), 0 18px 34px rgba(0, 0, 0, 0.55); z-index: 5; }
-    .app-card.wordmark {background:linear-gradient(135deg,var(--card-glow),#121724)}
-    .wordmark .app-card-text {opacity:1;transform:none}
-    .wordmark .app-name {font-size:20px;font-weight:750}
-    .wordmark .app-card-content {justify-content:center;align-items:center;text-align:center}
-    .wordmark .app-icon-wrapper,.wordmark .app-subtitle {display:none}
-    .app-card.focused .app-card-scrim { opacity: 1; }
-    .app-card.focused .app-card-text { opacity: 1; transform: translateY(0); }
-    .app-card.launching { animation: launch-pop 0.35s ease forwards; }
-    @keyframes launch-pop { 0% { transform: translateY(-14px) scale(1.12); } 50% { transform: translateY(-14px) scale(1.04); filter: brightness(1.4); } 100% { transform: translateY(-14px) scale(1.12); } }
-
-    .app-card-add { flex: 0 0 140px; height: 118px; border: 1.5px dashed var(--border-subtle) !important; background: rgba(255, 255, 255, 0.02) !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
-    .app-card-add .add-plus-circle { width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; transition: all 0.15s ease; }
-    .app-card-add .add-plus-circle .icon { width: 16px; height: 16px; }
-    .app-card-add .add-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
-    @keyframes shimmer {
-      0% { background-position: -200% 0; }
-      100% { background-position: 200% 0; }
-    }
-    .app-card-add.focused { transform: translateY(-14px) scale(1.1); border: 1.5px solid var(--focus-ring) !important; background: linear-gradient(90deg, transparent, rgba(0,240,255,0.3), transparent) !important; background-size: 200% 100% !important; animation: shimmer 2s infinite; outline: 3px solid var(--focus-ring); outline-offset: 2px; box-shadow: 0 18px 34px rgba(0, 0, 0, 0.55); }
-    .app-card-add.focused .add-plus-circle { background: var(--accent-active); color: #fff; transform: scale(1.06); }
-
-    .utility-bar { display: flex; align-items: center; gap: 10px; padding: 2px; }
-    .util-card { flex: 1; height: 46px; background: var(--surface-1); border: 1px solid transparent; border-radius: var(--r-sm); display: flex; align-items: center; justify-content: center; gap: 9px; padding: 0 14px; transition: all 0.15s var(--ease-spring); }
-    .util-card .icon { width: 17px; height: 17px; color: var(--ink-2); }
-    .util-label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); letter-spacing: 0.1px; }
-    .util-card.focused { transform: translateY(-3px); background: var(--surface-2); border-color: var(--focus-ring); outline: 2px solid var(--focus-ring); outline-offset: 1px; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5); }
-    .util-card.focused .icon { color: #ffffff; }
-    .util-card.focused .util-label { color: #ffffff; }
-
-    .footer-guide { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 4px; margin-top: 2px; }
-    .guide-legend { display: flex; align-items: center; gap: 20px; }
-    .guide-item { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
-    .guide-key { background: var(--surface-2); padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 700; color: var(--ink-2); }
-    .guide-author { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.22); letter-spacing: 0.4px; }
-
-    .modal-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(4, 5, 8, 0.82); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.25s var(--ease-spring); }
-    .modal-overlay.active { opacity: 1; pointer-events: auto; }
-    .modal-card { background: #17191f; border: 1px solid var(--border-subtle); border-radius: var(--r-lg); padding: 38px 44px; max-width: 620px; width: 90%; text-align: center; display: flex; flex-direction: column; align-items: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7); transform: scale(0.95); transition: transform 0.25s var(--ease-spring); }
-    .modal-overlay.active .modal-card { transform: scale(1); }
-
-    .qr-header-tag { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--accent-active); margin-bottom: var(--sp-2); }
-    .qr-modal-title { font-size: 26px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: var(--sp-2); }
-    .qr-modal-subtitle { font-size: 15px; color: var(--ink-2); line-height: 1.4; margin-bottom: var(--sp-5); max-width: 480px; }
-    .qr-frame { background: #ffffff; padding: 14px; border-radius: var(--r-md); margin-bottom: var(--sp-4); width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; }
-    .qr-frame img { width: 100%; height: 100%; display: block; }
-    .qr-url-pill { display: inline-flex; align-items: center; gap: var(--sp-2); background: var(--surface-2); padding: 8px 18px; border-radius: 20px; font-size: 15px; font-weight: 600; margin-bottom: var(--sp-5); font-family: monospace; }
-    .modal-dismiss-hint { font-size: 13px; font-weight: 500; color: var(--ink-3); display: flex; align-items: center; gap: var(--sp-2); }
-
-    .add-form-container { width: 100%; display: flex; flex-direction: column; gap: var(--sp-4); text-align: left; }
-    .form-group { display: flex; flex-direction: column; gap: 6px; }
-    .form-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
-    .input-with-button { display: flex; gap: var(--sp-2); }
-    .tv-input { flex: 1; height: 44px; background: var(--surface-2); border: 1.5px solid var(--border-subtle); border-radius: var(--r-sm); padding: 0 14px; font-size: 15px; color: #ffffff; font-family: var(--font-stack); outline: none; transition: all 0.15s ease; }
-    .tv-input:focus, .tv-input.active-field { border-color: var(--focus-ring); background: rgba(255, 255, 255, 0.10); }
-
-    .tv-action-btn { height: 44px; padding: 0 18px; background: rgba(20, 140, 255, 0.16); border: 1.5px solid var(--accent-active); border-radius: var(--r-sm); color: var(--accent-active); font-size: 13px; font-weight: 700; letter-spacing: 0.2px; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.15s ease; }
-    .tv-action-btn:focus, .tv-action-btn.active-field { background: var(--accent-active); color: #fff; }
-
-    .preview-section { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
-    .preview-label { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; color: var(--ink-3); }
-    .preview-card { width: 100% !important; height: 110px !important; align-self: center; }
-
-    .form-btn-row { display: flex; gap: var(--sp-3); margin-top: var(--sp-2); }
-    .tv-btn { flex: 1; height: 46px; border-radius: var(--r-sm); font-size: 15px; font-weight: 700; border: 1.5px solid transparent; display: flex; align-items: center; justify-content: center; transition: all 0.15s ease; }
-    .tv-btn-cancel { background: var(--surface-2); color: #ffffff; }
-    .tv-btn-cancel:focus, .tv-btn-cancel.active-field { border-color: #ffffff; background: rgba(255, 255, 255, 0.16); }
-    .tv-btn-save { background: var(--accent-active); color: #ffffff; }
-    .tv-btn-save:focus, .tv-btn-save.active-field { border-color: #ffffff; box-shadow: 0 0 0 3px rgba(20, 140, 255, 0.35); }
-
-    #screensaver { position: fixed; inset: 0; z-index: 900; background: #020305; opacity: 0; pointer-events: none; transition: opacity 1.2s ease-in-out; overflow: hidden; }
-    #screensaver.active { opacity: 1; pointer-events: auto; }
-    @keyframes kenBurns {
-      0% { transform: scale(1); }
-      100% { transform: scale(1.08); }
-    }
-    .saver-bg-slide { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transform: scale(1.04); transition: opacity 2s ease-in-out; z-index: 1; filter: brightness(0.8); }
-    .saver-bg-slide.visible { opacity: 1; animation: kenBurns 60s ease-in-out infinite alternate; }
-    .saver-vignette { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(2, 3, 5, 0.1) 0%, rgba(2, 3, 5, 0.7) 100%); z-index: 2; }
-
-    .saver-content { position: absolute; z-index: 3; display: flex; flex-direction: column; transition: top 1.2s var(--ease-spring), bottom 1.2s var(--ease-spring), left 1.2s var(--ease-spring), right 1.2s var(--ease-spring); }
-    .quad-top-left { top: 10%; left: 8%; bottom: auto; right: auto; align-items: flex-start; text-align: left; }
-    .quad-top-right { top: 10%; right: 8%; bottom: auto; left: auto; align-items: flex-end; text-align: right; }
-    .quad-bottom-right { bottom: 12%; right: 8%; top: auto; left: auto; align-items: flex-end; text-align: right; }
-    .quad-bottom-left { bottom: 12%; left: 8%; top: auto; right: auto; align-items: flex-start; text-align: left; }
-
-    .saver-badge { font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); margin-bottom: var(--sp-3); }
-    .saver-clock { font-size: 96px; font-weight: 200; letter-spacing: -1px; line-height: 1; margin-bottom: var(--sp-2); }
-    .saver-date { font-size: 22px; font-weight: 400; color: rgba(255, 255, 255, 0.75); letter-spacing: 0.3px; margin-bottom: var(--sp-5); }
-    .saver-prompt { display: flex; align-items: center; gap: var(--sp-2); font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.5); }
-
-    .toast-overlay { position: fixed; bottom: 50px; left: 50%; transform: translateX(-50%) translateY(24px); background: rgba(20, 22, 28, 0.96); border: 1px solid var(--border-subtle); border-radius: 30px; padding: 13px 28px; display: flex; align-items: center; gap: var(--sp-3); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6); opacity: 0; pointer-events: none; z-index: 2000; transition: all 0.3s var(--ease-spring); }
-    .toast-overlay.active { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .toast-spinner { width: 18px; height: 18px; border: 2.5px solid rgba(255, 255, 255, 0.2); border-top-color: var(--accent-active); border-radius: 50%; animation: spin 0.8s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .toast-text { font-size: 15px; font-weight: 600; }
+    :root {color-scheme:dark;--ink:#f5f5f7;--muted:#9a9ca6;--edge:5.6vw;--gap:1.6vw}
+    * {box-sizing:border-box;scrollbar-width:none;-webkit-tap-highlight-color:transparent}
+    *::-webkit-scrollbar {display:none}
+    body {margin:0;overflow:hidden;background:#121316;color:var(--ink);font:clamp(17px,1.25vw,32px)/1.4 "Segoe UI",sans-serif}
+    h1,h2,p {margin:0}
+    button,input,summary {color:inherit;font:inherit}
+    button,summary {cursor:pointer}
+    button,input {background:#ffffff0e;border:1px solid #ffffff1c;border-radius:1em;padding:.65em 1.1em}
+    button {font-weight:550}
+    button:hover {background:#ffffff18}
+    button:focus-visible,summary:focus-visible,input:focus-visible,.active-field {outline:3px solid white;outline-offset:4px}
+    .tv-shell {height:100dvh;display:flex;flex-direction:column;padding:4.8vh var(--edge) 8vh;isolation:isolate}
+    #ambient-glow {position:absolute;inset:0;z-index:-1;opacity:.22;mask-image:radial-gradient(ellipse 66% 86% at 77% 32%,black,transparent);transition:background-color .7s}
+    header,nav,.brand,.actions,.util-card,.row {display:flex;align-items:center;gap:.75em}
+    header {gap:1.5em}
+    .brand {font-size:1.42em;font-weight:700;letter-spacing:-.04em;gap:.42em;white-space:nowrap}
+    .brand svg,.util-card svg {width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    #ws-status-text,.subtle,.app-label {color:var(--muted)}
+    .status-dot {width:.42em;height:.42em;border-radius:100%;background:var(--muted)}
+    .connected-phone {background:#b9d7be}
+    nav {margin-left:auto;gap:.55em}
+    .util-card {border-radius:3em;gap:.55em;padding:.58em 1em}
+    .util-card.focused {color:#121316;background:var(--ink);outline:none}
+    #ambient-clock {font-weight:600;font-size:1.25em;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .hero {flex:1;position:relative;min-height:0;display:flex;align-items:end;padding-bottom:7vh}
+    .hero-copy {z-index:1;max-width:52%;padding-bottom:1vh}
+    h1 {font-size:clamp(44px,3.65vw,112px);line-height:1.12;letter-spacing:-.035em;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    #hero-desc {font-size:1.12em;max-width:35em;color:#c7c6ca;margin-top:.8em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    #hero-art {position:absolute;right:1%;top:6%;bottom:5%;width:46%;display:grid;place-items:center;pointer-events:none}
+    #hero-art img {position:absolute;width:100%;height:100%;object-fit:cover;mask-image:radial-gradient(ellipse closest-side,#000 42%,transparent)}
+    #hero-art .logo {font-size:5.4vw;filter:drop-shadow(0 .28em .28em #0004)}
+    .shelf {margin:0 calc(-1 * var(--edge));overflow:clip;padding:3vh 0 2vh}
+    #app-track {display:flex;gap:var(--gap);padding:0 var(--edge);transition:transform .28s cubic-bezier(.22,1,.36,1)}
+    .app-slot {cursor:pointer;flex:0 0 calc((100% - 4 * var(--gap))/5);display:flex;min-width:0;flex-direction:column;gap:1em;padding:0;background:none;border:none;outline:none}
+    .app-slot:hover,.app-slot:focus-visible {background:none;outline:none}
+    .app-card {width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:clamp(14px,1.05vw,36px);position:relative;display:grid;place-items:center;background:#222429;transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .22s ease}
+    .app-slot.focused {z-index:1}
+    .app-slot:focus {outline:none}
+    .app-slot.focused .app-card {transform:scale(1.07);outline:3px solid white;outline-offset:4px;box-shadow:0 24px 48px #000a}
+    .app-label {position:relative;width:100%;font-size:clamp(20px,1.5vw,44px);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+    .app-slot.focused .app-label {color:white;font-weight:600}
+    .app-card img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .logo {overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;gap:.24em;max-width:92%;font-size:1.85vw;letter-spacing:-.055em;line-height:1.05;text-align:center;font-weight:750;color:white}
+    .logo svg {width:1.5em;height:1.5em;flex:none}
+    .youtube {background:#fafafa}.youtube .logo {color:#141414}
+    .netflix {background:#090909}.netflix .logo {color:#ed1323;font-family:Impact,"Arial Black",sans-serif;letter-spacing:.015em;font-size:2.35vw}
+    .hotstar {background:linear-gradient(135deg,#1444b5,#6225bb 50%,#ac195f)}
+    .airtelxstream {background:linear-gradient(145deg,#ed3937,#960d24)}
+    .zee5 {background:#08080b}.zee5 .logo {border-radius:50%;width:2.95em;height:2.95em;border:.1em solid white;box-shadow:0 0 0 .09em #ed358e,0 0 0 .17em #ed992e,0 0 0 .25em #76bcb1}
+    .netmirror {background:linear-gradient(135deg,#133537,#1b6865)}
+    .local .logo {font-size:2.75vw}
+    .local {background:linear-gradient(130deg,#5f5148,#332f30)}
+    .modal-overlay,#screensaver {position:fixed;inset:0;background:#06070ad9;display:none;align-items:center;justify-content:center;z-index:3}
+    .modal-overlay.active,#screensaver.active {display:flex}
+    .sheet {width:min(92vw,32em);padding:2em;border-radius:1.5em;background:#202124;max-height:94vh;overflow:auto;box-shadow:0 2em 5em #0008}
+    .sheet>*+* {margin-top:1em}
+    .sheet h2 {font-size:1.6em;letter-spacing:-.03em}
+    .sheet button,.sheet input:not([type=checkbox]) {border-radius:.7em}
+    .sheet input:not([type=checkbox]) {min-width:0;width:100%}
+    .sheet input[type=checkbox] {width:1.1em;height:1.1em;accent-color:white}
+    .sheet label,.sheet summary {display:block;margin:.6em 0}
+    .sheet summary {display:list-item}
+    .actions {justify-content:flex-end}
+    .primary {background:var(--ink);color:#121316}.primary:hover {background:white}
+    .pair {width:min(94vw,48em);display:grid;grid-template-columns: .9fr 1.1fr;align-items:center;gap:2em}
+    .pair>* {margin:0}.pair img {width:100%;aspect-ratio:1;background:white;border-radius:1em;padding:.6em}
+    .pair section>*+* {margin-top:.55em}
+    #app-pin {display:block;font-size:2em;letter-spacing:.06em}
+    #settings-list {display:grid;gap:.75em}
+    #settings-list button {text-align:left}
+    #screensaver {background:#17181a;z-index:5}
+    .saver-bg-slide {position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 2s}
+    .saver-bg-slide.visible {opacity:.62}
+    #saver-content-box {position:absolute;text-shadow:0 3px 12px #000}
+    [class*=quad-top] {top:10%}[class*=quad-bottom] {bottom:10%}[class*=-left] {left:8%}[class*=-right] {right:8%}
+    #saver-clock {font-size:6vw;font-weight:600}
+    #launch-toast {display:none;position:fixed;bottom:2vh;left:50%;transform:translateX(-50%);background:#292a2e;border-radius:2em;padding:.6em 1.3em;z-index:6}
+    #launch-toast.active {display:block}
+    @media(max-width:1050px){header .row {display:none}.app-slot {flex-basis:calc((100% - 3 * var(--gap))/4)}.logo {font-size:2.25vw}}
+    @media(max-width:780px){header {flex-wrap:wrap;gap:.6em}nav {order:3;width:100%;justify-content:center}#ambient-clock {margin-left:auto}.util-card {padding:.45em .65em}.util-card svg {display:none}.app-slot {flex-basis:calc((100% - 2 * var(--gap))/3)}.logo {font-size:3.2vw}.pair {display:block}.pair img {width:38%;display:block;margin:auto}.hero-copy {max-width:67%}#hero-art {width:32%}h1 {font-size:34px}}
+    @media(max-height:560px){.tv-shell {padding-block:3vh}.hero {padding-bottom:2vh}#hero-desc {-webkit-line-clamp:2}.shelf {padding-top:20px}.app-slot {gap:12px}}
+    @media(prefers-reduced-motion:reduce){* {transition:none!important}}
   </style>
 </head>
 <body>
-
-  <div id="ambient-canvas-layer">
-    <div class="ambient-glow-mesh" id="ambient-glow"></div>
-    <div class="ambient-grid-overlay"></div>
-  </div>
-
-  <div class="tv-shell">
-
-    <header class="header-bar">
-      <div class="brand-cluster">
-        <div class="brand-logo-icon"><svg class="icon icon-filled" viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg></div>
-        <div class="brand-title">MOM TV <span class="brand-badge">SMART HUB</span></div>
-      </div>
-
-      <div class="header-center-info">
-        <div class="status-badge" id="ws-status-badge">
-          <div class="status-dot" id="ws-status-dot"></div>
-          <span class="status-label" id="ws-status-text">Remote Ready</span>
-        </div>
-        <button class="btn-qr-pair" id="btn-qr-trigger" onclick="TVLauncher.qrModal.open()">
-          <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><line x1="14" y1="14" x2="14" y2="21"/><line x1="21" y1="14" x2="21" y2="21"/><line x1="14" y1="17.5" x2="21" y2="17.5"/></svg>
-          <span>Connect Phone</span>
-        </button>
-      </div>
-
-      <div class="clock-cluster">
-        <div class="ambient-clock" id="ambient-clock">10:45 <span class="ampm">AM</span></div>
-        <div class="ambient-date" id="ambient-date">Loading...</div>
-      </div>
-    </header>
-
-    <section class="hero-spotlight" id="hero-banner">
-      <div class="hero-content" id="hero-content">
-        <div class="hero-category-chip" id="hero-category">STREAMING ENTERTAINMENT</div>
-        <h1 class="hero-title" id="hero-title">YouTube TV</h1>
-        <p class="hero-description" id="hero-description">Watch favorite music, shows, recipe channels, bhajans, and live events.</p>
-        <div class="hero-meta-row" id="hero-meta"></div>
-      </div>
-      <div class="hero-cta"><span class="keycap-icon">OK</span><span class="cta-text">Press to open</span></div>
+<main class="tv-shell">
+  <div id="ambient-glow"></div>
+  <header>
+    <div class="brand"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="15" rx="4"/><path d="m10 9 5 3-5 3zM9 22h6"/></svg>MOM TV</div>
+    <div class="row"><span class="status-dot" id="ws-status-dot"></span><span id="ws-status-text">Connecting…</span></div>
+    <nav>
+      <button class="util-card" id="btn-qr-trigger">Pair Phone</button>
+      <button class="util-card"><svg id="mute-icon" viewBox="0 0 24 24"></svg><span id="mute-label">Mute</span></button>
+      <button class="util-card"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>Settings</button>
+    </nav>
+    <div id="ambient-clock"></div>
+  </header>
+  <section class="hero"><div class="hero-copy" aria-live="polite"><h1 id="hero-title"></h1><p id="hero-desc"></p></div><div id="hero-art" aria-hidden="true"></div></section>
+  <section class="shelf" aria-label="Apps"><div id="app-track"></div></section>
+</main>
+<div class="modal-overlay" id="settings-modal" role="dialog" aria-modal="true">
+  <div class="sheet"><h2 id="settings-title">Settings</h2><div id="settings-list"></div></div>
+</div>
+<div class="modal-overlay" id="qr-modal" role="dialog" aria-modal="true">
+  <div class="sheet pair"><img id="qr-image" alt="Pairing QR code">
+    <section><h2>Pair your phone</h2><p>Scan the code or enter this PIN in MOM TV.</p>
+      <strong id="app-pin"></strong><div id="host-id"></div><div class="subtle" id="qr-url-text"></div>
+      <details id="desktop-pairing" hidden><summary>Advanced</summary>
+        <label><input type="checkbox" id="desktop-pairing-check"> Allow Windows control and Live Screen</label>
+      </details>
+      <button class="primary" id="close-pair">Done</button>
     </section>
-
-    <section class="shelf-container">
-      <div class="shelf-header">
-        <div class="shelf-title">Apps</div>
-        <div class="shelf-hint">&#9664; &#9654; to browse</div>
-      </div>
-      <div class="app-track" id="app-track"></div>
-    </section>
-
-    <section class="utility-bar" id="utility-bar">
-      <div class="util-card" data-index="0" data-row="1" data-col="0" data-action="qr"
-           data-title="Pair Phone Remote" data-category="SYSTEM"
-           data-desc="Scan the pairing QR code to control MOM TV from a phone.">
-        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><line x1="14" y1="14" x2="14" y2="21"/><line x1="21" y1="14" x2="21" y2="21"/><line x1="14" y1="17.5" x2="21" y2="17.5"/></svg>
-        <span class="util-label">Pair Remote</span>
-      </div>
-
-      <div class="util-card" data-index="1" data-row="1" data-col="1" data-action="add_website"
-           data-title="Add Custom Website" data-category="SYSTEM"
-           data-desc="Add any OTT, news, recipe, or blog website with automatic poster metadata.">
-        <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        <span class="util-label">Add Website</span>
-      </div>
-
-      <div class="util-card" data-index="2" data-row="1" data-col="2" data-action="screensaver"
-           data-title="Ambient Mode" data-category="SYSTEM"
-           data-desc="Enter Ambient Mode with rotating scenery and OLED burn-in protection.">
-        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18"/></svg>
-        <span class="util-label">Ambient Mode</span>
-      </div>
-
-      <div class="util-card" data-index="3" data-row="1" data-col="3" data-action="mute"
-           data-title="Mute TV Audio" data-category="SYSTEM"
-           data-desc="Instantly mute or unmute TV audio system volume.">
-        <svg class="icon" id="mute-icon" viewBox="0 0 24 24"><polygon points="4,9 8,9 12,5 12,19 8,15 4,15" fill="currentColor" stroke="none"/><path d="M16 8a5 5 0 0 1 0 8"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
-        <span class="util-label" id="mute-label">Mute Audio</span>
-      </div>
-
-      <div class="util-card" data-index="4" data-row="1" data-col="4" data-action="reload"
-           data-title="Refresh Launcher" data-category="SYSTEM"
-           data-desc="Reload the MOM TV Smart Hub interface.">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M20 20v-6h-6"/><path d="M5 15a8 8 0 0 0 14 3l1-2M19 9a8 8 0 0 0-14-3l-1 2"/></svg>
-        <span class="util-label">Refresh</span>
-      </div>
-
-      <div class="util-card" data-index="5" data-row="1" data-col="5" data-action="exit_windows"
-           data-title="Exit to Windows" data-category="SYSTEM"
-           data-desc="Close Kiosk mode and restore normal Windows desktop.">
-        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="8" rx="1"/><rect x="13" y="4" width="8" height="8" rx="1"/><rect x="3" y="14" width="8" height="6" rx="1"/><rect x="13" y="12" width="8" height="8" rx="1"/></svg>
-        <span class="util-label">Exit to Windows</span>
-      </div>
-    </section>
-
-    <footer class="footer-guide">
-      <div class="guide-legend">
-        <div class="guide-item"><span class="guide-key">&#9650;&#9660;&#9664;&#9654;</span> Navigate</div>
-        <div class="guide-item"><span class="guide-key">OK</span> Open</div>
-        <div class="guide-item"><span class="guide-key">Q</span> Pair</div>
-        <div class="guide-item"><span class="guide-key">S</span> Ambient</div>
-        <div class="guide-item"><span class="guide-key">Back</span> Close</div>
-      </div>
-      <div class="guide-author">MOM TV 2.0 &bull; SMART HUB</div>
-    </footer>
   </div>
-
-  <!-- PAIRING MODAL -->
-  <div class="modal-overlay" id="qr-modal" onclick="TVLauncher.qrModal.close()">
-    <div class="modal-card" onclick="event.stopPropagation()">
-      <div class="qr-header-tag">INSTANT PHONE PAIRING</div>
-      <h2 class="qr-modal-title">Connect Phone Remote</h2>
-      <p class="qr-modal-subtitle">In MOM TV, check the laptop ID and enter the code once. Or scan for browser access.</p>
-      <label id="desktop-pairing" hidden><input type="checkbox" id="desktop-pairing-check"> Allow Windows control and Live Screen</label>
-      <div class="qr-frame"><img id="qr-image" alt="Pairing QR Code"  /></div>
-      <span id="host-id" style="font-family:monospace;margin-bottom:6px"></span><strong id="app-pin" style="font-size:26px;letter-spacing:4px;margin-bottom:10px"></strong><div class="qr-url-pill" id="qr-url-text">http://127.0.0.1:8765</div>
-      <div class="modal-dismiss-hint"><span class="keycap-icon">OK</span> or <span class="keycap-icon">ESC</span> to return</div>
-    </div>
+</div>
+<div class="modal-overlay" id="add-website-modal" role="dialog" aria-modal="true">
+  <div class="sheet"><h2>Add website</h2>
+    <label for="custom-url-input">Website address</label>
+    <div class="row"><input id="custom-url-input" type="url" placeholder="https://"><button id="btn-fetch-preview">Autofill</button></div>
+    <label for="custom-name-input">Name</label><input id="custom-name-input" placeholder="Website name">
+    <div class="actions"><button id="btn-cancel-custom">Cancel</button><button class="primary" id="btn-save-custom">Save</button></div>
   </div>
-
-  <!-- ADD WEBSITE MODAL -->
-  <div class="modal-overlay" id="add-website-modal" onclick="TVLauncher.addWebsite.close()">
-    <div class="modal-card" style="max-width: 640px;" onclick="event.stopPropagation()">
-      <div class="qr-header-tag">CUSTOM CHANNELS</div>
-      <h2 class="qr-modal-title">Add Any Website</h2>
-      <p class="qr-modal-subtitle">Enter a website URL — MOM TV fetches its poster, icon, and title automatically.</p>
-
-      <div class="add-form-container">
-        <div class="form-group">
-          <label class="form-label" for="custom-url-input">Website URL or Address</label>
-          <div class="input-with-button">
-            <input type="text" id="custom-url-input" class="tv-input" placeholder="e.g. hotstar.com or wikipedia.org" autocomplete="off" />
-            <button id="btn-fetch-preview" class="tv-action-btn" type="button" onclick="TVLauncher.addWebsite.autoFetch()"><span>Auto-Fetch</span></button>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="custom-name-input">Display Name</label>
-          <input type="text" id="custom-name-input" class="tv-input" placeholder="e.g. Wikipedia" autocomplete="off" />
-        </div>
-
-        <div class="preview-section">
-          <div class="preview-label">PREVIEW</div>
-          <div id="custom-preview-card" class="app-card focused preview-card" style="--card-accent: #148CFF; --card-glow: rgba(20, 140, 255, 0.35);">
-            <img id="preview-poster" class="app-card-poster" src="" style="display:none;" />
-            <div class="app-card-scrim" style="opacity:1;"></div>
-            <div class="app-card-content">
-              <div class="app-icon-wrapper" id="preview-icon-wrapper">
-                <svg class="icon" id="preview-icon-fallback" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/></svg>
-                <img id="preview-icon-img" src="" style="display:none; width: 18px; height: 18px; object-fit: contain;" />
-              </div>
-              <div class="app-card-text" style="opacity:1; transform:none;">
-                <div class="app-name" id="preview-name">New Channel</div>
-                <div class="app-subtitle" id="preview-sub">Web Application</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="form-btn-row">
-          <button id="btn-cancel-custom" class="tv-btn tv-btn-cancel" type="button" onclick="TVLauncher.addWebsite.close()">Cancel</button>
-          <button id="btn-save-custom" class="tv-btn tv-btn-save" type="button" onclick="TVLauncher.addWebsite.save()">Save to MOM TV</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- AMBIENT SCREENSAVER -->
-  <div id="screensaver">
-    <div id="saver-slide-1" class="saver-bg-slide visible"></div>
-    <div id="saver-slide-2" class="saver-bg-slide"></div>
-    <div class="saver-vignette"></div>
-    <div class="saver-content quad-top-left" id="saver-content-box">
-      <div class="saver-badge">MOM TV &bull; AMBIENT MODE</div>
-      <div class="saver-clock" id="saver-clock">10:45</div>
-      <div class="saver-date" id="saver-date">Tuesday, September 22</div>
-      <div class="saver-prompt"><span>&bull;</span> Press any button to wake</div>
-    </div>
-  </div>
-
-  <div class="toast-overlay" id="launch-toast">
-    <div class="toast-spinner"></div>
-    <div class="toast-text" id="toast-text">Launching YouTube TV...</div>
-  </div>
-
+</div>
+<div id="screensaver"><div id="saver-slide-1" class="saver-bg-slide visible"></div><div id="saver-slide-2" class="saver-bg-slide"></div>
+  <div id="saver-content-box" class="quad-top-left"><div id="saver-clock"></div><div id="saver-date"></div></div>
+</div>
+<div id="launch-toast" role="status"><span id="toast-text"></span></div>
   <script src="/remote-input.js"></script>
   <script>
-  /**
-   * TVLauncher — 10-foot Smart Hub controller.
-   * Row 0 is the app shelf, row 1 is the utility bar; arrow keys move a single
-   * (row, col) cursor between them, OK/Enter runs whatever is data-action'd.
-   */
   const TVLauncher = (() => {
 
     function authHeaders(extra = {}) { return extra; }
 
     const state = {
       activeRow: 0,
-      activeCol: 0,
       isQrModalOpen: false,
       isAddModalOpen: false,
-      addModalFieldIdx: 0,
       isScreensaver: false,
       isMuted: false,
       apps: []
@@ -476,24 +216,7 @@
 
     const BRAND_ICONS = {
       youtube: (c) => `<svg viewBox="0 0 24 24" fill="${c}"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>`,
-      netflix: (c) => `<svg viewBox="0 0 24 24" fill="${c}"><path d="M5.398 0v24c1.17-.468 2.37-.899 3.597-1.293V0H5.398zm9.605 0v19.467c1.23.367 2.43.766 3.599 1.199V0h-3.599zM8.995 0v1.734l6.008 17.587V0H8.995z"/></svg>`,
-      hotstar: () => `<svg viewBox="0 0 24 24" fill="#F4C542"><path d="M12 2l2.9 6.6L22 9.2l-5.3 4.7 1.6 7.1L12 17.3 5.7 21l1.6-7.1L2 9.2l7.1-.6L12 2z"/></svg>`,
-      prime: (c) => `<svg viewBox="0 0 24 24" fill="${c}"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/></svg>`
     };
-    const GLOBE_ICON = (c) => `<svg class="icon" viewBox="0 0 24 24" stroke="${c}"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/></svg>`;
-
-    function escapeText(value) {
-      return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-    }
-
-    function appIconHtml(iconKey, accent) {
-      const col = /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#148CFF';
-      if (iconKey === 'bhajans') return '<span style="font-size:18px;">🪔</span>'; // deliberate cultural accent, not UI chrome
-      if (Object.hasOwn(BRAND_ICONS, iconKey)) return BRAND_ICONS[iconKey](col);
-      if (iconKey && /^https?:\/\//.test(iconKey)) return `<img src="${escapeText(iconKey)}" alt="" onerror="this.hidden=true">`;
-      return GLOBE_ICON(col);
-    }
-
     const DEFAULT_FALLBACK_APPS = [{
       id: 'youtube', name: 'YouTube TV', app: 'youtube', url: 'https://www.youtube.com/tv',
       poster: 'https://www.gstatic.com/marketing-cms/assets/images/96/ff/14b02dc0467e8875e062e9565cbd/external-icon-core-1.png=n-w1860-h1047-fcrop64=1,00000000ffffffff-rw',
@@ -516,142 +239,123 @@
       renderApps(DEFAULT_FALLBACK_APPS);
     }
 
+    const byId = id => document.getElementById(id);
+    const LOCAL = {id:'local',name:'Local videos',description:'Choose videos or a folder on this laptop to play in Aethvyr.',accent:'#ddb38b'};
+    const descriptions = {
+      youtube:'Music, recipes, bhajans and live events on YouTube.',
+      hotstar:'Stream movies, series and live sports.',
+      airtelxstream:'Explore movies and shows across streaming services.',
+      zee5:'Watch movies, TV shows and original series.',
+      netflix:'Browse films, series and documentaries.',
+      netmirror:'Browse movies and shows on NetMirror.'
+    };
+    function logo(app) {
+      const mark = document.createElement('span');
+      mark.className = 'logo';
+      mark.textContent = app.id === 'netflix' ? 'NETFLIX' : app.name;
+      if (app.id === 'youtube') mark.innerHTML = BRAND_ICONS.youtube('#f00') + 'YouTube';
+      if (app.id === 'local') mark.innerHTML = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13a4 4 0 0 1 4-4h11l5 5h14a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path fill="currentColor" d="m21 21 9 5-9 5z"/></svg>';
+      return mark;
+    }
+    function poster(src) {
+      const img = new Image();
+      img.alt = '';
+      img.onerror = () => img.remove();
+      img.src = src;
+      return img;
+    }
     function renderApps(apps) {
-      state.apps = apps;
-      const track = document.getElementById('app-track');
-      track.innerHTML = '';
-
-      apps.forEach((app, idx) => {
-        const card = document.createElement('div');
-        card.className = app.poster ? 'app-card' : 'app-card wordmark';
-        Object.assign(card.dataset, {
-          index: idx, row: '0', col: idx,
-          app: app.app || app.id || `app_${idx}`,
-          target: app.url || app.target || '',
-          title: app.name || 'Application',
-          category: (app.category || 'ENTERTAINMENT').toUpperCase(),
-          desc: app.description || `Browse and watch ${app.name}`,
-          accent: app.accent || '#148CFF',
-          glow: app.glow || 'rgba(20, 140, 255, 0.35)'
-        });
-        card.style.setProperty('--card-accent', card.dataset.accent);
-        card.style.setProperty('--card-glow', card.dataset.glow);
-
-        const posterHtml = app.poster ? `<img class="app-card-poster" src="${escapeText(app.poster)}" alt="${escapeText(app.name)}" onerror="this.style.display='none'">` : '';
-        card.innerHTML = `
-          ${posterHtml}
-          <div class="app-card-scrim"></div>
-          <div class="app-card-content">
-            <div class="app-icon-wrapper">${appIconHtml(app.icon || app.app, app.accent)}</div>
-            <div class="app-card-text">
-              <div class="app-name">${escapeText(app.name)}</div>
-              <div class="app-subtitle">${escapeText(app.category || 'Channel')}</div>
-            </div>
-          </div>`;
-
-        card.addEventListener('pointerenter', () => { state.activeRow = 0; state.activeCol = idx; Nav.updateFocus(); });
-        card.addEventListener('click', () => { state.activeRow = 0; state.activeCol = idx; Nav.executeSelection(); });
-        track.appendChild(card);
+      state.apps = [...apps];
+      state.apps.splice(1,0,LOCAL);
+      const track = byId('app-track');
+      appCards = state.apps.map((app, idx) => {
+        const slot = document.createElement('button');
+        slot.className = 'app-slot';
+        const card = document.createElement('span');
+        card.className = 'app-card';
+        card.setAttribute('aria-hidden','true');
+        if (Object.hasOwn(descriptions,app.id) || app === LOCAL) card.classList.add(app.id);
+        card.append(logo(app));
+        if (app.poster) {
+          const image = poster(app.poster);
+          image.onload = () => card.firstChild.remove();
+          card.append(image);
+        }
+        const title = document.createElement('span');
+        title.className = 'app-label';
+        title.textContent = app.name;
+        slot.append(card,title);
+        slot.onclick = () => {
+          if (app === LOCAL) return openLocal();
+          Launcher.launchApp(app.url, app.app || app.id, app.name, slot);
+        };
+        slot.onfocus = () => Nav.select(0,idx);
+        return slot;
       });
-
-      const addCol = apps.length;
-      const addCard = document.createElement('div');
-      addCard.className = 'app-card app-card-add';
-      Object.assign(addCard.dataset, {
-        index: addCol, row: '0', col: addCol, app: 'add_website',
-        title: 'Add Any Website', category: 'CUSTOM APPS',
-        desc: 'Add any OTT service, news channel, recipe site, or social feed.',
-        accent: '#148CFF', glow: 'rgba(20, 140, 255, 0.35)'
-      });
-      addCard.innerHTML = `<div class="add-plus-circle"><svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div><div class="add-label">Add Website</div>`;
-      addCard.addEventListener('pointerenter', () => { state.activeRow = 0; state.activeCol = addCol; Nav.updateFocus(); });
-      addCard.addEventListener('click', () => { state.activeRow = 0; state.activeCol = addCol; AddWebsite.open(); });
-      track.appendChild(addCard);
-
-      appCards = Array.from(document.querySelectorAll('.app-card'));
+      track.replaceChildren(...appCards);
       Nav.updateFocus();
     }
 
+    function openLocal() {
+      if (!ws?.send({cmd:'aethvyr_local'}, ack => {
+        if (ack.status !== 'ok') Launcher.showToast(ack.error?.message || 'Local player unavailable');
+      })) Launcher.showToast('Waiting for the laptop connection');
+    }
+
     const Nav = (() => {
-      const heroTitle = document.getElementById('hero-title');
-      const heroCategory = document.getElementById('hero-category');
-      const heroDescription = document.getElementById('hero-description');
-
-
+      let shelf = 0, header = 0, displayed;
+      function select(row,col) {
+        state.activeRow = row;
+        if (row) header = col;
+        else shelf = col;
+        updateFocus();
+      }
       function updateFocus() {
-        appCards.forEach(c => c.classList.remove('focused'));
-        utilCards.forEach(c => c.classList.remove('focused'));
-
-        const card = state.activeRow === 0 ? appCards[state.activeCol] : utilCards[state.activeCol];
-        if (!card) return;
-        card.classList.add('focused');
-
-        if (state.activeRow === 0) {
-          card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-          document.documentElement.style.setProperty('--accent-active', card.dataset.accent);
-          document.documentElement.style.setProperty('--glow-active', card.dataset.glow);
-        } else {
-          document.documentElement.style.setProperty('--accent-active', '#148CFF');
-          document.documentElement.style.setProperty('--glow-active', 'rgba(20, 140, 255, 0.25)');
+        shelf = Math.min(shelf,Math.max(0,appCards.length-1));
+        const selected = state.activeRow ? utilCards[header] : appCards[shelf];
+        for (const node of [...appCards,...utilCards]) {
+          node.classList.toggle('focused',node === selected);
+          node.tabIndex = node === selected ? 0 : -1;
         }
-
-        heroTitle.textContent = card.dataset.title || 'Untitled';
-        heroCategory.textContent = card.dataset.category || '';
-        heroDescription.textContent = card.dataset.desc || '';
-      }
-
-      function mapColumnAcrossRow(currentCol, currentLength, targetLength) {
-        return Math.max(0, Math.min(targetLength - 1, Math.round((currentCol / Math.max(1, currentLength - 1)) * Math.max(1, targetLength - 1))));
-      }
-
-      function step(direction) {
-        Screensaver.resetInactivityTimer();
-
-        if (state.isAddModalOpen) { AddWebsite.navigateFields(direction); return; }
-
-        if (state.activeRow === 0) {
-          if (direction === 'left') { if (state.activeCol > 0) { state.activeCol--; Audio.click(); } else Audio.thud(); }
-          else if (direction === 'right') { if (state.activeCol < appCards.length - 1) { state.activeCol++; Audio.click(); } else Audio.thud(); }
-          else if (direction === 'down') {
-            state.activeRow = 1;
-            state.activeCol = mapColumnAcrossRow(state.activeCol, appCards.length, utilCards.length);
-            Audio.click();
+        const app = state.apps[shelf];
+        if (app && displayed !== app) {
+          displayed = app;
+          byId('hero-title').textContent = app.name;
+          byId('hero-desc').textContent = descriptions[app.id] || app.description || app.url;
+          byId('ambient-glow').style.backgroundColor = app.accent || '#9a9ca6';
+          const art = byId('hero-art');
+          art.replaceChildren(logo(app));
+          if (app.poster && app.id !== 'youtube') {
+            const image = poster(app.poster);
+            image.onload = () => { if (art.contains(image)) art.replaceChildren(image); };
+            art.append(image);
           }
-        } else {
-          if (direction === 'left') { if (state.activeCol > 0) { state.activeCol--; Audio.click(); } else Audio.thud(); }
-          else if (direction === 'right') { if (state.activeCol < utilCards.length - 1) { state.activeCol++; Audio.click(); } else Audio.thud(); }
-          else if (direction === 'up') {
-            state.activeRow = 0;
-            state.activeCol = mapColumnAcrossRow(state.activeCol, utilCards.length, appCards.length);
-            Audio.click();
-          }
+        }
+        if (appCards.length > 1) {
+          const stride = appCards[1].offsetLeft - appCards[0].offsetLeft;
+          const width = byId('app-track').clientWidth - 2*appCards[0].offsetLeft;
+          const count = Math.max(1, Math.round(width/stride));
+          const start = Math.max(0,Math.min(shelf - Math.floor(count/2),appCards.length-count));
+          byId('app-track').parentElement.scrollLeft = 0;
+          byId('app-track').style.transform = 'translateX(' + (-start*stride) + 'px)';
+        }
+        if (!modal() && selected && document.activeElement !== selected) selected.focus({preventScroll:true});
+      }
+      function step(dir) {
+        Audio.click();
+        if (dir === 'up') state.activeRow = 1;
+        else if (dir === 'down') state.activeRow = 0;
+        else {
+          const delta = dir === 'right' ? 1 : -1;
+          if (state.activeRow) header = Math.max(0, Math.min(header+delta,utilCards.length-1));
+          else shelf = Math.max(0, Math.min(shelf+delta,appCards.length-1));
         }
         updateFocus();
       }
-
       function executeSelection() {
-        Screensaver.resetInactivityTimer();
-        if (state.isScreensaver) return Screensaver.dismiss();
-        if (state.isQrModalOpen) return QrModal.close();
-        if (state.isAddModalOpen) return AddWebsite.executeCurrentField();
-
-        if (state.activeRow === 0) {
-          const card = appCards[state.activeCol];
-          if (!card) return;
-          if (card.dataset.app === 'add_website') return AddWebsite.open();
-          Launcher.launchApp(card.dataset.target, card.dataset.app, card.dataset.title, card);
-        } else {
-          const util = utilCards[state.activeCol];
-          if (!util) return;
-          const actions = {
-            qr: QrModal.open, add_website: AddWebsite.open, screensaver: Screensaver.start,
-            mute: Launcher.toggleMute, reload: () => window.location.reload(), exit_windows: Launcher.exitToWindows
-          };
-          (actions[util.dataset.action] || (() => {}))();
-        }
+        (state.activeRow ? utilCards[header] : appCards[shelf])?.click();
       }
-
-      return { updateFocus, step, executeSelection };
+      return {step,updateFocus,select,executeSelection};
     })();
 
     const Launcher = (() => {
@@ -675,12 +379,12 @@
       }
 
       function toggleMute() {
+        if (!ws?.send({cmd:'volume',action:'mute'})) return showToast('Waiting for the laptop connection');
         state.isMuted = !state.isMuted;
         Audio.click();
-        document.getElementById('mute-label').textContent = state.isMuted ? 'Unmute Audio' : 'Mute Audio';
+        document.getElementById('mute-label').textContent = state.isMuted ? 'Unmute' : 'Mute';
         document.getElementById('mute-icon').innerHTML = state.isMuted ? MUTE_STATE_ICONS.off : MUTE_STATE_ICONS.on;
         showToast(state.isMuted ? 'TV Audio Muted' : 'TV Audio Unmuted');
-        if (ws?.ready) ws.send({ cmd: 'volume', action: 'mute' });
       }
 
       function exitToWindows() {
@@ -693,7 +397,6 @@
     })();
 
     const AddWebsite = (() => {
-      const FIELD_IDS = ['custom-url-input', 'btn-fetch-preview', 'custom-name-input', 'btn-cancel-custom', 'btn-save-custom'];
       let fetchedPoster = '';
       let fetchedIcon = '';
 
@@ -701,8 +404,7 @@
         Audio.chime();
         state.isAddModalOpen = true;
         document.getElementById('add-website-modal').classList.add('active');
-        state.addModalFieldIdx = 0;
-        updateFocusVisual();
+        byId('custom-url-input').focus();
       }
 
       function close() {
@@ -711,40 +413,8 @@
         document.getElementById('add-website-modal').classList.remove('active');
         document.getElementById('custom-url-input').value = '';
         document.getElementById('custom-name-input').value = '';
-        resetPreview();
+        fetchedPoster = fetchedIcon = '';
         Nav.updateFocus();
-      }
-
-      function updateFocusVisual() {
-        FIELD_IDS.forEach((id, idx) => {
-          const el = document.getElementById(id);
-          const active = idx === state.addModalFieldIdx;
-          el.classList.toggle('active-field', active);
-          if (active && typeof el.focus === 'function') el.focus();
-        });
-      }
-
-      function navigateFields(direction) {
-        Audio.click();
-        const delta = (direction === 'down' || direction === 'right') ? 1 : -1;
-        state.addModalFieldIdx = (state.addModalFieldIdx + delta + FIELD_IDS.length) % FIELD_IDS.length;
-        updateFocusVisual();
-      }
-
-      function executeCurrentField() {
-        const id = FIELD_IDS[state.addModalFieldIdx];
-        if (id === 'btn-fetch-preview') autoFetch();
-        else if (id === 'btn-save-custom') save();
-        else if (id === 'btn-cancel-custom') close();
-      }
-
-      function resetPreview() {
-        fetchedPoster = ''; fetchedIcon = '';
-        document.getElementById('preview-poster').style.display = 'none';
-        document.getElementById('preview-icon-img').style.display = 'none';
-        document.getElementById('preview-icon-fallback').style.display = 'block';
-        document.getElementById('preview-name').textContent = 'New Channel';
-        document.getElementById('preview-sub').textContent = 'Web Application';
       }
 
       async function autoFetch() {
@@ -757,19 +427,9 @@
           if (res.ok) {
             const meta = await res.json();
             if (meta.status === 'ok') {
-              if (meta.name) { document.getElementById('custom-name-input').value = meta.name; document.getElementById('preview-name').textContent = meta.name; }
-              if (meta.poster) {
-                fetchedPoster = meta.poster;
-                const posterEl = document.getElementById('preview-poster');
-                posterEl.src = meta.poster; posterEl.style.display = 'block';
-              }
-              if (meta.icon) {
-                fetchedIcon = meta.icon;
-                document.getElementById('preview-icon-img').src = meta.icon;
-                document.getElementById('preview-icon-img').style.display = 'block';
-                document.getElementById('preview-icon-fallback').style.display = 'none';
-              }
-              if (meta.description) document.getElementById('preview-sub').textContent = meta.description;
+              if (meta.name) byId('custom-name-input').value = meta.name;
+              fetchedPoster = meta.poster || '';
+              fetchedIcon = meta.icon || '';
               Audio.chime();
               return Launcher.showToast('Website preview loaded!');
             }
@@ -783,7 +443,7 @@
         const name = document.getElementById('custom-name-input').value.trim();
         if (!url) return Launcher.showToast('Website URL is required!');
 
-        const payload = { name: name || url, url, poster: fetchedPoster, icon: fetchedIcon, category: 'Custom Web', accent: '#148CFF', glow: 'rgba(20, 140, 255, 0.35)' };
+        const payload = { name: name || url, url, poster: fetchedPoster, icon: fetchedIcon, category: 'Custom Web', accent: '#9a9ca6', glow: 'transparent' };
         try {
           const res = await fetch('/api/apps', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload) });
           if (res.ok) {
@@ -797,7 +457,7 @@
         Launcher.showToast('Failed to save website. Check server.');
       }
 
-      return { open, close, navigateFields, executeCurrentField, autoFetch, save };
+      return { open, close, autoFetch, save };
     })();
 
     const QrModal = (() => {
@@ -810,12 +470,17 @@
         refresh();
         refreshTimer = setInterval(refresh, 90000);
         document.getElementById('qr-modal').classList.add('active');
+        byId('desktop-pairing').open = false;
+        byId('close-pair').focus();
       }
       function close() {
         Audio.back();
         state.isQrModalOpen = false;
         clearInterval(refreshTimer);
         document.getElementById('qr-modal').classList.remove('active');
+        pending?.abort();
+        pending = null;
+        Nav.updateFocus();
       }
       let pending;
       async function refresh() {
@@ -862,16 +527,15 @@
 
       function resetInactivityTimer() {
         const now = Date.now();
-        if (now - _lastResetTime < 2000) return;
+        if (!state.isScreensaver && now - _lastResetTime < 2000) return;
         _lastResetTime = now;
-        if (state.isScreensaver) dismiss();
+        if (state.isScreensaver) return dismiss();
         clearTimeout(inactivityTimer);
         inactivityTimer = setTimeout(start, INACTIVITY_TIMEOUT_MS);
       }
 
       function start() {
-        if (state.isQrModalOpen) QrModal.close();
-        if (state.isAddModalOpen) AddWebsite.close();
+        if (modal()) closeModal();
 
         state.isScreensaver = true;
         document.getElementById('screensaver').classList.add('active');
@@ -906,6 +570,7 @@
         if (!state.isScreensaver) return;
         Audio.click();
         state.isScreensaver = false;
+        _lastResetTime = 0;
         document.getElementById('screensaver').classList.remove('active');
         clearInterval(wallpaperInterval);
         clearInterval(quadrantInterval);
@@ -923,7 +588,6 @@
       const dateString = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
       document.getElementById('ambient-clock').innerHTML = `${hours12}:${minutes} <span class="ampm">${ampm}</span>`;
-      document.getElementById('ambient-date').textContent = dateString;
       document.getElementById('saver-clock').textContent = `${hours12}:${minutes} ${ampm}`;
       document.getElementById('saver-date').textContent = dateString;
     }
@@ -979,38 +643,79 @@
       } catch (_) {}
     }
 
-    const KEY_ACTIONS = {
-      ArrowLeft: () => Nav.step('left'), Left: () => Nav.step('left'),
-      ArrowRight: () => Nav.step('right'), Right: () => Nav.step('right'),
-      ArrowUp: () => Nav.step('up'), Up: () => Nav.step('up'),
-      ArrowDown: () => Nav.step('down'), Down: () => Nav.step('down'),
-      Enter: () => Nav.executeSelection(), Select: () => Nav.executeSelection(), ' ': () => Nav.executeSelection(),
-    };
-
+    const modal = () => document.querySelector('.modal-overlay.active');
+    function menu(title, entries) {
+      byId('settings-title').textContent = title;
+      const list = byId('settings-list');
+      list.replaceChildren(...entries.map(([label,run]) => {
+        const btn = document.createElement('button');
+        btn.textContent = label;
+        btn.onclick = () => { closeModal(); run(); };
+        return btn;
+      }));
+      byId('settings-modal').classList.add('active');
+      list.firstChild.focus();
+    }
+    function closeModal() {
+      if (state.isQrModalOpen) QrModal.close();
+      else if (state.isAddModalOpen) AddWebsite.close();
+      else byId('settings-modal').classList.remove('active');
+      Nav.updateFocus();
+    }
+    function settings() {
+      const confirm = (name,action) => menu(name + '?',[['Cancel',settings],[name,action]]);
+      menu('Settings',[
+        ['Add website',AddWebsite.open],['Ambient mode',Screensaver.start],
+        ['Refresh',()=>confirm('Refresh',()=>location.reload())],
+        ['Exit to Windows',()=>confirm('Exit to Windows',Launcher.exitToWindows)],
+        ['Close',()=>{}]
+      ]);
+    }
     function handleKeydown(e) {
-      if (state.isScreensaver) { Screensaver.dismiss(); e.preventDefault(); e.stopPropagation(); return; }
-
-      const activeEl = document.activeElement;
-      const isTyping = activeEl && ['INPUT', 'TEXTAREA'].includes(activeEl.tagName);
-      if (isTyping && ['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-
-      if (KEY_ACTIONS[e.key]) { KEY_ACTIONS[e.key](); e.preventDefault(); e.stopPropagation(); return; }
-
-      if (['Escape', 'Backspace'].includes(e.key)) {
-        Audio.back();
-        if (state.isAddModalOpen) AddWebsite.close();
-        else if (state.isQrModalOpen) QrModal.close();
-        else Launcher.showToast('MOM TV Home Active');
-        e.preventDefault(); e.stopPropagation();
-        return;
-      }
-
-      if (e.key === 'q' || e.key === 'Q') { state.isQrModalOpen ? QrModal.close() : QrModal.open(); e.preventDefault(); e.stopPropagation(); return; }
-      if (e.key === 's' || e.key === 'S') { Screensaver.start(); e.preventDefault(); e.stopPropagation(); return; }
+      if (state.isScreensaver) { Screensaver.dismiss(); e.preventDefault(); return; }
+      Screensaver.resetInactivityTimer();
+      const dialog = modal();
+      const input = e.target.matches?.('input:not([type=checkbox])');
+      const dir = e.key.replace(/^Arrow/,'').toLowerCase();
+      if (input && !['up','down','escape','enter','tab'].includes(dir)) return;
+      const arrow = ['up','down','left','right'].includes(dir);
+      const ok = ['enter','select',' '].includes(dir);
+      if (['escape','backspace','browserback'].includes(dir)) {
+        if (dialog) closeModal();
+        else Nav.step('down');
+      } else if (dialog) {
+        const fields = [...dialog.querySelectorAll('summary,input,button')].filter(n => n.getClientRects().length);
+        const i = fields.indexOf(document.activeElement);
+        if (arrow || dir === 'tab') {
+          const delta = ['left','up'].includes(dir) || e.shiftKey ? -1 : 1;
+          fields[(i+delta+fields.length)%fields.length]?.focus();
+        } else if (ok && !e.repeat) {
+          if (input) fields[i+1]?.focus();
+          else fields[i]?.click();
+        } else if (!ok) return;
+      } else if (arrow) Nav.step(dir);
+      else if (ok) { if (!e.repeat) Nav.executeSelection(); }
+      else if (dir === 'q') QrModal.open();
+      else if (dir === 's') Screensaver.start();
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
     }
 
     function boot() {
-      appCards = Array.from(document.querySelectorAll('.app-card'));
+      byId('mute-icon').innerHTML = MUTE_STATE_ICONS.on;
+      utilCards.forEach((btn,i) => {
+        btn.onfocus = () => Nav.select(1,i);
+        btn.onclick = [QrModal.open,Launcher.toggleMute,settings][i];
+      });
+      byId('close-pair').onclick = closeModal;
+      byId('btn-fetch-preview').onclick = AddWebsite.autoFetch;
+      byId('btn-cancel-custom').onclick = closeModal;
+      byId('btn-save-custom').onclick = AddWebsite.save;
+      for (const overlay of document.querySelectorAll('.modal-overlay')) {
+        overlay.onclick = e => { if (e.target === overlay) closeModal(); };
+      }
+      window.addEventListener('resize',Nav.updateFocus);
       window.addEventListener('keydown', handleKeydown, true);
       ['pointerdown', 'mousemove', 'wheel'].forEach(evt => window.addEventListener(evt, Screensaver.resetInactivityTimer, { passive: true }));
 
@@ -1021,7 +726,6 @@
       Screensaver.resetInactivityTimer();
       connectSocket();
       fetchServerInfo();
-      console.log('🚀 MOM TV 2.0 Smart Hub Launcher Ready.');
     }
 
     document.addEventListener('DOMContentLoaded', boot);

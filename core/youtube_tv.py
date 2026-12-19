@@ -1,0 +1,180 @@
+"""Operate the visible YouTube Leanback app using its remote and on-screen search."""
+import asyncio
+from core.input_protocol import InputError
+
+URL = "https://www.youtube.com/tv"
+ERROR = "YouTube TV isn't ready. Choose your profile or finish setup on the TV and try again."
+
+# Inspect only rendered elements. A new layout must fail closed instead of activating a prompt.
+STATE = r"""
+(() => {
+  if (location.origin !== 'https://www.youtube.com' || location.pathname !== '/tv') return null;
+  const focus = [...document.querySelectorAll('.zylon-focus')].at(-1);
+  const card = focus?.closest('yt-lockup-view-model,ytlr-tile-renderer');
+  const label = (card?.innerText || '').trim();
+  const text = document.body?.innerText || '';
+  const first = label.split('\n')[0];
+  const badge = card?.querySelector('yt-badge')?.innerText || first;
+  const playable = /\b\d{1,3}:\d\d\b|\bLIVE\b|நேரலை/i.test(badge)
+      && !/sponsored|^ad\b|^shorts\b|^premiere|^upcoming/i.test(label)
+      && !!card && !card.closest('ytlr-ad-slot-renderer,ytlr-promoted-video-renderer');
+  const search = document.querySelector('ytlr-search-text-box');
+  return {route:location.hash, focus:focus?.textContent?.trim().slice(0,90) || '',
+    first:text.slice(0,190), guest:!!document.querySelector('ytlr-account-selector .zylon-focus'),
+    search:!!search?.getClientRects().length, query:search?.innerText.trim() || '',
+    results:!!document.querySelector('ytlr-search-results yt-lockup-view-model,ytlr-search-results ytlr-tile-renderer'),
+    selected:!!focus?.closest('ytlr-search-results'), playable, card:card?.id || label.slice(0,80),
+    title:label.slice(0,90), video:new URLSearchParams(location.hash.split('?')[1]).get('v')};
+})()
+"""
+
+
+class TVPlayer:
+    def __init__(self, browser):
+        self.browser = browser
+
+    async def state(self):
+        return await self.browser.evaluate(STATE)
+
+    async def press(self, key, delay=.2, expected=None):
+        current = await self.state()
+        if not current or getattr(self.browser, "_dialog", False):
+            raise InputError("tv_changed", ERROR)
+        if expected and any(expected[name] != current[name] for name in ("route", "focus", "card", "playable")):
+            raise InputError("tv_changed", ERROR)
+        await self.browser.dispatch_key(key)
+        await asyncio.sleep(delay)
+
+    async def wait(self, predicate, attempts=35):
+        for _ in range(attempts):
+            state = await self.state()
+            if state and predicate(state):
+                return state
+            await asyncio.sleep(.15)
+        raise InputError("tv_not_ready", ERROR)
+
+    async def open_search(self):
+        state = await self.state()
+        if not state:
+            if not await self.browser.navigate(URL):
+                raise InputError("tv_open", ERROR)
+        # New guest sessions can display a welcome or a profile selector.
+        # Never choose an account, accept terms, or send Enter blindly.
+        last = None
+        retry_at = 0
+        clock = asyncio.get_running_loop().time
+        for _ in range(42):
+            state = await self.state()
+            if not state or (not state["focus"] and not state["route"].startswith("#/watch")):
+                await asyncio.sleep(.2)
+                continue
+            focus, first = state["focus"], state["first"]
+            if state["search"] and state["route"].startswith("#/search"):
+                if focus in {"Search", "தேடு"}:
+                    await self.press("ok", .4, expected=state)
+                return
+            if state["route"].startswith("#/watch"):
+                key = "escape"
+            elif focus in {"More options", "Watch as guest", "Guest"} or (
+                    focus == "Get started" and "Watch the latest videos" in first):
+                key = "ok"
+            elif "Watch as guest" in first and focus in {"Sign in with your phone", "Add a kid account"}:
+                key = "down"
+            elif "Watch as guest" in first and focus == "Add account":
+                key = "right"
+            elif state["guest"] or "Sign in with Google" in first:
+                raise InputError("tv_profile", ERROR)
+            elif focus in {"Home", "முகப்பு"}:
+                key = "up"
+            elif focus in {"Search", "தேடு"}:
+                key = "ok"
+            else:
+                key = "left"
+            marker = (focus, state["route"], key)
+            if marker == last and key == "ok" and clock() < retry_at:
+                await asyncio.sleep(.22)
+                continue
+            # Leanback can paint the guest button before installing its key handler.
+            retry_at = clock() + 1.6
+            last = marker
+            await self.press(key, .4 if key != "left" else .22, expected=state if key == "ok" else None)
+        raise InputError("tv_search", ERROR)
+
+    async def reset_search(self):
+        # Backspace navigates away in Leanback. A new document clears the old
+        # query, preserving the TV profile. Alternate URLs to avoid a hash change.
+        suffix = "?momtv=search" if await self.browser.evaluate("!location.search") else ""
+        if not await self.browser.navigate(URL + suffix):
+            raise InputError("tv_open", ERROR)
+        await asyncio.sleep(.6)
+        await self.open_search()
+        await self.wait(lambda s: s["search"] and s["query"] in {"", "Search", "தேடு"})
+
+    async def enter_query(self, query):
+        await asyncio.sleep(.3)
+        for c in query:
+            if not await self.browser.evaluate(
+                    "location.origin==='https://www.youtube.com' && location.pathname==='/tv' && "
+                    "location.hash.startsWith('#/search') && !!document.querySelector('ytlr-search-keyboard')"):
+                raise InputError("tv_changed", ERROR)
+            info = dict(key=c, text=c, code="KeyA", windowsVirtualKeyCode=65)
+            for kind in ("keyDown", "keyUp"):
+                await self.browser.request("Input.dispatchKeyEvent", dict(type=kind, **info))
+            await asyncio.sleep(.035)
+
+    async def search(self, query, play=False):
+        await self.open_search()
+        state = await self.wait(lambda s: s["search"])
+        if state["selected"] or state["query"] not in {"", "Search", "தேடு"}:
+            await self.reset_search()
+        await self.enter_query(query)
+        await asyncio.sleep(.55)
+        state = await self.state()
+        if not state or not state["search"]:
+            raise InputError("tv_changed", ERROR)
+        # On slow startups the keyboard sometimes drops the first key.
+        # Retry only on the TV search page and never play a partial match.
+        if state["query"] != query:
+            await self.reset_search()
+            await self.enter_query(query)
+            await asyncio.sleep(.55)
+        await asyncio.sleep(.7)
+        await self.wait(lambda s: s["search"] and s["query"] == query and s["results"])
+        for _ in range(14):
+            state = await self.state()
+            if not state or not state["search"]:
+                raise InputError("tv_changed", ERROR)
+            if state["selected"]:
+                return await self.choose() if play else {"method":"tv_search"}
+            await self.press("down", .24)
+        raise InputError("no_results", "No playable YouTube TV results found")
+
+    async def choose(self, previous=None):
+        for _ in range(12):
+            state = await self.wait(lambda s: s["selected"], 6)
+            if state["playable"] and state["card"] != previous:
+                await self.press("ok", expected=state)
+                await self.wait(lambda s: s["route"].startswith("#/watch") and s["video"])
+                # The host is already in kiosk mode. Also expand the page in windowed hosts.
+                await self.browser.send("Runtime.evaluate", {"userGesture":True, "expression":
+                    """if (location.origin==='https://www.youtube.com' && location.pathname==='/tv'
+                    && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{})"""})
+                return {"method":"tv_play", "title":state["title"]}
+            await self.press("right", .26)
+        raise InputError("no_video", "No regular video found in this row")
+
+    async def next(self):
+        state = await self.state()
+        if not state or not (state["route"].startswith("#/watch") or state["selected"]):
+            raise InputError("no_queue", "Ask for a YouTube video first")
+        for _ in range(3):
+            if state["selected"]:
+                break
+            if not state["route"].startswith("#/watch"):
+                raise InputError("no_queue", "No more YouTube results")
+            await self.press("escape", .5)
+            state = await self.wait(lambda s: s["selected"] or s["route"].startswith("#/watch"))
+        if not state["selected"]:
+            raise InputError("no_queue", "Return to the YouTube results first")
+        await self.press("right", .3)
+        return await self.choose(state["card"])

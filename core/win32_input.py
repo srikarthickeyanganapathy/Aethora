@@ -147,6 +147,8 @@ def cursor_position():
 
 user32.WindowFromPoint.argtypes = (wintypes.POINT,)
 user32.WindowFromPoint.restype = wintypes.HWND
+user32.MonitorFromWindow.argtypes = (wintypes.HWND, wintypes.DWORD)
+user32.MonitorFromWindow.restype = wintypes.HMONITOR
 user32.MonitorFromPoint.argtypes = (wintypes.POINT, wintypes.DWORD)
 user32.MonitorFromPoint.restype = wintypes.HMONITOR
 

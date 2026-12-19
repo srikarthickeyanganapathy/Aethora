@@ -1,13 +1,23 @@
 # Aethvyr 2.10.6 in MOM TV
 
+## Play a file on the laptop
+
+Choose **Local videos** on the TV shelf, **Watch → Local videos** on Android or **Laptop → Aethvyr → Local videos**. You can also say “open local videos” in Speak. Aethvyr opens its local player and requests a file on the Windows laptop. Select one or more videos and press **Open**. If the chooser was dismissed, use **Open Local File** in the player. Select **Open Folder** there to choose a folder.
+
+The files stay on the laptop. A phone approved for Windows control can operate the file chooser through Live Screen. TV-only pairing can request the chooser but cannot select a Windows path remotely. The browser must support the video and audio codecs. Use **TV Home** to return to the TV launcher.
+
 ## Watch a video
 
 1. Open the website on the TV and start its video.
-2. On the phone choose **Aethvyr → Scan for videos**. Select a stream and tap **Play in Aethvyr**.
+2. On the phone choose **Laptop → Aethvyr → Scan for videos**. Select a stream and tap **Play in Aethvyr**.
 3. Use **Remote** for playback shortcuts. Use **Laptop → Trackpad** or **Live Screen** for the player's on-screen menus.
 4. Under **Player settings**, change the available defaults. The phone shows settings exposed by this version of the popup. Changes apply to the kiosk profile.
 
 Refresh lists existing detections. Scan requests a new search. If a video changes between scanning and launch, select it again. If a stream cannot open, continue in the website player. Some sites control playback exclusively.
+
+## Phone controls
+
+Open **Laptop → Aethvyr**. Paste a video link, scan for streams, clear detections or reopen a recent video. The library opens on the laptop. Recent titles can be visible on a paired phone. When the website supports native video, choose original, light or enhanced playback and adjust cinema shading. Available playback controls depend on the active session. The phone can request a download or close an active Aethvyr player. Activity shows the statistics reported by the extension. Use the laptop for remaining extension menus and file dialogs.
 
 ## How it connects
 

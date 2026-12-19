@@ -10,11 +10,11 @@ import secrets
 from statistics import median
 from time import monotonic
 
-from core import config, win32_input as native
+from core import touch_controls, config, win32_input as native
 from core.input_protocol import InputError, choice, number, string
 
 LOG = logging.getLogger(__name__)
-LIVE_COMMANDS = {"live_frames", "live_frame", "live_displays", "live_offer", "live_stop", "live_quality", "live_pointer", "live_heartbeat", "live_measure"}
+LIVE_COMMANDS = {"live_action", "live_back", "live_buttons", "live_press", "live_frames", "live_frame", "live_displays", "live_offer", "live_stop", "live_quality", "live_pointer", "live_heartbeat", "live_measure"}
 MAX_SDP = 12000
 LEASE_SECONDS = 5
 START_TIMEOUT = 15
@@ -92,6 +92,8 @@ class LiveSession:
         self.profile = track.profile
         self.last_quality = 0.0
         self.measurements = []
+        self.buttons = set()
+        self.buttons_until = self.next_scan = 0
 
     def usable(self):
         return ((self.peer is None or self.peer.connectionState == "connected") and not self.track.finished
@@ -224,6 +226,32 @@ class LiveScreen:
             return {}
         if not session.usable():
             raise InputError("capture_unavailable", "Wait for the Live Screen preview")
+        if cmd == "live_action":
+            return await self.controller.live_action(remote, session.display, data)
+        if cmd == "live_back":
+            return self.controller.live_back(remote, session.display)
+        if cmd in {"live_buttons", "live_press"}:
+            now = monotonic()
+            if cmd == "live_buttons" and now < session.next_scan:
+                raise InputError("busy", "Please wait a moment")
+            session.next_scan = now + .35
+            if cmd == "live_press":
+                token = string(data, "button", limit=24)
+                if token not in session.buttons or now > session.buttons_until:
+                    raise InputError("stale_control", "Refresh the buttons first")
+            session.buttons.clear()
+            items = await touch_controls.buttons(session.display)
+            if self.session is not session or not session.usable() or not native.display_unchanged(session.display):
+                raise InputError("stale_stream", "Restart Live Screen")
+            if cmd == "live_buttons":
+                session.buttons = set(items)
+                session.buttons_until = monotonic() + 20
+                return {"buttons": [{k: item[k] for k in ("id", "label", "app")} for item in items.values()]}
+            item = items.get(token)
+            if not item or item["hwnd"] != native.user32.GetForegroundWindow():
+                raise InputError("stale_control", "The window changed. Refresh the buttons.")
+            return self.controller.live_pointer(remote, session.display,
+                                                {"action": "tap", "x": item["x"], "y": item["y"]})
         if cmd == "live_frame":
             if session.peer is not None:
                 raise InputError("wrong_mode", "Start a compatibility preview first")

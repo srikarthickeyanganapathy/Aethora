@@ -203,7 +203,7 @@ class BraveKioskSupervisor:
                 pid = self.process.pid
                 print(f"🛑 [Kiosk Supervisor] Terminating {self.browser_name} Kiosk (PID: {pid})...")
                 try:
-                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True)
+                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
                 except Exception:
                     try:
                         self.process.terminate()

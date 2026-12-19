@@ -12,7 +12,7 @@ from pathlib import Path
 from core.aethvyr_popup import popup, popup_request
 from core.input_protocol import InputError
 
-OPERATIONS = {"aethvyr_popup"}
+OPERATIONS = {"aethvyr_popup", "aethvyr_local"}
 
 
 def extension_id(path, manifest):
@@ -63,9 +63,33 @@ class AethvyrClient:
     async def dispatch(self, cmd, data):
         if cmd not in OPERATIONS:
             raise InputError("unsupported-control", "Use the Remote tab for playback")
-        request = popup_request(data)
         extension = configured_extension()
         if not extension:
             raise InputError("aethvyr_unavailable", "Enable Aethvyr 2.10.6 on the laptop")
         async with self.lock:
-            return await popup(self.browser, extension.id, request)
+            if cmd == "aethvyr_local":
+                return await self.open_local(extension)
+            return await popup(self.browser, extension.id, popup_request(data))
+
+    async def open_local(self, extension):
+        # Only the browser's own chooser can grant file access. No phone-supplied paths.
+        url = f"chrome-extension://{extension.id}/player/player.html?mode=local"
+        if not await self.browser.navigate(url):
+            raise InputError("navigation_failed", "Could not open Aethvyr")
+        for _ in range(55):
+            result = await self.browser.send("Runtime.evaluate", {
+                "expression": """(() => {
+                    if (location.href !== %s) return false;
+                    const root = document.getElementById('velostream-host')?.shadowRoot;
+                    const open = root?.querySelector('.local-intake [data-open]');
+                    if (!open || !open.getClientRects().length) return false;
+                    open.focus();
+                    open.click();
+                    return true;
+                })()""" % json.dumps(url),
+                "returnByValue": True, "userGesture": True,
+            })
+            if result and result["result"].get("result", {}).get("value"):
+                return {"method": "aethvyr_local"}
+            await asyncio.sleep(.1)
+        raise InputError("aethvyr_unavailable", "Local player unavailable. Check Aethvyr on the laptop.")

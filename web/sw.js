@@ -4,12 +4,13 @@
    ============================================================================== */
 
 // CACHE_NAME should be tied to app build hash for production
-const CACHE_NAME = "mom-tv-remote-v4.3.0";
+const CACHE_NAME = "mom-tv-remote-v4.8.0";
 const PRECACHE_ASSETS = [
   "/",
   "/remote",
   "/index.html",
   "/remote-input.js",
+  "/voice.js",
   "/aethvyr-remote.js",
   "/live-screen.js",
   "/manifest.json",

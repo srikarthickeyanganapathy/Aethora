@@ -369,6 +369,26 @@ def test_mobile_pairing_and_layout(browser, monkeypatch):
     import websockets
     pytest.importorskip("aiortc")
     pytest.importorskip("windows_capture")
+    monkeypatch.setattr(http_server, "load_all_apps", lambda: config.DEFAULT_APPS)
+    simulate = not os.getenv("MOMTV_TEST_PREVIEW")
+    if simulate:
+        from aiortc import VideoStreamTrack
+        from core import screen_capture
+
+        class TestTrack(VideoStreamTrack):
+            def __init__(self, display, profile):
+                super().__init__()
+                self.profile = profile
+                self.finished = False
+
+            async def open(self):
+                pass
+
+            async def close(self):
+                self.finished = True
+                self.stop()
+
+        monkeypatch.setattr(screen_capture, "MonitorTrack", TestTrack)
 
     async def run():
         with http_server.ReusableThreadingHTTPServer(("127.0.0.1", 0), http_server.SmartTVHTTPRequestHandler) as http:
@@ -401,7 +421,30 @@ def test_mobile_pairing_and_layout(browser, monkeypatch):
                     monkeypatch.setattr(http_server, "DESKTOP_CONTROL", True)
                     assert await bridge.navigate(f"http://127.0.0.1:{port}/tv?token={config.AUTH_TOKEN}")
                     await until("document.querySelector('#desktop-pairing')?.hidden === false")
-                    await bridge.evaluate("TVLauncher.qrModal.open();document.querySelector('#desktop-pairing-check').click()")
+                    await until("document.querySelectorAll('.app-slot').length >= 7")
+                    for width,height in [(1280,720),(1920,1080),(3840,2160)]:
+                        await bridge.request("Emulation.setDeviceMetricsOverride",
+                                             dict(width=width,height=height,deviceScaleFactor=1,mobile=False))
+                        if width == 1280 and os.getenv("MOMTV_LAYOUT_IMAGE"):
+                            import base64
+                            from pathlib import Path
+                            shot = await bridge.request("Page.captureScreenshot", {"format":"png"})
+                            Path(os.environ["MOMTV_LAYOUT_IMAGE"]).write_bytes(base64.b64decode(shot["data"]))
+                        assert await bridge.evaluate("""[...document.querySelectorAll('.app-label')].every(n =>
+                            n.getBoundingClientRect().bottom < innerHeight && n.scrollWidth <= n.clientWidth+1)"""), await bridge.evaluate("""[...document.querySelectorAll('.app-label')].map(n => [n.innerText,n.clientWidth,n.scrollWidth,n.getBoundingClientRect().bottom,innerHeight])""")
+                    await bridge.request("Emulation.clearDeviceMetricsOverride")
+                    await bridge.dispatch_key("right")
+                    assert await bridge.evaluate("document.querySelector('h1').textContent") == "Local videos"
+                    await bridge.dispatch_key("left")
+                    title = await bridge.evaluate("document.querySelector('h1').textContent")
+                    for key in ("up","right","right","ok","down","down","ok"):
+                        await bridge.dispatch_key(key)
+                    assert await bridge.evaluate("document.activeElement.textContent") == "Cancel"
+                    assert await bridge.evaluate("document.querySelector('h1').textContent") == title
+                    for key in ("back","left","left","ok"):
+                        await bridge.dispatch_key(key)
+                    assert await bridge.evaluate("document.querySelector('#qr-modal').classList.contains('active')")
+                    await bridge.evaluate("document.querySelector('#desktop-pairing-check').click()")
                     code = await until("""(() => {
                         const pin = document.querySelector('#app-pin').textContent.replaceAll(' ', '');
                         return pin.length === 10 && document.querySelector('#qr-image').naturalWidth && pin;
@@ -409,13 +452,14 @@ def test_mobile_pairing_and_layout(browser, monkeypatch):
                     assert await bridge.navigate(f"http://127.0.0.1:{port}/remote#pair={code}")
                     await until("document.querySelector('#btn-mode-live')?.getAttribute('aria-disabled') === 'false'")
                     await until("document.querySelectorAll('.app-pill').length >= 6")
-                    for page in ("apps", "player", "remote"):
+                    for page in ("apps", "player", "remote", "type"):
                         await bridge.evaluate(f"RemoteApp.page('{page}')")
                         assert await bridge.evaluate("document.querySelector('main').dataset.page") == page
                     await bridge.evaluate("RemoteApp.power.openModal(); RemoteApp.power.askShutdown()")
                     assert await bridge.evaluate("!document.querySelector('#confirm-off').hidden")
                     await bridge.evaluate("RemoteApp.power.closeModal(); RemoteApp.searchHub.open()")
-                    await bridge.evaluate("RemoteApp.searchHub.voiceResult('test words','')")
+                    assert await bridge.evaluate("document.querySelector('#dock [aria-current=true]').dataset.page") == "type"
+                    await bridge.evaluate("document.querySelector('#hub-search-input').value='test words'")
                     assert await bridge.evaluate("document.querySelector('#hub-search-input').value") == "test words"
                     await bridge.evaluate("RemoteApp.searchHub.close()")
                     await bridge.evaluate("""window.inputs = [];
@@ -477,6 +521,16 @@ def test_mobile_pairing_and_layout(browser, monkeypatch):
                             return Math.abs(box.width-innerWidth)<2 && Math.abs(box.height-innerHeight)<2 &&
                                    getComputedStyle(el.querySelector('[data-live-exit]')).display !== 'none';
                         })()""")
+                        await bridge.evaluate("document.querySelector('[data-focus]').click()")
+                        await bridge.evaluate("""(() => {
+                            const node = document.querySelector('.live-stage');
+                            const r = node.querySelector('video:not([hidden]),img:not([hidden])').getBoundingClientRect();
+                            node.dispatchEvent(new PointerEvent('pointerdown',
+                                {clientX:r.left+r.width*.57, clientY:r.top+r.height*.34,button:0}));
+                        })()""")
+                        assert await bridge.evaluate("document.querySelector('[data-focus]').textContent === 'Fit'")
+                        assert await bridge.evaluate("RemoteApp.back() && !!document.querySelector('.live-stage.expanded')")
+                        assert await bridge.evaluate("document.querySelector('[data-focus]').textContent === 'Zoom'")
                         await swipe(".live-stage")
                         assert await bridge.evaluate("inputs.length && inputs.every(i=>i.action==='scroll' && i.dy>0)")
                         await bridge.evaluate("document.querySelector('[data-live-drag]').click()")
@@ -487,21 +541,20 @@ def test_mobile_pairing_and_layout(browser, monkeypatch):
                         await until("!document.fullscreenElement && !document.querySelector('.live-stage.expanded')")
                         assert await bridge.evaluate("!document.querySelector('[data-live-stop]').disabled")
 
-                    if os.getenv("MOMTV_TEST_PREVIEW"):
-                        await bridge.evaluate("document.querySelector('[data-live-start]').click()")
-                        await until("document.querySelector('#view-live video')?.readyState >= 2", timeout=24)
-                        await verify_expanded()
-                        # Simulate a stuck renderer. The phone should recover without a second tap.
-                        await bridge.evaluate("document.querySelector('.live-stage video').srcObject=null")
-                        await until("document.querySelector('.live-stage img').naturalWidth > 0", timeout=15)
-                        await bridge.evaluate("document.querySelector('[data-live-stop]').click()")
-                        await bridge.evaluate("document.querySelector('[data-live-frames]').checked=true")
-                        await bridge.evaluate("document.querySelector('[data-live-full]').click()")
-                        await until("document.querySelector('.live-stage.expanded img')?.naturalWidth > 0", timeout=18)
-                        await verify_expanded()
-                        await bridge.evaluate("RemoteApp.mode.switch('desktop')")
-                        await until("!document.querySelector('#desktop-tools').hidden")
-                        await until("document.querySelector('.live-stage img').hidden")
+                    await bridge.evaluate("document.querySelector('[data-live-start]').click()")
+                    await until("document.querySelector('#view-live video')?.readyState >= 2", timeout=24)
+                    await verify_expanded()
+                    # Simulate a stuck renderer. The phone should recover without a second tap.
+                    await bridge.evaluate("document.querySelector('.live-stage video').srcObject=null")
+                    await until("document.querySelector('.live-stage img').naturalWidth > 0", timeout=15)
+                    await bridge.evaluate("document.querySelector('[data-live-stop]').click()")
+                    await bridge.evaluate("document.querySelector('[data-live-frames]').checked=true")
+                    await bridge.evaluate("document.querySelector('[data-live-full]').click()")
+                    await until("document.querySelector('.live-stage.expanded img')?.naturalWidth > 0", timeout=18)
+                    await verify_expanded()
+                    await bridge.evaluate("RemoteApp.mode.switch('desktop')")
+                    await until("!document.querySelector('#desktop-tools').hidden")
+                    await until("document.querySelector('.live-stage img').hidden")
             finally:
                 for task in tasks:
                     task.cancel()

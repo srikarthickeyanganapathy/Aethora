@@ -8,9 +8,9 @@ Turn a Windows laptop into a TV media center with an Android remote, Wi-Fi pairi
 
 **Suggested release title**
 
-MOM TV 1.6 — Android remote and Live Screen for Windows
+MOM TV 1.11 — Hands-free YouTube TV and a simpler Android remote
 
-Use [the release body](release-1.6.md) with a new tag `v1.6.0` on the reviewed MOM TV commit. Attach the EXE, APK, Windows runtime source ZIP and checksums. Keep this a test candidate until the signing and device checks below are complete.
+Use [the release body](release-1.11.md) with a new tag `v1.11.0` on the reviewed MOM TV commit. Attach the EXE, APK, Windows runtime source ZIP and checksums. Keep this a test candidate until the signing and device checks below are complete.
 
 ## Aethvyr
 

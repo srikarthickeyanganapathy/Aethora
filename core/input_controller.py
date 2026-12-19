@@ -157,6 +157,37 @@ class InputController:
         if self.owner and self.owner is not remote:
             raise InputError("input_busy", "Another remote is holding input")
 
+    def _live_window(self, remote, display):
+        if remote.mode != "live" or not remote.desktop_allowed:
+            raise InputError("wrong_mode", "Start an approved Live Screen session")
+        self._check_owner(remote)
+        window = native.user32.GetForegroundWindow()
+        if remote.held or not window or not native.display_unchanged(display) or (
+                native.user32.MonitorFromWindow(window, 0) != display.handle):
+            raise InputError("focus_required", "Tap the window on this display first")
+
+    async def live_action(self, remote, display, data):
+        shortcuts = {"desktop": ("win", "d"), "files": ("win", "e"), "switch": ("alt", "tab")}
+        media = {"play", "pause", "fullscreen", "subtitles", "rewind", "forward"}
+        action = choice(data, "action", set(shortcuts) | media | {"scroll_down", "scroll_up"})
+        self._live_window(remote, display)
+        if action in shortcuts:
+            native.combo([KEYS[key] for key in shortcuts[action]])
+        elif action in media:
+            async with self.browser_lock:
+                self._live_window(remote, display)
+                self._check_foreground(remote)
+                await cdp_bridge.dispatch_key(action)
+            return {"method":"browser"}
+        else:
+            native.press_vk(0x21 if action == "scroll_up" else 0x22)
+        return {"method":"native"}
+
+    def live_back(self, remote, display):
+        self._live_window(remote, display)
+        native.press_vk(0xA6)  # VK_BROWSER_BACK
+        return {"method": "native"}
+
     def live_pointer(self, remote, display, data):
         """Apply a video-relative pointer operation to the capture-bound monitor."""
         if remote.mode != "live" or not remote.desktop_allowed:
