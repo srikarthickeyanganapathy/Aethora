@@ -6,4 +6,4 @@ The Windows EXE bundles speech recognition and a small multilingual command mode
 
 Quit the old tray app and update both devices. Allow microphone access when prompted. The EXE is larger because it contains the models. Website playback and the separate Android Type microphone can require internet access.
 
-This local test build has an unsigned Windows EXE and a test-signed APK. Tamil transcription needs testing with real voices. See the [voice guide](offline-voice.md) for examples, limitations and performance measurements.
+This local test build has an unsigned Windows EXE and a test-signed APK. Tamil transcription needs testing with real voices. See the [voice guide](../offline-voice.md) for examples, limitations and performance measurements.

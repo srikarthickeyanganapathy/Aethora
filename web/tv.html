@@ -126,6 +126,10 @@
     <label for="custom-url-input">Website address</label>
     <div class="row"><input id="custom-url-input" type="url" placeholder="https://"><button id="btn-fetch-preview">Autofill</button></div>
     <label for="custom-name-input">Name</label><input id="custom-name-input" placeholder="Website name">
+    <label for="custom-voice-input">Voice names (optional)</label>
+    <input id="custom-voice-input" maxlength="240" placeholder="Separate names with commas, e.g. Sun, சன்">
+    <label for="custom-search-input">Search path (optional)</label>
+    <input id="custom-search-input" maxlength="512" placeholder="/search?q={query} or leave blank for automatic search">
     <div class="actions"><button id="btn-cancel-custom">Cancel</button><button class="primary" id="btn-save-custom">Save</button></div>
   </div>
 </div>
@@ -411,6 +415,8 @@
         document.getElementById('add-website-modal').classList.remove('active');
         document.getElementById('custom-url-input').value = '';
         document.getElementById('custom-name-input').value = '';
+        byId('custom-voice-input').value = '';
+        byId('custom-search-input').value = '';
         fetchedPoster = fetchedIcon = '';
         Nav.updateFocus();
       }
@@ -441,7 +447,9 @@
         const name = document.getElementById('custom-name-input').value.trim();
         if (!url) return Launcher.showToast('Website URL is required!');
 
-        const payload = { name: name || url, url, poster: fetchedPoster, icon: fetchedIcon, category: 'Custom Web', accent: '#9a9ca6', glow: 'transparent' };
+        const aliases = byId('custom-voice-input').value.split(',').map(v => v.trim()).filter(Boolean);
+        if (aliases.length > 8 || aliases.some(a => a.length > 60)) return Launcher.showToast('Use up to 8 short voice names');
+        const payload = { name: name || url, aliases, url, search_path: byId('custom-search-input').value.trim(), poster: fetchedPoster, icon: fetchedIcon, category: 'Custom Web', accent: '#9a9ca6', glow: 'transparent' };
         try {
           const res = await fetch('/api/apps', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload) });
           if (res.ok) {

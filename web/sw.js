@@ -4,7 +4,7 @@
    ============================================================================== */
 
 // CACHE_NAME should be tied to app build hash for production
-const CACHE_NAME = "mom-tv-remote-v5.0-dev5";
+const CACHE_NAME = "mom-tv-remote-v5.0-2.0.0";
 const PRECACHE_ASSETS = [
   "/",
   "/remote",
@@ -112,6 +112,12 @@ self.addEventListener("fetch", (event) => {
           return caches.match("/");
         })
     );
+    return;
+  }
+
+  // Keep the voice UI and the fresh navigation document in sync on upgrades.
+  if (url.pathname === "/voice.js") {
+    event.respondWith(fetch(request, {cache:"no-cache"}).catch(() => caches.match(request)));
     return;
   }
 

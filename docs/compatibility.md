@@ -2,11 +2,15 @@
 
 ## Verification matrix
 
+The v2.0.0 checks used isolated Brave profiles and simulated phone transcripts. The full run passed 158 tests with one interactive desktop capture test skipped. Physical microphone accuracy, protected playback and accessible captions depend on the device and service.
+
 | Target | Smart TV | Trackpad / desktop |
 | --- | --- | --- |
 | Local HTML fixture with buttons, nested scrolling, modal, input controls, Shadow DOM and an iframe | Automated Brave coverage for trusted player and navigation keys, browser dialogs, Unicode entry, wheel scrolling and reload. Test runs with CDP alone and with the historical test extension. The separate Aethvyr fixture loads the bundled player alone. | Controller tests cover mouse buttons, drag ownership and cleanup, both wheel axes, fractional movement and display coordinate transforms. Actual television response requires a physical test. |
-| YouTube and YouTube TV | Unverified against the live sites. Native TV handling and browser-key fallback apply where available. | Pending physical playback test. |
-| Netflix, Amazon Prime Video, JioHotstar and Disney+ | Unverified against the live services. | Pending sign-in and physical playback tests. |
+| YouTube TV | Public music results opened from both pointer and D-pad selection. Playback, next, previous, speed, seeking and fullscreen exercised in Brave. | Physical TV test pending. |
+| Netflix | Public trailers played by pointer and D-pad. Background previews are excluded. | Paid titles and signed-in profiles unverified. |
+| JioHotstar | The selected Pandian Stores episode opened and prompted for login. | Subscription playback unverified. |
+| Other streaming services | Launch and support for player controls vary. | Check each site after signing in. |
 | Generic video and custom players | The remote sends native player shortcuts. Protected, custom or cross-origin players can expose fewer controls. | Pending seek, slider and fullscreen tests on representative players. |
 | React, Angular and Vue | Pending testing on framework-specific applications. | Pending framework-specific and physical-device tests. |
 | Infinite scrolling, dialogs, dropdowns, carousels and nested scroll regions | Modal and dynamic fixture coverage is partial. Dropdowns, infinite feeds and complex carousels remain open test cases. | Pending drag, text selection and multi-axis scrolling on real devices. |

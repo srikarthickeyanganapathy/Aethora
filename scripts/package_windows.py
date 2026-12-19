@@ -10,10 +10,11 @@ FILES = (
 
 
 def main():
-    output = ROOT / "dist" / "MOM-TV-2.0.0-dev.5-windows-source.zip"
+    output = ROOT / "dist" / "MOM-TV-2.0.0-windows-source.zip"
     output.parent.mkdir(exist_ok=True)
     files = [ROOT / name for name in FILES]
     files += sorted((ROOT / "web").glob("*.*"))
+    files.append(ROOT / "core/site_player.js")
     files += sorted((ROOT / "core").glob("*.py"))
     files += sorted((ROOT / "docs").glob("*.md"))
     files.append(ROOT / "scripts/live_phone_fixture.py")

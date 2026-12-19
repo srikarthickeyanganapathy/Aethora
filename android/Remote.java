@@ -444,17 +444,23 @@ public class Remote extends Activity {
                     }
                 }
                 public void onReadyForSpeech(Bundle params) {}
-                public void onBeginningOfSpeech() {}
+                public void onBeginningOfSpeech() {
+                    if (recognizer == current && id == generation && foreground) micResult(ticket, "", "started");
+                }
                 public void onRmsChanged(float rms) {}
                 public void onBufferReceived(byte[] buffer) {}
                 public void onEndOfSpeech() {}
-                public void onPartialResults(Bundle results) {}
+                public void onPartialResults(Bundle results) {
+                    if (recognizer != current || id != generation || !foreground || results == null) return;
+                    ArrayList<String> words = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (words != null && !words.isEmpty()) micResult(ticket, words.get(0), "partial");
+                }
                 public void onEvent(int type, Bundle params) {}
             });
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale);
-            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
             current.startListening(intent);
         } catch (RuntimeException unavailable) {
@@ -497,6 +503,10 @@ public class Remote extends Activity {
                     public void onMessage(WebMessagePort port, WebMessage message) {
                         if (id!=generation) return;
                         String data = message.getData();
+                        if ("mic:finish".equals(data)) {
+                            if (recognizer != null) recognizer.stopListening();
+                            return;
+                        }
                         if ("mic:cancel".equals(data)) { cancelRecording(); return; }
                         if (data != null && data.matches("mic:start:[0-9]{1,16}:(ta|en)-IN")) {
                             String[] args = data.split(":");

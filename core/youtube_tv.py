@@ -1,5 +1,6 @@
 """Operate the visible YouTube Leanback app using its remote and on-screen search."""
 import asyncio
+import json
 from core.input_protocol import InputError
 
 URL = "https://www.youtube.com/tv"
@@ -150,7 +151,54 @@ class TVPlayer:
             await self.press("down", .24)
         raise InputError("no_results", "No playable YouTube TV results found")
 
-    async def choose(self, previous=None, *, related=False):
+    async def select_visible(self, slot):
+        """Move Leanback focus to the requested card. Its unfocused cards ignore click()."""
+        target = await self.browser.evaluate(r"""(() => {
+          if (location.origin!=='https://www.youtube.com' || !['/tv','/tv/'].includes(location.pathname)) return;
+          const selector='yt-lockup-view-model,ytlr-tile-renderer';
+          const focus=[...document.querySelectorAll('.zylon-focus')].at(-1)?.closest(selector);
+          const hover=[...document.querySelectorAll(':hover')].at(-1)?.closest(selector);
+          const visible=e=>{
+            const r=e.getBoundingClientRect();
+            return r.width>20 && r.height>20 && r.right>0 && r.bottom>0 && r.left<innerWidth &&
+              r.top<innerHeight && getComputedStyle(e).visibility==='visible';
+          };
+          const cards=[...document.querySelectorAll(selector)].filter(visible);
+          const slot=""" + json.dumps(slot) + r""";
+          const el=slot==='selected' ? ((!window.__momDpad && hover) || focus) :
+            cards[['first','second','third'].indexOf(slot)];
+          if (!el || !visible(el) || el.closest('ytlr-ad-slot-renderer,ytlr-promoted-video-renderer')) return;
+          return {id:el.id||el.innerText.trim().slice(0,80), title:el.innerText.trim().slice(0,90),route:location.hash};
+        })()""")
+        if not target or not target["title"]:
+            raise InputError("no_video", "Highlight a YouTube video first.")
+        for _ in range(10):
+            state = await self.state()
+            if not state or state["route"] != target["route"]:
+                break
+            if state["card"] == target["id"] and state["title"] == target["title"]:
+                if not state["playable"]:
+                    break
+                await self.press("ok", expected=state)
+                playing = await self.wait(lambda s: s["route"].startswith("#/watch") and s["video"]
+                                          and s["video"] != state.get("video"))
+                self.browser.search_video = playing["video"] if state["selected"] else None
+                return state["title"]
+            direction = await self.browser.evaluate(r"""(() => {
+              const selector='yt-lockup-view-model,ytlr-tile-renderer';
+              const focus=[...document.querySelectorAll('.zylon-focus')].at(-1)?.closest(selector);
+              const target=document.getElementById(""" + json.dumps(target["id"]) + r""");
+              if (!target || !focus || !target.matches(selector)) return;
+              const a=focus.getBoundingClientRect(), b=target.getBoundingClientRect();
+              if (Math.abs(a.y-b.y)>Math.min(a.height,b.height)*.6) return b.y>a.y?'down':'up';
+              return b.x>a.x?'right':'left';
+            })()""")
+            if direction not in {"up","down","left","right"}:
+                break
+            await self.press(direction,.29)
+        raise InputError("no_video","The highlighted video changed. Point to the video again.")
+
+    async def choose(self, previous=None, *, related=False, direction="right"):
         for _ in range(12):
             state = await self.wait(lambda s: s.get("suggestion") if related else s["selected"], 6)
             if state["playable"] and state["card"] != previous:
@@ -163,16 +211,18 @@ class TVPlayer:
                     """if (location.origin==='https://www.youtube.com' && ['/tv','/tv/'].includes(location.pathname)
                     && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{})"""})
                 return {"method":"tv_play", "title":state["title"]}
-            await self.press("right", .26)
+            await self.press(direction, .26)
         raise InputError("no_video", "No regular video found in this row")
 
-    async def next(self):
+    async def next(self, previous=False):
         state = await self.state()
         if not state or not (state["route"].startswith("#/watch") or state["selected"]):
             raise InputError("no_queue", "Ask for a YouTube video first")
         # A video opened manually has no search row to return to. Use the
         # visible recommendations and confirm that YouTube changed video IDs.
         if state.get("video") and getattr(self.browser, "search_video", None) != state["video"]:
+            if previous:
+                raise InputError("no_queue", "No previous YouTube search result available.")
             video = state["video"]
             for _ in range(5):
                 if state.get("suggestion"):
@@ -191,5 +241,6 @@ class TVPlayer:
             state = await self.wait(lambda s: s["selected"] or s["route"].startswith("#/watch"))
         if not state["selected"]:
             raise InputError("no_queue", "Return to the YouTube results first")
-        await self.press("right", .3)
-        return await self.choose(state["card"])
+        direction = "left" if previous else "right"
+        await self.press(direction, .3)
+        return await self.choose(state["card"], direction=direction)

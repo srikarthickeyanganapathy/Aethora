@@ -11,8 +11,10 @@ resourceProfile maxBufferSec cacheSizeMB maxWorkers rangeAccel dvrMinutes""".spl
 
 def popup_request(data):
     action = choice(data, "action", {
-        "list", "scan", "launch", "set", "clear", "close", "download", "link", "resume",
+        "list", "reset", "scan", "launch", "set", "clear", "close", "download", "link", "resume",
         "toggle", "mute", "cinema", "shade", "mode", "library"})
+    if action == "reset" and data.get("confirmed") is not True:
+        raise InputError("confirmation_required","Confirm restoring player settings first.")
     request = {"action": action}
     if action == "link":
         from core.auth import web_url
@@ -40,6 +42,11 @@ async (url, keys, request) => {
   const stored = await chrome.storage.local.get(S.SETTINGS_KEY);
   let settings = S.mergeSettings(stored[S.SETTINGS_KEY]);
   const send = message => chrome.runtime.sendMessage(message);
+  if (request.action === 'reset') {
+    const result = await send({action:'SETTINGS_PATCH', patch:S.DEFAULT_SETTINGS});
+    if (!result?.ok) return {error:'Aethvyr settings could not be restored.'};
+    settings = result.settings || S.DEFAULT_SETTINGS;
+  }
   const fields = [];
   const form = document.querySelector('#settings-form');
   for (const key of keys) {
@@ -81,7 +88,7 @@ async (url, keys, request) => {
     await chrome.tabs.update(tab.id, {url:chrome.runtime.getURL('popup/library.html')});
     return reply;
   }
-  if (!tab || !/^https?:/.test(tab.url)) return ['list','set'].includes(request.action) ? reply : {error:'Open a website video first.'};
+  if (!tab || !/^https?:/.test(tab.url)) return ['list','set','reset'].includes(request.action) ? reply : {error:'Open a website video first.'};
   const tabId = tab.id;
   const actions = {clear:'CLEAR_STREAMS',close:'CLOSE_PLAYER',download:'EXPORT_STREAM',link:'LAUNCH_URL'};
   if (Object.hasOwn(actions,request.action)) {

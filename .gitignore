@@ -30,7 +30,10 @@ logs/
 *.temp
 
 # Generated test and build output
-scratch/__pycache__/
+/scratch/
+*.spec
+*.exe
+*.idsig
 dist/
 build/
 *.crx
@@ -47,14 +50,12 @@ Desktop.ini
 
 .token
 
-/MOM-TV.spec
 
 # Local browser and release artifacts
 _metadata/
 *.p12
 *.jks
 *.apk
-*.idsig
 *.pem
 phones.json
 

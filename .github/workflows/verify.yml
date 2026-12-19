@@ -49,13 +49,13 @@ jobs:
           if ($LASTEXITCODE) { throw "Tests failed" }
           .venv\Scripts\python scripts/package_windows.py
           if ($LASTEXITCODE) { throw "Packaging failed" }
-          .venv\Scripts\python -c "from scripts.release_candidates import DIST,collect; n='MOM-TV-2.0.0-dev.5'; collect(n,[DIST/(n+s) for s in ('.exe','.apk','-windows-source.zip')])"
+          .venv\Scripts\python -c "from scripts.release_candidates import DIST,collect; n='MOM-TV-2.0.0'; collect(n,[DIST/(n+s) for s in ('.exe','.apk','-windows-source.zip')])"
       - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
         with:
-          subject-path: dist/releases/MOM-TV-2.0.0-dev.5/*
+          subject-path: dist/releases/MOM-TV-2.0.0/*
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: verified-development-build
-          path: dist/releases/MOM-TV-2.0.0-dev.5/
+          path: dist/releases/MOM-TV-2.0.0/
           if-no-files-found: error
           retention-days: 7

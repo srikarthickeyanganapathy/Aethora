@@ -134,8 +134,12 @@ async def recv_type(ws, kind):
 
 
 def test_authenticated_websocket_reconnect_and_multiple_devices(monkeypatch):
+    import core.auth as auth
+    monkeypatch.setattr(auth,"DESKTOP_CONTROL",True)
+    actions = []
+    monkeypatch.setattr(transport.native,"handle_power",actions.append)
     async def run():
-        tokens = [pairing.redeem(pairing.issue()) for _ in range(2)]
+        tokens = [pairing.redeem(pairing.issue(desktop=i==0)) for i in range(2)]
         async with websockets.serve(transport.websocket_handler, "127.0.0.1", 0) as server:
             port = server.sockets[0].getsockname()[1]
             monkeypatch.setattr(transport, "WS_PORT", port)
@@ -160,6 +164,12 @@ def test_authenticated_websocket_reconnect_and_multiple_devices(monkeypatch):
                 assert one != two
                 await first.send(json.dumps(packet(one, 1, "ping")))
                 assert (await recv_type(first, "ack"))["pong"]
+                for seq,action in enumerate(("sleep","shutdown","restart"),2):
+                    await first.send(json.dumps(packet(one,seq,"voice_text",text="laptop "+action,confirmed=True)))
+                    assert (await recv_type(first,"ack"))["confirm_power"]==action
+                assert not actions
+                await first.send(json.dumps(packet(one,5,"voice_text",text="some random conversation")))
+                assert (await recv_type(first,"ack"))["clarify"]
                 await second.send(json.dumps(packet(two, 1, "power", action="sleep")))
                 assert (await recv_type(second, "ack"))["error"]["code"] == "permission_denied"
             async with connect(tokens[0]) as reconnected:

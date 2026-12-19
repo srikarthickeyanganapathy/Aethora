@@ -279,14 +279,14 @@ def handle_power(action: str):
     """Handle power and display standby states."""
     act = action.lower()
 
-    if act == "shutdown":
+    if act in {"shutdown", "restart"}:
         if TEST_MODE:
             return
         import subprocess
         import os
         executable = os.path.join(os.environ["SystemRoot"], "System32", "shutdown.exe")
         # Zero timeout avoids implicit force-close. Windows can still block on unsaved work.
-        result = subprocess.run([executable, "/s", "/t", "0"], creationflags=subprocess.CREATE_NO_WINDOW,
+        result = subprocess.run([executable, "/r" if act == "restart" else "/s", "/t", "0"], creationflags=subprocess.CREATE_NO_WINDOW,
                                 capture_output=True, timeout=8)
         if result.returncode:
             raise OSError("Windows rejected shutdown")

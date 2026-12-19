@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><title>Customer TV</title>
+<main>
+  <form><input type="search" name="title"></form>
+  <section></section>
+</main>
+<script>
+const results = document.querySelector('section');
+const query = new URLSearchParams(location.search);
+if (query.has('title')) results.innerHTML = `
+  <a href="/clips/wrong">Evening Sun</a>
+  <a href="?show=1"><img alt="Evening Sun"></a>
+  <a href="?other=1">Evening Sun Special</a>`;
+if (query.has('show')) results.innerHTML = `
+  <h1>Evening Sun</h1>
+  <aside><a href="?wrong=1">Episode 900</a></aside>
+  <a href="?wrong=1">S1 E125</a>
+  <a href="?episode=12">S2 E12</a>
+  <a href="?episode=11">S2 E11</a>
+  <a href="?wrong=1">S2 E13 - Promo</a>`;
+if (query.has('title')) {
+  const title = query.get('title');
+  if (title === 'malar season 2' || title === 'தென்றல்') {
+    results.innerHTML = '<a href="?show=tamil">' + (title === 'தென்றல்' ? 'தென்றல்' : 'மலர் season 2') + '</a>';
+  }
+}
+if (query.get('show') === 'tamil') {
+  results.innerHTML = '<h1>' + (document.referrer.includes('malar') ? 'மலர் season 2' : 'தென்றல்') +
+    '</h1><a href="?episode=8">Latest Episode</a>';
+}
+if (query.has('episode')) {
+  results.innerHTML = `
+    <aside><a href="?wrong=1">Next Episode</a></aside>
+    <a href="?wrong=1">S1 E11</a>
+    <a href="?episode=12">S2 E12</a>
+    <a href="?episode=11">S2 E11</a>
+    <a href="?wrong=1">S2 E13 Promo</a>`;
+  const v = document.createElement('video');
+  v.width=800; v.height=450; v.muted=true;
+  results.append(v);
+  const c=document.createElement('canvas');
+  c.width=640; c.height=360;
+  setInterval(()=>c.getContext('2d').fillRect(0,0,640,360),80);
+  v.srcObject=c.captureStream(12);
+  v.play();
+}
+</script>

@@ -5,4 +5,4 @@
 - Use Up to reach **Pair Phone**, **Mute** and **Settings**. The app name stays visible below each poster. **Settings** contains Add website, Ambient mode, Refresh and Exit to Windows. The last two ask for confirmation.
 - Open **Pair Phone → Advanced** to grant Windows access when enabled on the laptop.
 
-Quit the old tray app before starting the updated EXE and install the matching APK. Speech recognition runs locally. Search terms go to YouTube automatically. This build uses an unsigned EXE and a locally test-signed APK. See the [voice guide](offline-voice.md) and [player guide](aethvyr.md).
+Quit the old tray app before starting the updated EXE and install the matching APK. Speech recognition runs locally. Search terms go to YouTube automatically. This build uses an unsigned EXE and a locally test-signed APK. See the [voice guide](../offline-voice.md) and [player guide](../aethvyr.md).

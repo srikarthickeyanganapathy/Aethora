@@ -199,9 +199,14 @@ def save_custom_app(app_data: dict) -> dict:
         rgb = colorsys.hls_to_rgb(hue/360.0, 0.55, 0.8)
         accent = f"#{int(rgb[0]*255):02x}{int(rgb[1]*255):02x}{int(rgb[2]*255):02x}"
 
+    aliases = app_data.get("aliases", [])
+    if not isinstance(aliases, list) or len(aliases) > 8 or any(
+            not isinstance(x, str) or not x.strip() or len(x) > 60 for x in aliases):
+        return {"status": "error", "message": "Use up to 8 voice names, each up to 60 characters"}
     new_app = {
         "id": app_id,
         "name": raw_name,
+        "aliases": list(dict.fromkeys(x.strip() for x in aliases)),
         "app": slug,
         "url": raw_url,
         "poster": app_data.get("poster") or app_data.get("icon") or "",
@@ -214,6 +219,12 @@ def save_custom_app(app_data: dict) -> dict:
         "is_custom": True,
     }
     
+    path = app_data.get("search_path")
+    if path:
+        if (not isinstance(path, str) or len(path) > 512 or not path.startswith("/") or
+                path.startswith("//") or path.count("{query}") != 1 or "\\" in path or any(c.isspace() for c in path)):
+            return {"status": "error", "message": "Use a relative search path with one {query} placeholder"}
+        new_app["search_path"] = path
     if "lastLaunched" in app_data:
         new_app["lastLaunched"] = app_data["lastLaunched"]
     if "pinned" in app_data:

@@ -8,25 +8,21 @@ Turn a Windows laptop into a TV media center with an Android remote, Wi-Fi pairi
 
 **Suggested release title**
 
-MOM TV 1.11 — Hands-free YouTube TV and a simpler Android remote
+MOM TV v2.0.0 — Tamil and Tanglish Voice Control, Hands-Free Playback and Live Screen
 
-Use [the release body](release-1.11.md) with a new tag `v1.11.0` on the reviewed MOM TV commit. Attach the EXE, APK, Windows runtime source ZIP and checksums. Keep this a test candidate until the signing and device checks below are complete.
+Use [the release body](release-2.0.0.md) with tag `v2.0.0` on the reviewed MOM TV commit. Attach the EXE, APK, Windows runtime source ZIP and checksums after signing and device checks. Local builds without `-Release` use a development Android key and an unsigned Windows executable.
 
-## Aethvyr
+## Package and verify
 
-**GitHub About**
+Run the [Windows and Android build steps](development.md), then run `python scripts/package_windows.py`. The release ZIP contains runtime source and active documentation. Historical notes and prior model license notices remain under `docs/archive/` in Git.
 
-Open-source video player for Chrome and Firefox with HLS, DASH, local playback, subtitle controls, video enhancements and a personal library.
+Use the following command from the repository root to collect only MOM TV assets. The destination must be clean. The collector refuses unexpected files and checks every copy.
 
-**Suggested release title**
+```powershell
+.venv\Scripts\python -c "from scripts.release_candidates import DIST,collect; n='MOM-TV-2.0.0'; collect(n,[DIST/(n+s) for s in ('.exe','.apk','-windows-source.zip')])"
+```
 
-Aethvyr 2.10.6 — Verified Chrome and Firefox packages
-
-Use the Aethvyr repository's `docs/releases/v2.10.6.md` for the release body. The existing remote tag `v2.10.6` points to commit `8b16829`, whose manifest reports 2.10.5. Preserve it. A separate tag such as `v2.10.6-repack.1` can point to the verified 2.10.6 source at `5f135c7`. Attach the two verified ZIPs and their checksum file. Do not describe the unsigned Firefox archive as a signed XPI.
-
-## Assemble candidates
-
-After building both applications and the Aethvyr ZIPs, run `python scripts/package_windows.py` followed by `python scripts/release_candidates.py`. The latter copies only the named files into separate folders under dist/releases and writes SHA-256 checksums. Use a clean destination for each new version. Verify signatures separately.
+Publish the three packages and `SHA256SUMS.txt`. Compare GitHub's SHA-256 digests to the local files. Confirm the release is public, marked latest and points to the reviewed commit. Document any replacements in the release body so existing users know which files changed.
 
 ## Before publication
 

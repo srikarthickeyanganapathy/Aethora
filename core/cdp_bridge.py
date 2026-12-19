@@ -365,6 +365,20 @@ class CDPControllerBridge:
             await self.request("Page.handleJavaScriptDialog", {"accept": key_name in {"ok", "enter"}})
             return True
 
+        if key_name in {"up","down","left","right"}:
+            # Some streaming web pages only scroll on arrow keys.
+            # Only redirect arrows to recognised media cards outside playback.
+            # A parked mouse must not override the next D-pad highlight.
+            await self.evaluate("""(() => {
+                if (!window.__momDpad) {
+                    window.__momDpad = true;
+                    window.addEventListener('pointermove', () => {window.__momDpad=false}, {once:true,capture:true});
+                }
+            })()""")
+            if await self.evaluate("['www.hotstar.com','www.netflix.com'].includes(location.hostname)"):
+                from core.voice_player import perform
+                if await perform(self, {"action":"move","value":key_name}):
+                    return True
         # Let the focused site or Aethvyr handle trusted keyboard shortcuts.
         if key_name in {"play", "pause"}:
             # Avoid toggling a clearly identifiable native video into the opposite state.

@@ -4,11 +4,11 @@ Install the APK and replace the Windows EXE together. Quit the old host from its
 
 ## Try it
 
-Open **Watch → Hands-free**, grant microphone access and say “இளையராஜா பாட்டு போடு”. Once the video starts, say “அடுத்தது போடு”. Keep the app visible. Close the panel or tap **Stop hands-free** to stop listening. See the [voice guide](offline-voice.md) for language choice and privacy.
+Open **Watch → Hands-free**, grant microphone access and say “இளையராஜா பாட்டு போடு”. Once the video starts, say “அடுத்தது போடு”. Keep the app visible. Close the panel or tap **Stop hands-free** to stop listening. See the [voice guide](../offline-voice.md) for language choice and privacy.
 
 - YouTube requests use the TV interface. Play requests open a video in fullscreen. Explicit searches let you choose.
 - Watch, Remote, Type and Laptop have separate pages. Remote keeps the D-pad and puts less frequent controls under More controls.
-- Laptop includes [Aethvyr 2.10.6 controls](aethvyr.md#phone-controls) for streams, recent videos, native playback, cinema shading and player activity.
+- Laptop includes [Aethvyr 2.10.6 controls](../aethvyr.md#phone-controls) for streams, recent videos, native playback, cinema shading and player activity.
 - The remote no longer estimates Windows volume or reloads when you tap after an update.
 
 ## Test candidate

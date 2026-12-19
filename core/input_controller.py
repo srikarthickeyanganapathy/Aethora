@@ -277,9 +277,9 @@ class InputController:
         if cmd == "power":
             if not remote.desktop_allowed:
                 raise InputError("permission_denied", "Approve Windows access on the laptop first")
-            action = choice(data, "action", {"sleep", "screen_off", "wake", "shutdown"})
-            if action == "shutdown" and data.get("confirmed") is not True:
-                raise InputError("confirmation_required", "Confirm laptop shutdown first")
+            action = choice(data, "action", {"sleep", "screen_off", "wake", "shutdown", "restart"})
+            if action in {"shutdown","restart","sleep"} and data.get("confirmed") is not True:
+                raise InputError("confirmation_required", "Confirm the power action first")
             await asyncio.to_thread(native.handle_power, action)
             return {"method": "native"}
         if cmd == "volume":

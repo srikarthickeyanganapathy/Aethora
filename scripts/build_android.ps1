@@ -1,4 +1,4 @@
-param([switch]$Release)
+param([switch]$Release, [ValidatePattern("^[a-zA-Z0-9_.-]+$")][string]$Name = "MOM-TV-2.0.0")
 $ErrorActionPreference = "Stop"
 Set-Location "$PSScriptRoot\.."
 New-Item -ItemType Directory -Force build,dist | Out-Null
@@ -30,7 +30,7 @@ Invoke-BuildStep aapt package -A $assets -f -M android/AndroidManifest.xml -S an
 Invoke-BuildStep jar uf build/base.apk -C $classesDir classes.dex
 Invoke-BuildStep zipalign -f 4 build/base.apk build/aligned.apk
 $key = $env:MOMTV_ANDROID_KEYSTORE
-$output = "dist/MOM-TV-2.0.0-dev.5.apk"
+$output = "dist/$Name.apk"
 try {
     if (!$key) {
         # Development only. DPAPI binds the random password to this Windows user.

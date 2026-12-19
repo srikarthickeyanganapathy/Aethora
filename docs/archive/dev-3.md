@@ -25,4 +25,4 @@ Use the Android app on the same trusted home network. If Windows reports Public 
 
 In the MOM TV tray menu choose **Settings and phones**, enable **Allow Windows control for approved phones**, set the matching phone to **Windows + TV** and choose **Save and restart MOM TV**. For first pairing use **Pair Phone → Advanced → Allow Windows control and Live Screen**, verify the laptop ID and enter the TV code on Android.
 
-Reconnect and open **Laptop → Desktop** for the trackpad or **Laptop → Live Screen** to select a display and start the preview. Keep the laptop unlocked. See [voice controls](offline-voice.md) and [operations](operations.md).
+Reconnect and open **Laptop → Desktop** for the trackpad or **Laptop → Live Screen** to select a display and start the preview. Keep the laptop unlocked. See [voice controls](../offline-voice.md) and [operations](../operations.md).

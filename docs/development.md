@@ -8,7 +8,7 @@ Run commands at the repository root on Windows. The runtime source ZIP is for la
 - `android/` contains Wi-Fi discovery, TLS pairing and the WebView shell.
 - `core/` contains server, authentication, capture, input and kiosk modules.
 - `scripts/` contains build tools. Generated files go in `build/` and releases go in `dist/`.
-- `tests/` contains maintained tests. Historical diagnostics remain under `scratch/`.
+- `tests/` contains maintained tests.
 
 ## Start and pair from source
 
@@ -19,7 +19,7 @@ python -m pip install -r requirements-live.txt
 python app.py
 ~~~
 
-Use the Android app and open Pair Phone on the TV. See [phone and network setup](dev-3.md) and [signing requirements](dev-2.md).
+Use the Android app and open Pair Phone on the TV. See [phone and network setup](operations.md) and the [publishing checklist](publishing.md).
 
 - **Remote** sends ordinary keyboard shortcuts to the focused player or website. Use Trackpad if arrow keys do not move focus.
 - **Trackpad** moves the Windows pointer. Bring the MOM TV browser to the foreground before clicking, scrolling, or entering text. Tap twice for a Windows double-click. Tap, then hold the second touch to start a drag. Swipe with two fingers, use the right strip or turn on **Scroll mode** for one-finger scrolling. The two-finger tap action, acceleration, precision, sensitivity, and haptics are configurable on the phone.
@@ -81,7 +81,7 @@ The default development key is .venv/android/development.p12. Its password is pr
 
 ## Repository hygiene
 
-Keep build output, profiles, phone data, private keys, logs and local app lists out of Git. The legacy mom-tv-extension folder remains a historical browser fixture for navigation tests. It is not loaded by the production host. The scratch folder contains earlier experiments. Neither folder ships in the EXE.
+Keep build output, profiles, phone data, private keys, logs and local app lists out of Git. The legacy mom-tv-extension folder remains a historical browser fixture for navigation tests. It is not loaded by the production host. Local scratch files are ignored. Historical diagnostics remain in Git history.
 
 ## Voice control
 
@@ -90,3 +90,15 @@ Android uses the installed speech recognition service. The browser fallback uses
 ## YouTube TV integration check
 
 Set `MOMTV_TEST_YOUTUBE=1` to include the online playback test. It sends two public music queries to YouTube TV in a muted temporary browser profile. It checks fullscreen video playback, a change of video after Next and a fresh English request after a Tamil title. Consent screens, network filtering or service changes may interrupt the test. Leave the variable unset for local-only tests.
+
+## Voice regression checks
+
+The phone sends text and an optional app ID. `core/voice_intents.py` matches words against the current catalog, `core/voice_context.py` resolves short-lived references, and `core/ws_controller.py` dispatches through the existing remote handlers. Customer URLs come from the laptop catalog. The voice reference handler reads the selected tile, site, playback status and short player title only when needed.
+
+Run `python -m pytest tests/test_voice.py` for routing, Tamil transliteration, customer aliases and context expiry. Set `MOMTV_TEST_APP_LAUNCH=1` to enable the additional browser smoke test. It visits five public streaming sites using an isolated profile and checks the destination host. It does not sign in or test subscription playback.
+
+## Site playback tests
+
+Run `python -m pytest tests/test_browser.py::test_customer_series_playback` to exercise search-only and playback in a local Brave fixture. Set `MOMTV_TEST_HOTSTAR=1` to opt into `tests/test_browser.py::test_hotstar_latest_episode`. It checks the public watch URL in a temporary browser profile. A sign-in wall is an expected navigation outcome and does not verify video playback. The page inspection script is packaged from `core/site_player.js`. Keep the interaction on the configured origin and send only the query and fixed action options.
+
+Set `MOMTV_TEST_SELECTION=1` for isolated live tests of the Tamil selection command on Netflix public trailers and Hotstar episode links. `MOMTV_TEST_YOUTUBE=1` also tests a pointer and a different D-pad highlight on YouTube TV. The tests use public pages and never enter credentials.

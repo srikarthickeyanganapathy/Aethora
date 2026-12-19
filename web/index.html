@@ -206,11 +206,27 @@
     #voice-panel .modal-card {gap:14px;max-height:94dvh;overflow:auto}
     #voice-panel .modal-card>* {flex-shrink:0}
     #voice-panel button {border-radius:15px;min-height:50px;background:#30333a;color:#fff;padding:10px;font-size:17px;font-weight:600}
-    #voice-panel #voice-record {background:#b3f3e1;color:#082b24;font-size:21px;min-height:68px}
     #voice-panel #voice-wake[aria-pressed=true],#voice-panel #voice-record[aria-pressed=true] {background:#ffb9b0;color:#451509}
     #voice-panel .voice-languages {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
     #voice-panel [data-lang][aria-pressed=true] {background:#d3dfff;color:#142352}
     #voice-panel button:disabled {opacity:.5}
+    #voice-last:empty {display:none}
+    #voice-last {font-size:17px;line-height:1.45;overflow-wrap:anywhere;color:#b3f3e1}
+    #voice-teach {font-size:16px;color:#d3dfff;min-height:46px}
+    #voice-training:not([hidden]) {display:grid;grid-column:1/-1;gap:12px}
+    #voice-training :is(input,select) {width:100%;min-width:0;min-height:48px;border:1px solid #61656d;background:#1c1e22;border-radius:12px;color:#fff;padding:10px;font:inherit}
+    #voice-training #voice-save {background:#b3f3e1;color:#082b24}
+    #voice-panel [hidden] {display:none}
+    #voice-panel .wide {grid-column:1/-1}
+    #voice-draft,#voice-delay {border:1px solid #61656d;border-radius:12px;background:#1c1e22;color:white;padding:10px;font:inherit}
+    #voice-draft {width:100%;font-size:19px;line-height:1.4;resize:vertical;user-select:text}
+    #voice-partial {color:#b3f3e1;overflow-wrap:anywhere;font-size:18px}
+    #voice-partial:empty {display:none}
+    #voice-panel #voice-done {background:#b3f3e1;color:#082b24}
+    #voice-panel #voice-record {background:#30333a;color:#fff;min-height:50px;font-size:17px}
+    #voice-panel .voice-options {display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+    #voice-panel .voice-options[hidden] {display:none}
+    #voice-panel input[type=checkbox] {width:20px;height:20px;vertical-align:middle}
     #voice-status {font-size:18px;line-height:1.45;color:#fff}
     .voice-note {color:#b8c0cc;font-size:14px;line-height:1.5}
     @media (orientation:landscape) and (max-height:520px) {
@@ -523,6 +539,7 @@
     </section>
     <section id="type-page" hidden>
       <h1>Type</h1>
+      <button class="hub-live-type-btn" id="voice-dictate" onclick="RemoteApp.speech.type()">Voice typing · Speak and edit</button>
       <div class="hub-input-group">
         <div class="hub-input-wrapper">
           <input type="text" class="hub-search-input" id="hub-search-input" placeholder="Enter text or a title"
@@ -583,10 +600,31 @@
       <div class="voice-languages" aria-label="Speech language">
         <button data-lang="ta-IN">தமிழ் + English</button><button data-lang="en-IN">English</button>
       </div>
-      <button id="voice-wake" aria-pressed="false">Start hands-free</button>
-      <button id="voice-record">Tap to speak</button>
-      <p id="voice-status" role="status"></p>
-      <p class="voice-note">Your phone or browser recognizes speech and may use the internet. MOM TV sends only the final text to the laptop. Hands-free stops when you leave or after 90 seconds of silence.</p>
+      <p id="voice-status" class="wide" role="status"></p>
+      <textarea id="voice-draft" class="wide" rows="3" maxlength="512" aria-label="Editable transcript" placeholder="Your words will appear here"></textarea>
+      <p id="voice-partial" class="wide" aria-live="polite"></p>
+      <div class="voice-languages wide" id="voice-actions">
+        <button id="voice-record">Speak</button><button id="voice-done">Done</button>
+        <button id="voice-clear">Clear</button><button id="voice-cancel">Cancel</button>
+      </div>
+      <label id="voice-enter-option" hidden><input id="voice-enter" type="checkbox"> Press Enter after sending</label>
+      <div id="voice-options" class="voice-options wide">
+        <button id="voice-wake" aria-pressed="false">Start hands-free</button>
+        <label>Wait <select id="voice-delay"><option value="2">2 seconds</option><option value="4" selected>4 seconds</option><option value="7">7 seconds</option><option value="10">10 seconds</option></select></label>
+        <label><input type="checkbox" id="voice-speak"> Speak replies on laptop</label>
+      </div>
+      <button hidden id="voice-confirm">Confirm</button>
+      <p id="voice-last" aria-live="polite"></p>
+      <div id="voice-training" hidden>
+        <label for="voice-app">Which app should open?</label>
+        <select id="voice-app"></select>
+        <label for="voice-phrase">Say or type the phrase you normally use</label>
+        <input type="text" id="voice-phrase" maxlength="120" placeholder="e.g. என் சீரியல் போடு" autocomplete="off">
+        <button id="voice-save">Save on this phone</button>
+        <button id="voice-forget">Forget saved phrase</button>
+      </div>
+      <button id="voice-teach" hidden>Teach an app name</button>
+      <p class="voice-note">Your phone or browser recognizes speech and may use the internet. Tap Done when finished. Hands-free sends after the selected pause. Hands-free stops when you leave or after 90 seconds of silence.</p>
     </div>
   </div>
   <!-- MODAL: POWER -->
@@ -600,10 +638,10 @@
         <button class="modal-close-btn" onclick="RemoteApp.power.closeModal()" aria-label="Close power menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="4" x2="20" y2="20"/><line x1="20" y1="4" x2="4" y2="20"/></svg></button>
       </div>
       <div id="confirm-off" class="power-actions-list" hidden>
-        <h2>Shut down this laptop?</h2>
-        <p>Save your work first. You’ll need to turn the laptop back on in person.</p>
+        <h2 id="power-heading">Shut down this laptop?</h2>
+        <p>Save your work first. You may need to turn the laptop back on in person.</p>
         <button class="power-action-item" onclick="RemoteApp.power.closeModal()">Cancel</button>
-        <button class="power-action-item danger" onclick="RemoteApp.power.confirm('shutdown')">Shut down now</button>
+        <button class="power-action-item danger" id="power-accept">Shut down now</button>
       </div>
       <div class="power-actions-list" id="power-actions-list">
         <button type="button" class="power-action-item" onclick="RemoteApp.power.confirm('wake')">
@@ -614,11 +652,12 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
           Turn off screen
         </button>
-        <button type="button" class="power-action-item danger" onclick="RemoteApp.power.confirm('sleep')">
+        <button type="button" class="power-action-item danger" onclick="RemoteApp.power.askShutdown('sleep')">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
           Sleep laptop
         </button>
         <button type="button" class="power-action-item action-exit-windows" onclick="RemoteApp.power.exitToWindows()">Exit TV to Windows</button>
+        <button class="power-action-item danger" onclick="RemoteApp.power.askShutdown('restart')">Restart laptop</button>
         <button class="power-action-item danger" onclick="RemoteApp.power.askShutdown()">Shut down laptop</button>
       </div>
     </div>
@@ -843,7 +882,7 @@
           this._ping();
         };
         this.ws.onmessage = (data) => {
-          if (data.type === 'tv_result' && data.message) Toast.show(data.message,'error',5500);
+          if (data.type === 'tv_result' && data.message) Toast.show(data.message,data.status === 'ok' ? 'info' : 'error',5500);
           if (data.type === 'live_ended' && data.stream_id === LiveView.stream) {
             if (data.reason === 'The video connection ended') LiveView.recover(data.reason);
             else LiveView.stop(data.reason, false);
@@ -959,6 +998,7 @@
       renderApps([]);
     }
     function renderApps(apps) {
+      speech.setApps(apps);
       const shelf = qs('remote-apps-shelf');
       if (!shelf) return;
       shelf.innerHTML = '';
@@ -1201,18 +1241,23 @@
         if (closeBtn) setTimeout(() => closeBtn.focus(), 120);
       }
       function closeModal() { qs('power-modal').classList.remove('active'); disarmExit(); }
-      function askShutdown() {
+      function askShutdown(action='shutdown') {
+        const name = {shutdown:'Shut down',restart:'Restart',sleep:'Sleep'}[action];
+        if (!name) return;
+        qs('power-heading').textContent = name + ' this laptop?';
+        qs('power-accept').textContent = name + ' now';
+        qs('power-accept').onclick = ev => { if (ev.isTrusted) confirmAction(action); };
         qs('power-actions-list').hidden = true;
         qs('confirm-off').hidden = false;
         qs('confirm-off').querySelector('button').focus();
       }
       function confirmAction(action) {
-        if (action === 'shutdown' && qs('confirm-off').hidden) return;
+        if (['sleep','restart','shutdown'].includes(action) && qs('confirm-off').hidden) return;
         Haptics.trigger('long');
         if (Mode.current() === 'live') Mode.switch('remote');
         closeModal();
         qs('confirm-off').hidden = true;
-        socket.send({ cmd: 'power', action, confirmed: action === 'shutdown' }, ack => {
+        socket.send({ cmd: 'power', action, confirmed: ['sleep','restart','shutdown'].includes(action) }, ack => {
           if (ack.status === 'ok') Toast.show('Power request accepted', 'success');
           else Toast.show(ack.error?.message || 'Power request failed', 'error');
         });
@@ -1711,7 +1756,11 @@
       if (!('serviceWorker' in navigator)) return;
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
-    const speech = createVoiceControl({socket, Toast});
+    const speech = createVoiceControl({socket, Toast, page:name=>{
+      if (name==='live' || name==='desktop') return Mode.switch(name);
+      if (name==='settings') {page('player');qs('player-options').open = true;return;}
+      page(name);
+    }, confirmPower:action=>{Power.openModal();Power.askShutdown(action);}});
     async function boot() {
       DPad.init();
       Trackpad.init();
