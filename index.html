@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MOM TV — Turn your Android phone into a Windows TV remote</title>
+  <meta name="description" content="Control a Windows laptop from the sofa with an Android remote, Tamil and English voice commands, and Live Screen. Free and open source.">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true"><rect y="2" width="36" height="24" rx="7" fill="#334fe1"/><path d="M14 8v12l10-6z" fill="white"/><path d="M12 30h12" stroke="#334fe1" stroke-width="3" stroke-linecap="round"/></svg>MOM TV</a>
+  <nav><a href="#setup">Setup</a><a href="#questions">FAQ</a><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV">GitHub ↗</a></nav>
+</header>
+<main>
+  <section class="hero" id="download">
+    <div>
+      <a class="version" href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/tag/v2.0.0">v2.0.0 · Release notes ↗</a>
+      <h1>Your laptop is the&nbsp;TV.<br><em>Your phone is the&nbsp;remote.</em></h1>
+      <p>Pick a show, turn up the volume or tap the Windows screen from your sofa. All you need is an Android phone and a shared home Wi-Fi network.</p>
+      <div class="buttons">
+        <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0.exe"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M0 1h9v8H0zm11 0h9v8h-9zM0 11h9v8H0zm11 0h9v8h-9z"/></svg>Windows EXE</a>
+        <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18a11 11 0 0 1 5-9L4 5q-.3-1 1-1l2.5 4a12 12 0 0 1 9 0L19 4q1.3 0 1 1l-2 4a11 11 0 0 1 5 9z"/><g fill="white"><circle cx="7" cy="14" r="1.3"/><circle cx="17" cy="14" r="1.3"/></g></svg>Android APK</a>
+      </div>
+      <small>Unsigned EXE · Development-signed APK<br><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/SHA256SUMS.txt">Checksums</a> · <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/code-signing.md">Code signing policy</a> · <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0-windows-source.zip">Windows source</a></small>
+    </div>
+    <div class="preview">
+      <div class="laptop"><img src="launcher.png" alt="MOM TV launcher with YouTube highlighted beside local videos and streaming apps" width="1280" height="720"></div>
+      <img class="phone" src="remote.png" width="390" height="872" alt="Android remote preview with the directional pad, volume and microphone buttons">
+    </div>
+  </section>
+  <section class="voice">
+    <div><h2>Say it your way.</h2><p>Tap the microphone, speak in Tamil, Tanglish or English, then tap <b>Done</b>. Try a phrase while watching a video.</p></div>
+    <div class="examples">
+      <div><b lang="ta">இதை போடு</b>Play the highlighted video</div>
+      <div><b>Volume kammi pannu</b>Turn the volume down</div>
+      <div><b>Next episode</b>Move to the next episode</div>
+    </div>
+  </section>
+  <section id="setup">
+    <h2>Pair your phone</h2>
+    <ol>
+      <li><h3>Start on Windows</h3>Open the EXE on Windows 10 or 11 (64-bit). Choose your permissions and select <b>Save and start MOM TV</b>. Connect an external TV if you like.</li>
+      <li><h3>Open the Android app</h3>Install the APK on Android 8 or later. Join the same private Wi-Fi as your laptop. Select <b>Pair Phone</b> on the TV and choose your laptop on Android.</li>
+      <li><h3>Check the ID</h3>Compare all four groups on both screens. If they match, enter the ten-digit code within 90 seconds. Android remembers the laptop for up to 180 days.</li>
+    </ol>
+    <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/operations.md">Read the setup and troubleshooting guide →</a>
+  </section>
+  <section id="questions">
+    <h2>Common questions</h2>
+    <details><summary>How do I tap the laptop screen from my phone?</summary><p>Allow Windows control in the tray settings. In Pair Phone, open Advanced and enable Windows control and Live Screen before pairing. On the phone choose Live Screen, select a display and start the preview. Tap to click and swipe to scroll.</p></details>
+    <details><summary>Does it work with every streaming service?</summary><p>Each site controls its own sign-in, subscription and playback. Voice selection and episode buttons depend on the website. Try the trackpad if a command misses. Protected video may appear black in Live Screen.</p></details>
+    <details><summary>Where does my voice go?</summary><p>Your phone’s speech service may use the internet. MOM TV sends the transcript to your paired laptop. No speech model is installed on Windows. Read the <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/privacy.md">privacy policy</a>.</p></details>
+    <details><summary>Why might I see an installation warning?</summary><p>The current EXE is unsigned and the APK uses a development certificate. Keep device protections enabled. Check the release and hashes before installing. If Android reports an incompatible update, keep the installed app and check the <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/code-signing.md">Code signing policy</a>.</p>
+    <p>We are seeking support from SignPath. This credit will apply only to approved, signed builds.</p>
+    <p>Free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>.</p></details>
+  </section>
+</main>
+<footer>MOM TV <a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/LICENSE">MIT license</a><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/docs/privacy.md">Privacy</a><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/main/SECURITY.md">Security</a><a href="https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/issues">Get help ↗</a></footer>
+</body>
+</html>
