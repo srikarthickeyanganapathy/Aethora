@@ -2,18 +2,12 @@
 @font-face { font-family: Manrope; src: url("manrope.woff2") format("woff2"); font-weight: 600 800; font-display: swap; }
 
 :root {
-  color-scheme:light dark;
+  color-scheme:light;
   --bg:#eef1f7; --surface:#fff; --ink:#12162b; --muted:#4d5470; --line:#d5daea;
   --accent:#4b3fe0; --contrast:#fff; --night:#12162b; --tint:#e1e2ff;
   --head:"Bricolage Grotesque",Manrope,"Noto Sans Tamil",system-ui,sans-serif;
   --body:Figtree,"DM Sans","Noto Sans Tamil",system-ui,sans-serif;
   --space:clamp(44px,7vw,88px);
-}
-@media(prefers-color-scheme:dark) {
-  :root {
-    --bg:#0e1120; --surface:#181c33; --ink:#eef1f7; --muted:#b6bdd7; --line:#333958;
-    --accent:#aaa3ff; --contrast:#0e1120; --night:#181c33; --tint:#2b2e55;
-  }
 }
 * {box-sizing:border-box}
 html {scroll-padding-top:74px}
