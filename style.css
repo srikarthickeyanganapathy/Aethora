@@ -2,18 +2,12 @@
 @font-face { font-family: Manrope; src: url("manrope.woff2") format("woff2"); font-weight: 600 800; font-display: swap; }
 
 :root {
-  color-scheme:light dark;
+  color-scheme:only light;
   --bg:#eef1f7; --surface:#fff; --ink:#12162b; --muted:#4d5470; --line:#d5daea;
   --accent:#4b3fe0; --contrast:#fff; --night:#12162b; --tint:#e1e2ff;
   --head:"Bricolage Grotesque",Manrope,"Noto Sans Tamil",system-ui,sans-serif;
   --body:Figtree,"DM Sans","Noto Sans Tamil",system-ui,sans-serif;
   --space:clamp(44px,7vw,88px);
-}
-@media(prefers-color-scheme:dark) {
-  :root {
-    --bg:#0e1120; --surface:#181c33; --ink:#eef1f7; --muted:#b6bdd7; --line:#333958;
-    --accent:#aaa3ff; --contrast:#0e1120; --night:#181c33; --tint:#2b2e55;
-  }
 }
 * {box-sizing:border-box}
 html {scroll-padding-top:74px}
@@ -92,12 +86,12 @@ dialog img {max-width:95vw;max-height:calc(95dvh - 64px);margin:auto}
 .highlights {gap:16px}
 article {padding:24px;background:var(--surface);border-radius:16px;border:1px solid var(--line)}
 .highlights svg {display:block;width:32px;height:32px;color:var(--accent);margin-bottom:16px}
-.voice {margin-top:var(--space);padding:clamp(26px,5vw,68px);background:var(--night);color:#f6f7ff;border-radius:28px}
-.voice p {margin-top:16px;color:#c9cfe5}
-.voice p b {color:#ffc93c}
+.voice {margin-top:var(--space);padding:clamp(26px,5vw,68px);background:var(--surface);color:var(--ink);border-radius:28px}
+.voice p {margin-top:16px;color:var(--muted)}
+.voice p b {color:var(--accent)}
 .examples {display:grid;gap:12px}
-.examples div {padding:14px 18px;border-radius:20px 20px 20px 5px;background:#ffffff15;font-size:.96rem;color:#cbd0e5}
-.examples b {display:block;color:white;font:700 1.24rem/1.55 var(--head)}
+.examples div {padding:14px 18px;border-radius:20px 20px 20px 5px;background:var(--bg);font-size:.96rem;color:var(--muted)}
+.examples b {display:block;color:var(--ink);font:700 1.24rem/1.55 var(--head)}
 .examples b:lang(ta) {font:700 1.4rem/1.6 "Noto Sans Tamil",system-ui,sans-serif}
 .examples span {display:block;margin-top:4px}
 .examples div:nth-child(2) {margin-left:8%}
@@ -165,4 +159,64 @@ footer {border-top:1px solid var(--line);padding:24px 0 40px;font-size:.95rem;ga
  a,button,.mark {transition:background-color .16s,color .16s,transform .16s}
  .buttons a:hover {transform:translateY(-2px)}
  a:hover .forward {transform:translateX(3px)}
+}
+
+.guide {margin-top:var(--space)}
+.guide>p {margin:12px 0 24px;color:var(--muted)}
+.guide-grid {display:grid;gap:12px;align-content:center;position:relative;padding-right:50%;min-height:460px}
+.guide details {border:1px solid var(--line);background:var(--surface);padding:4px;border-radius:16px}
+.guide details[open] {border-color:var(--accent)}
+.guide summary {gap:8px}
+.guide p,.guide figcaption {color:var(--muted);font-size:1rem}
+.guide figure {margin:12px}
+.guide img {margin:0 auto 12px;border-radius:12px}
+.guide details>img {width:184px}
+@media(min-width:961px) {
+  .guide details>img,.guide figure {position:absolute;left:76%;top:50%;transform:translate(-50%,-50%);margin:0;box-shadow:0 16px 42px #12162b22}
+  .guide figure {width:45%;box-shadow:none}
+  .guide details[open] summary {color:var(--accent)}
+}
+@media(max-width:960px) {
+  .guide-grid {padding:0;min-height:0}
+  .guide figure {max-width:480px;margin:12px auto}
+}
+
+@keyframes arrive {
+  from {opacity:0;translate:0 14px}
+  to {opacity:1;translate:0 0}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .showcase {animation:arrive .65s cubic-bezier(.22,1,.36,1) both}
+  dialog[open],details[open] p,.examples div, .guide details[open] img {animation:arrive .32s ease-out}
+  .chevron {transition:transform .22s ease,background-color .22s ease}
+  .enter {animation:arrive .55s cubic-bezier(.22,1,.36,1) both}
+}
+
+@media(min-width:961px) {
+  .guide-grid:not(:has(details[open])) {background:url("launcher.png") right center / 45% auto no-repeat}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .highlights article:nth-child(2).enter,#setup li:nth-child(2).enter {animation-delay:70ms}
+  .highlights article:nth-child(3).enter,#setup li:nth-child(3).enter {animation-delay:140ms}
+}
+
+.voice-demo:not([hidden]) {display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);padding:12px 14px;margin:-10px 0 24px;border-radius:20px;box-shadow:0 12px 28px -22px #35309066}
+.voice-demo small,.voice-demo .outcome {display:block;color:var(--muted);font-size:.88rem}
+.voice-demo strong {display:block;line-height:1.55;font-size:1.08rem}
+.voice-demo strong:lang(ta) {font-family:"Noto Sans Tamil",system-ui,sans-serif}
+.voice-demo button {margin-left:auto;flex:none;width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--accent);border:0;display:grid;place-items:center}
+.voice-demo button:hover {background:var(--accent);color:white}
+.voice-demo svg {width:20px;fill:currentColor}
+.wave {display:flex;align-items:center;gap:3px;color:var(--accent);height:48px}
+.wave i {display:block;width:4px;border-radius:4px;background:currentColor}
+@media(max-width:480px){
+  .wave i:nth-child(n+7) {display:none}
+  .voice-demo:not([hidden]) {gap:9px;padding:10px}
+  .voice-demo strong {font-size:1rem}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .hero h1 em {display:inline-block;animation:arrive .8s .18s both}
+  .voice-demo.running .wave i {animation:speak .55s ease-in-out infinite alternate;animation-delay:var(--beat)}
+  .voice-demo.running .outcome {animation:arrive .4s ease-out}
+  @keyframes speak {from {transform:scaleY(.2)} to {transform:scaleY(1)}}
 }
