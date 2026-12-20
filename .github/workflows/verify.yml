@@ -1,19 +1,12 @@
 name: Verify development builds
 on:
   workflow_dispatch:
-    inputs:
-      request_signing:
-        description: Request Windows signing after project approval
-        type: boolean
-        default: false
 permissions:
   contents: read
   id-token: write
   attestations: write
 jobs:
   windows:
-    outputs:
-      exe_id: ${{ steps.windows_exe.outputs.artifact-id }}
     runs-on: windows-2025
     timeout-minutes: 60
     env:
@@ -74,57 +67,4 @@ jobs:
           name: windows-dependency-notices
           path: build/NOTICE.txt
           if-no-files-found: error
-          retention-days: 7
-      - name: Stage Windows executable for manual signing
-        id: windows_exe
-        if: inputs.request_signing && github.ref == 'refs/heads/main' && vars.SIGNPATH_ENABLED == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: windows-signing-input
-          path: dist/MOM-TV-2.0.0.exe
-          if-no-files-found: error
-          retention-days: 3
-
-  sign-windows:
-    if: inputs.request_signing && github.ref == 'refs/heads/main' && vars.SIGNPATH_ENABLED == 'true'
-    needs: windows
-    environment: windows-signing
-    runs-on: windows-2025
-    timeout-minutes: 60
-    permissions:
-      contents: read
-      actions: read
-      id-token: write
-      attestations: write
-    steps:
-      - uses: signpath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT }}
-          signing-policy-slug: ${{ vars.SIGNPATH_POLICY }}
-          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT }}
-          github-artifact-id: ${{ needs.windows.outputs.exe_id }}
-          wait-for-completion: true
-          output-artifact-directory: signed
-      - name: Verify publisher and timestamp
-        shell: pwsh
-        env:
-          PUBLISHER: ${{ vars.SIGNPATH_PUBLISHER }}
-        run: |
-          $file = Get-Item signed/MOM-TV-2.0.0.exe
-          $signature = Get-AuthenticodeSignature $file.FullName
-          if (!$env:PUBLISHER -or $signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate -or
-              $signature.SignerCertificate.Subject -ne $env:PUBLISHER) { throw 'Signature check failed' }
-          $hash = (Get-FileHash $file.FullName).Hash.ToLowerInvariant()
-          "$hash  $($file.Name)" | Set-Content signed/SHA256SUMS.txt -Encoding ascii
-      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
-        with:
-          subject-path: signed/MOM-TV-2.0.0.exe
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: signed-windows-review
-          path: |
-            signed/MOM-TV-2.0.0.exe
-            signed/SHA256SUMS.txt
           retention-days: 7

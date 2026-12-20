@@ -36,9 +36,9 @@ def test_no_automatic_key_creation_or_publication():
     assert "-genkeypair" not in script and "development.p12" not in script
     assert "build_android.ps1 -Unsigned" in workflow
     assert "contents: write" not in workflow
-    assert "vars.SIGNPATH_ENABLED == 'true'" in workflow
-    assert "environment: windows-signing" in workflow
-    assert "request_signing:" in workflow and "default: false" in workflow
+    assert "secrets." not in workflow
+    assert "collect_mom_tv('2.0.0', unsigned=True)" in workflow
+    assert "actions/attest-build-provenance@" in workflow
 
 
 def test_two_track_hashes(tmp_path, monkeypatch):

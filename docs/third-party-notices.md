@@ -16,4 +16,4 @@ The reviewed Windows PyAV 19.1.0 build reports LGPL version 3 or later for libav
 - Review redistribution rights for the service artwork under `web/brand-*`, icons and other third-party assets. Public availability does not confer redistribution rights. Replace or exclude anything without adequate permission.
 - Historical model notices are archived. They do not license MOM TV. No voice model is needed for the current builds.
 
-This is a preliminary inventory, not legal clearance. Recheck [SignPath Foundation's requirements](https://signpath.org/terms) before applying.
+This is a preliminary inventory, not legal clearance.

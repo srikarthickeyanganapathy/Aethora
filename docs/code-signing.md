@@ -2,13 +2,9 @@
 
 ## Current status
 
-The published v2.0.0 Windows executable is unsigned. The maintainer has submitted a SignPath application. Approval is pending and no Windows build has been signed. Microsoft Defender and Android Play Protect can still display warnings. Keep security protections enabled. Verify the source of downloads and report unexpected publishers or certificate changes.
+The published v2.0.0 Windows executable is unsigned. Microsoft Defender and Android Play Protect can still display warnings. Keep security protections enabled. Verify the source of downloads and report unexpected publishers or certificate changes.
 
 The official project is [LaptopToSmartTV](https://github.com/srikarthickeyanganapathy/LaptopToSmartTV). Use its [GitHub Releases](https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases). SHA-256 hashes detect changes to files. Check the origin of the checksum list independently.
-
-The following attribution applies only after acceptance and only to Windows builds signed through the program.
-
-> Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)
 
 ## Android continuity
 
@@ -23,7 +19,7 @@ A future legacy-compatible APK uses a separate `-legacy.apk` filename. If Androi
 
 ## Maintainer controls
 
-The repository owner [@srikarthickeyanganapathy](https://github.com/srikarthickeyanganapathy) is the committer, reviewer and signing approver. The owner must review outside contributions, enforce MFA on GitHub and SignPath, and approve signing requests before enabling production signing. No signing service is currently active. Signing keys and recovery material stay outside Git and CI artifacts.
+The repository owner [@srikarthickeyanganapathy](https://github.com/srikarthickeyanganapathy) reviews outside contributions and approves releases. Keep two-factor authentication enabled on GitHub. Signing keys and recovery material stay outside Git and CI artifacts.
 
 Build only reviewed commits. Verify dependencies, package identity and signatures, then hash final artifacts. Generate attestations for the exact artifacts delivered. Never describe a locally rebuilt package as covered by another build's attestation. A GitHub attestation proves build origin and does not substitute for an OS signature.
 
