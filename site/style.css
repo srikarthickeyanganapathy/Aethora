@@ -2,7 +2,7 @@
 @font-face { font-family: Manrope; src: url("manrope.woff2") format("woff2"); font-weight: 600 800; font-display: swap; }
 
 :root {
-  color-scheme:light;
+  color-scheme:only light;
   --bg:#eef1f7; --surface:#fff; --ink:#12162b; --muted:#4d5470; --line:#d5daea;
   --accent:#4b3fe0; --contrast:#fff; --night:#12162b; --tint:#e1e2ff;
   --head:"Bricolage Grotesque",Manrope,"Noto Sans Tamil",system-ui,sans-serif;
@@ -198,4 +198,25 @@ footer {border-top:1px solid var(--line);padding:24px 0 40px;font-size:.95rem;ga
 @media(prefers-reduced-motion:no-preference) {
   .highlights article:nth-child(2).enter,#setup li:nth-child(2).enter {animation-delay:70ms}
   .highlights article:nth-child(3).enter,#setup li:nth-child(3).enter {animation-delay:140ms}
+}
+
+.voice-demo:not([hidden]) {display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);padding:12px 14px;margin:-10px 0 24px;border-radius:20px;box-shadow:0 12px 28px -22px #35309066}
+.voice-demo small,.voice-demo .outcome {display:block;color:var(--muted);font-size:.88rem}
+.voice-demo strong {display:block;line-height:1.55;font-size:1.08rem}
+.voice-demo strong:lang(ta) {font-family:"Noto Sans Tamil",system-ui,sans-serif}
+.voice-demo button {margin-left:auto;flex:none;width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--accent);border:0;display:grid;place-items:center}
+.voice-demo button:hover {background:var(--accent);color:white}
+.voice-demo svg {width:20px;fill:currentColor}
+.wave {display:flex;align-items:center;gap:3px;color:var(--accent);height:48px}
+.wave i {display:block;width:4px;border-radius:4px;background:currentColor}
+@media(max-width:480px){
+  .wave i:nth-child(n+7) {display:none}
+  .voice-demo:not([hidden]) {gap:9px;padding:10px}
+  .voice-demo strong {font-size:1rem}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .hero h1 em {display:inline-block;animation:arrive .8s .18s both}
+  .voice-demo.running .wave i {animation:speak .55s ease-in-out infinite alternate;animation-delay:var(--beat)}
+  .voice-demo.running .outcome {animation:arrive .4s ease-out}
+  @keyframes speak {from {transform:scaleY(.2)} to {transform:scaleY(1)}}
 }
