@@ -26,3 +26,17 @@ document.querySelector('.preview').addEventListener('click', () => {
 dialog.addEventListener('click', event => {
   if (event.target === dialog) dialog.close();
 });
+
+const installation = document.querySelector('#installation');
+function revealWarning() {
+  installation.open = true;
+}
+document.querySelector('a[href="#installation"]').addEventListener('click', revealWarning);
+function checkFragment() {
+  if (location.hash === '#installation') {
+    revealWarning();
+    installation.scrollIntoView();
+  }
+}
+window.addEventListener('hashchange', checkFragment);
+checkFragment();
