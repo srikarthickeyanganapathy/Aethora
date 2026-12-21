@@ -4,7 +4,7 @@
 
 The v3.0.0 Windows executable is unsigned. Microsoft Defender and Android Play Protect can still display warnings. Keep security protections enabled. Verify the source of downloads and report unexpected publishers or certificate changes.
 
-The official project is [LaptopToSmartTV](https://github.com/srikarthickeyanganapathy/LaptopToSmartTV). Use its [GitHub Releases](https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases). SHA-256 hashes detect changes to files. Check the origin of the checksum list independently.
+The official project is [Aethora](https://github.com/srikarthickeyanganapathy/Aethora). Use its [GitHub Releases](https://github.com/srikarthickeyanganapathy/Aethora/releases). SHA-256 hashes detect changes to files. Check the origin of the checksum list independently.
 
 ## Android continuity
 

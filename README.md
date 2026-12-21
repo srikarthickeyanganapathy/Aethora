@@ -2,19 +2,19 @@
 
 Use an Android phone as the remote for a Windows laptop connected to your TV. Point at a video or highlight it with the D-pad, then say **“இதை போடு”** to play it on supported sites. You can also browse with the trackpad, dictate into a search box or tap the Windows screen directly.
 
-[Website](https://srikarthickeyanganapathy.github.io/LaptopToSmartTV/) · [MIT license](LICENSE) · [Third-party notices](docs/third-party-notices.md) · [Code signing policy](docs/code-signing.md) · [Privacy policy](docs/privacy.md) · [Security](SECURITY.md)
+[Website](https://srikarthickeyanganapathy.github.io/Aethora/) · [MIT license](LICENSE) · [Third-party notices](docs/third-party-notices.md) · [Code signing policy](docs/code-signing.md) · [Privacy policy](docs/privacy.md) · [Security](SECURITY.md)
 
 ## Download v3.0.0
 
-[Windows EXE][exe] · [Android APK][apk] · [Legacy Android APK](https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v3.0.0/Aethora-3.0.0-legacy.apk) · [Windows runtime source][source] · [SHA-256 checksums][sums] · [Release notes](docs/release-3.0.0.md)
+[Windows EXE][exe] · [Android APK][apk] · [Legacy Android APK](https://github.com/srikarthickeyanganapathy/Aethora/releases/download/v3.0.0/Aethora-3.0.0-legacy.apk) · [Windows runtime source][source] · [SHA-256 checksums][sums] · [Release notes](docs/release-3.0.0.md)
 
 Windows 10 or 11 on a 64-bit laptop and Android 8 or newer are recommended. The Windows package is unsigned. The Android package uses the development signing key. Check the [release page][release] and compare the downloaded files with the published checksums before installing. The source ZIP contains the Windows runtime. Clone the repository for Android sources, tests and build tools.
 
-[release]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/tag/v3.0.0
-[exe]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v3.0.0/Aethora-3.0.0.exe
-[apk]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v3.0.0/Aethora-3.0.0.apk
-[source]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v3.0.0/Aethora-3.0.0-windows-source.zip
-[sums]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v3.0.0/SHA256SUMS.txt
+[release]: https://github.com/srikarthickeyanganapathy/Aethora/releases/tag/v3.0.0
+[exe]: https://github.com/srikarthickeyanganapathy/Aethora/releases/download/v3.0.0/Aethora-3.0.0.exe
+[apk]: https://github.com/srikarthickeyanganapathy/Aethora/releases/download/v3.0.0/Aethora-3.0.0.apk
+[source]: https://github.com/srikarthickeyanganapathy/Aethora/releases/download/v3.0.0/Aethora-3.0.0-windows-source.zip
+[sums]: https://github.com/srikarthickeyanganapathy/Aethora/releases/download/v3.0.0/SHA256SUMS.txt
 
 ## Start here
 

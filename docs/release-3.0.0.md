@@ -10,4 +10,4 @@ MOM TV is now Aethora. The Windows host, Android remote, TV launcher and website
 
 The Windows executable is unsigned. The Android signing certificates are unchanged. Keep device protections enabled and check **SHA256SUMS.txt** before installing.
 
-[Code signing policy](https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/v3.0.0/docs/code-signing.md) · [Privacy](https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/blob/v3.0.0/docs/privacy.md) · [Website](https://srikarthickeyanganapathy.github.io/LaptopToSmartTV/)
+[Code signing policy](https://github.com/srikarthickeyanganapathy/Aethora/blob/v3.0.0/docs/code-signing.md) · [Privacy](https://github.com/srikarthickeyanganapathy/Aethora/blob/v3.0.0/docs/privacy.md) · [Website](https://srikarthickeyanganapathy.github.io/Aethora/)
