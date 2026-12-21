@@ -157,7 +157,7 @@ public class Remote extends Activity {
         page.addView(form);
         setContentView(page);
         if (view != null) { view.destroy(); view = null; }
-        TextView brand = label("MOM TV",14);
+        TextView brand = label("Aethora",14);
         brand.setLetterSpacing(.18f);
         brand.setTextColor(0xff98e5b4);
         label("Connect your laptop",30);
@@ -213,7 +213,7 @@ public class Remote extends Activity {
                     store.load(null);
                     store.deleteEntry("momtv-device");
                 } catch (Exception error) {
-                    status.setText("Could not remove device key. Clear MOM TV app data.");
+                    status.setText("Could not remove device key. Clear Aethora app data.");
                     return;
                 }
                 prefs.edit().clear().apply();
@@ -262,7 +262,7 @@ public class Remote extends Activity {
                         button(display(host)+"\n"+addr.getHostAddress(), () -> pair(network,addr,host));
                     });
                 }
-                if (seen.isEmpty() || (auto && !saved.isEmpty())) post(id, () -> waitForLaptop(id,auto,"No laptop found. Start MOM TV and check Wi-Fi or try its IP address."));
+                if (seen.isEmpty() || (auto && !saved.isEmpty())) post(id, () -> waitForLaptop(id,auto,"No laptop found. Start Aethora and check Wi-Fi or try its IP address."));
             } catch (Exception e) {
                 post(id, () -> waitForLaptop(id,auto,"Wi-Fi search failed. Check local network access."));
             }

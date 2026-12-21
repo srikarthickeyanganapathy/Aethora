@@ -1,4 +1,4 @@
-# Aethvyr 2.10.6 in MOM TV
+# Aethvyr 3.0.0 in Aethora
 
 ## Play a file on the laptop
 
@@ -21,13 +21,13 @@ Open **Laptop → Aethvyr**. Paste a video link, scan for streams, clear detecti
 
 ## How it connects
 
-MOM TV loads the Chromium extension in the kiosk profile. The host opens its popup in a background tab, reads supported settings, and sends the phone opaque stream identifiers. It closes the popup after the request. The 2.10.6 build has no session-control companion API. No companion ID or pairing with the extension is needed. Android still pairs with Windows.
+Aethora loads the Chromium extension in the kiosk profile. The host opens its popup in a background tab, reads supported settings, and sends the phone opaque stream identifiers. It closes the popup after the request. No companion ID or pairing with the extension is needed. Android still pairs with Windows.
 
 ## Source and verification
 
-The EXE includes the player. For source launches, Start-MOM-TV.cmd checks the adjacent playerstreamextension/dist/chrome directory. Alternatively set `MOMTV_AETHVYR_PATH` to a trusted unpacked Chromium build. Other versions are rejected and website playback remains available.
+The EXE includes the player. For source launches, Start-Aethora.cmd checks the adjacent playerstreamextension/dist/chrome directory. Alternatively set `MOMTV_AETHVYR_PATH` to a trusted unpacked Chromium build. Other versions are rejected and website playback remains available.
 
-Use Aethvyr commit `5f135c7` for this distribution. Its source manifest reports 2.10.6. The older Git tag named v2.10.6 points to a manifest reporting 2.10.5. Check the manifest before building.
+Use Aethvyr commit `91d8630` for this build. Verify that the Chromium manifest reports 3.0.0.
 
 ~~~powershell
 $env:MOMTV_TEST_AETHVYR = (Resolve-Path ..\playerstreamextension\dist\chrome).Path

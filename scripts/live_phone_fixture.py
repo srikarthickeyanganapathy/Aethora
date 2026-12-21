@@ -39,7 +39,7 @@ class Fixture:
         self.pressed = None
         self.step = 0
         self.heading = tk.StringVar()
-        root.title("MOM TV phone test fixture")
+        root.title("Aethora phone test fixture")
         root.attributes("-topmost", True)
         tk.Label(root, textvariable=self.heading, font=("Segoe UI", 14, "bold")).pack(padx=12, pady=12)
         self.canvas = tk.Canvas(root, highlightthickness=0, bg=COLORS[0])
@@ -150,7 +150,7 @@ def main():
     parser.add_argument("--display", help="Name or Windows device identifier of the display")
     parser.add_argument("--report", type=Path, default=Path("dist/live-phone-mapping.json"))
     parser.add_argument("--list", action="store_true")
-    parser.add_argument("--remote-only", action="store_true", help="Count only tagged MOM TV measurement input")
+    parser.add_argument("--remote-only", action="store_true", help="Count only tagged Aethora measurement input")
     args = parser.parse_args()
     attached = displays()
     if args.list:

@@ -22,7 +22,7 @@ python app.py
 Use the Android app and open Pair Phone on the TV. See [phone and network setup](operations.md) and the [publishing checklist](publishing.md).
 
 - **Remote** sends ordinary keyboard shortcuts to the focused player or website. Use Trackpad if arrow keys do not move focus.
-- **Trackpad** moves the Windows pointer. Bring the MOM TV browser to the foreground before clicking, scrolling, or entering text. Tap twice for a Windows double-click. Tap, then hold the second touch to start a drag. Swipe with two fingers, use the right strip or turn on **Scroll mode** for one-finger scrolling. The two-finger tap action, acceleration, precision, sensitivity, and haptics are configurable on the phone.
+- **Trackpad** moves the Windows pointer. Bring the Aethora browser to the foreground before clicking, scrolling, or entering text. Tap twice for a Windows double-click. Tap, then hold the second touch to start a drag. Swipe with two fingers, use the right strip or turn on **Scroll mode** for one-finger scrolling. The two-finger tap action, acceleration, precision, sensitivity, and haptics are configurable on the phone.
 - **Desktop** works against the foreground Windows application. To approve a device for this mode, set `$env:MOMTV_ALLOW_DESKTOP = "1"` before starting the host and select **Allow Windows control and Live Screen** when generating that phone’s Android PIN. LAN browser sessions are TV-only.
 - **Live Screen** previews one selected Windows display and sends tap, drag and scroll input to it. See [Live Screen setup and measurement](live-screen.md).
 
@@ -34,7 +34,7 @@ The kiosk uses the installed browser’s default user agent on ordinary sites. Y
 
 ## Aethvyr playback
 
-The EXE includes only Aethvyr 2.10.6. See [Aethvyr controls](aethvyr.md).
+The EXE includes only Aethvyr 3.0.0. See [Aethvyr controls](aethvyr.md).
 
 ## Network and credentials
 
@@ -48,7 +48,7 @@ The old shared token is no longer accepted or loaded from disk. Never reuse lega
 
 The host issues a new connection ID in the authenticated WebSocket welcome. A command carries `cmd`, `session_id`, an increasing `seq` starting at one, and the ID `session_id:seq`. Acknowledgements carry the command identity, the result or structured error, and `host_ms`. Commands from a closed connection cannot be replayed. Pointer updates accumulate within the active connection and are flushed before position-dependent discrete actions. Mode changes, cancellation and disconnects release input held by the remote.
 
-MOM TV sends browser key events to the focused website. Aethvyr settings and stream selection use the extension popup in a background tab.
+Aethora sends browser key events to the focused website. Aethvyr settings and stream selection use the extension popup in a background tab.
 
 ~~~powershell
 python -m pip install pytest
@@ -62,7 +62,7 @@ Build the Windows source distribution with `python scripts/package_windows.py`. 
 
 ## Build Windows
 
-Use a clean virtual environment. Place the Aethvyr checkout next to this repository as `playerstreamextension`, or set `MOMTV_PLAYER_SOURCE` to its folder. It must contain LICENSE and dist/aethvyr-chrome-2.10.6.zip. Follow the [player guide](aethvyr.md) to verify the version.
+Use a clean virtual environment. Place the Aethvyr checkout next to this repository as `playerstreamextension`, or set `MOMTV_PLAYER_SOURCE` to its folder. It must contain LICENSE and dist/aethvyr-chrome-3.0.0.zip. Follow the [player guide](aethvyr.md) to verify the version.
 
 ~~~powershell
 python -m venv .venv

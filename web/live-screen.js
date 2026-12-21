@@ -358,7 +358,7 @@
           else reject(new Error(ack.error?.message || 'Live Screen request failed'));
         })) {
           clearTimeout(timer);
-          reject(new Error('Connect to MOM TV first'));
+          reject(new Error('Connect to Aethora first'));
         }
       });
     }

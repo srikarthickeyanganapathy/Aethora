@@ -1,10 +1,10 @@
 /* ==============================================================================
-   MOM TV Remote 2.0 — Service Worker Engine
+   Aethora Remote 3.0 — Service Worker Engine
    Zero-flicker instant launch & offline cache for luxury standalone PWA
    ============================================================================== */
 
 // CACHE_NAME should be tied to app build hash for production
-const CACHE_NAME = "mom-tv-remote-v5.0-2.0.0";
+const CACHE_NAME = "aethora-remote-v1-3.0.0";
 const PRECACHE_ASSETS = [
   "/",
   "/remote",

@@ -376,8 +376,8 @@ class SmartTVHTTPRequestHandler(BaseHTTPRequestHandler):
             self.serve_file_or_fallback(
                 "index.html",
                 "text/html; charset=utf-8",
-                b"<!DOCTYPE html><html><head><title>MOM TV Remote</title></head>"
-                b"<body style='background:#111;color:#fff;'><h1>MOM TV Remote</h1></body></html>",
+                b"<!DOCTYPE html><html><head><title>Aethora Remote</title></head>"
+                b"<body style='background:#111;color:#fff;'><h1>Aethora Remote</h1></body></html>",
             )
             return
 
@@ -395,10 +395,10 @@ class SmartTVHTTPRequestHandler(BaseHTTPRequestHandler):
                 return
             fallback_tv = (
                 b"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
-                b"<title>MOM TV Launcher</title></head>"
+                b"<title>Aethora Launcher</title></head>"
                 b"<body style='background:#0b0c10;color:#fff;font-family:sans-serif;"
                 b"display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'>"
-                b"<div style='text-align:center'><h1>MOM TV 2.0 Launcher Ready</h1>"
+                b"<div style='text-align:center'><h1>Aethora 3.0 Launcher Ready</h1>"
                 b"<p style='color:#888'>Waiting for TV interface assets...</p></div></body></html>"
             )
             self.serve_file_or_fallback("tv.html", "text/html; charset=utf-8", fallback_tv)
@@ -408,8 +408,8 @@ class SmartTVHTTPRequestHandler(BaseHTTPRequestHandler):
         if path == "/manifest.json":
             fallback_manifest = json.dumps(
                 {
-                    "name": "MOM TV Remote",
-                    "short_name": "MomTV",
+                    "name": "Aethora Remote",
+                    "short_name": "Aethora",
                     "start_url": "/remote",
                     "display": "standalone",
                     "background_color": "#0b0c10",
@@ -458,7 +458,7 @@ class SmartTVHTTPRequestHandler(BaseHTTPRequestHandler):
                 "browser": kiosk_supervisor.browser_name,
                 "remote_url": f"{HTTP_SCHEME}://{LOCAL_IP}:{HTTP_PORT}/remote",
                 "tv_url": f"{HTTP_SCHEME}://localhost:{HTTP_PORT}/tv",
-                "version": "2.0.0",
+                "version": "3.0.0",
             }
             body = json.dumps(payload, indent=2).encode("utf-8")
             self.send_response(200)
@@ -592,6 +592,8 @@ class SmartTVHTTPRequestHandler(BaseHTTPRequestHandler):
 
 
 class ReusableThreadingHTTPServer(ThreadingHTTPServer):
+    # Chromium opens several parallel connections for the launcher and remote.
+    request_queue_size = 64
     allow_reuse_address = True
     daemon_threads = True
 

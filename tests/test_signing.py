@@ -37,7 +37,7 @@ def test_no_automatic_key_creation_or_publication():
     assert "build_android.ps1 -Unsigned" in workflow
     assert "contents: write" not in workflow
     assert "secrets." not in workflow
-    assert "collect_mom_tv('2.0.0', unsigned=True)" in workflow
+    assert "collect_mom_tv('3.0.0', unsigned=True)" in workflow
     assert "actions/attest-build-provenance@" in workflow
 
 
@@ -45,9 +45,9 @@ def test_two_track_hashes(tmp_path, monkeypatch):
     from scripts import release_candidates as packaging
     monkeypatch.setattr(packaging, "DIST", tmp_path)
     for suffix in (".exe", ".apk", "-legacy.apk", "-windows-source.zip"):
-        (tmp_path / ("MOM-TV-test" + suffix)).write_bytes(suffix.encode())
+        (tmp_path / ("Aethora-test" + suffix)).write_bytes(suffix.encode())
     packaging.collect_mom_tv("test", legacy=True)
-    directory = tmp_path / "releases" / "MOM-TV-test"
+    directory = tmp_path / "releases" / "Aethora-test"
     lines = (directory / "SHA256SUMS.txt").read_text().splitlines()
     assert len(lines) == 4
     for line in lines:

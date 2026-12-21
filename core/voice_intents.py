@@ -147,7 +147,7 @@ def episode_direction(words):
 
 def route(raw, apps=()):
     text = normalize(raw)
-    text = re.sub(r"^(?:hey jarvis|jarvis|ஜார்விஸ்|hey mom|மாம் டிவி) ", "", text)
+    text = re.sub(r"^(?:hey aethora|aethora|hey jarvis|jarvis|ஜார்விஸ்|hey mom|மாம் டிவி) ", "", text)
     text = re.sub(r"^(?:(?:can you|could you|would you|will you|please|எனக்கு|டிவியில்|டிவில|டிவிலே) )+", "", text)
     if not raw.strip():
         raise ValueError("No speech heard")

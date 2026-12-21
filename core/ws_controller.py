@@ -264,7 +264,7 @@ async def handle_websocket_message(data, remote):
         return {"status": "ok", **await open_app(search_url(destination, query))}
     if cmd == "kiosk_close":
         if not remote.desktop_allowed or remote.mode != "desktop":
-            raise InputError("permission_denied", "Select approved Desktop mode to close MOM TV")
+            raise InputError("permission_denied", "Select approved Desktop mode to close Aethora")
         controller.release(remote)
         await asyncio.to_thread(kiosk_supervisor.stop)
         return {"status": "ok"}

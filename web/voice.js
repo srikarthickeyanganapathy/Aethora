@@ -56,7 +56,7 @@ function createVoiceControl({socket, Toast, page, confirmPower}) {
   function render() {
     const teaching = !training.hidden;
     get('confirm').hidden = true;
-    get('title').textContent = typing ? 'Voice typing' : 'Speak to MOM TV';
+    get('title').textContent = typing ? 'Voice typing' : 'Speak to Aethora';
     wake.textContent = hands ? 'Stop hands-free' : 'Start hands-free';
     wake.setAttribute('aria-pressed', String(hands));
     get('options').hidden = typing || teaching;

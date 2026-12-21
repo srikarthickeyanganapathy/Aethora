@@ -5,9 +5,9 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
 
-[assembly: System.Reflection.AssemblyProduct("MOM TV")]
-[assembly: System.Reflection.AssemblyFileVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0")]
+[assembly: System.Reflection.AssemblyProduct("Aethora")]
+[assembly: System.Reflection.AssemblyFileVersion("3.0.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("3.0.0")]
 
 class TouchControls {
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();

@@ -4,7 +4,7 @@
 
 See [family testing and package registration](android-registration.md) for the free Android Developer Console workflow.
 
-Use PowerShell 7.5 or newer on Windows. The maintainer's two encrypted PKCS#12 files live in `%LOCALAPPDATA%\MOM-TV-Signing`, outside the project, virtual environment and MOM TV runtime data. The matching password files use Windows DPAPI. Keep the original signing identity even though its certificate was named Development. Ordinary builds must never invent a replacement. Do not put any signing key, password or backup in a repository, workflow artifact or issue.
+Use PowerShell 7.5 or newer on Windows. The maintainer's two encrypted PKCS#12 files live in `%LOCALAPPDATA%\MOM-TV-Signing`, outside the project, virtual environment and Aethora runtime data. The matching password files use Windows DPAPI. Keep the original signing identity even though its certificate was named Development. Ordinary builds must never invent a replacement. Do not put any signing key, password or backup in a repository, workflow artifact or issue.
 
 - `./scripts/build_android.ps1 -Unsigned` creates an unsigned review artifact for CI and contributors.
 - `./scripts/build_android.ps1 -Name identity-check` verifies the current signature on a local test build. Append `-Track legacy` for the older signing certificate. Neither command publishes anything.

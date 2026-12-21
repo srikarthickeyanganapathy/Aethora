@@ -31,7 +31,7 @@ if __name__ == "__main__":
     import multiprocessing
     multiprocessing.freeze_support()
     if getattr(sys, "frozen", False) and "MOMTV_AETHVYR_PATH" not in os.environ:
-        os.environ["MOMTV_AETHVYR_PATH"] = str(Path(sys._MEIPASS) / "players" / "2.10.6")
+        os.environ["MOMTV_AETHVYR_PATH"] = str(Path(sys._MEIPASS) / "players" / "3.0.0")
     if getattr(sys, "frozen", False) and len(sys.argv) == 1:
         from core.tray import run
         run()
@@ -70,7 +70,7 @@ if __name__ == "__main__":
         print("Host and capture modules loaded")
         sys.exit(0)
     if sys.stdin and sys.stdin.isatty() and len(sys.argv) == 1:
-        print("MOM TV | Choose which phones can control Windows and view the screen.")
+        print("Aethora | Choose which phones can control Windows and view the screen.")
         if not os.getenv("MOMTV_TLS_CERT"):
             print("Android uses encrypted pairing. Browser HTTP is for trusted Wi-Fi only.")
         if input("Allow Desktop and Live Screen for approved phones (including remembered phones) this session? [y/N] ").strip().lower() in ("y", "yes"):

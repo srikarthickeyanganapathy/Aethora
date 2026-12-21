@@ -6,9 +6,9 @@ This process is for the maintainer. Customers do not need a developer account. G
 2. Sign in to [Android Developer Console](https://android.google.com/developerconsole). Choose **Limited distribution**. If you see a registration fee, stop and check the account type. Complete the contact details, link a payments profile with your own legal name and address, and review Google's terms.
 3. Choose **Package names → Register package name** and enter `local.momtv.remote`. If it already appears, open that entry. Select the existing key or choose **Add key**. Use the SHA-256 certificate fingerprint below. The checksum of the downloaded APK is a different value.
 4. If the console requests proof, save its snippet exactly as `adi-registration.properties` in Downloads. In Notepad, choose **All files** so Windows does not add .txt. Keep this file private.
-5. In PowerShell 7 on the signing laptop, run the command below from the MOM TV repository. Upload only the resulting ownership proof APK to Google’s matching prompt. Never upload a keystore, password or recovery file. Do not install or distribute this APK.
+5. In PowerShell 7 on the signing laptop, run the command below from the Aethora repository. Upload only the resulting ownership proof APK to Google’s matching prompt. Never upload a keystore, password or recovery file. Do not install or distribute this APK.
 6. Repeat for the legacy key if offered, using the matching challenge. Change `-Track current` to `-Track legacy`. Check the registration status for each certificate in the console.
-7. Use Google’s device invitation link or QR code on the family test phone. This is separate from pairing inside MOM TV. Leave existing installations and their app data in place.
+7. Use Google’s device invitation link or QR code on the family test phone. This is separate from pairing inside Aethora. Leave existing installations and their app data in place.
 
 ### Current certificate for v2.0.0 and beta.1
 

@@ -1,4 +1,4 @@
-"""Wire format and numeric validation for MOM TV input."""
+"""Wire format and numeric validation for Aethora input."""
 
 import math
 from dataclasses import dataclass

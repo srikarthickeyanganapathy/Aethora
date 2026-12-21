@@ -129,7 +129,7 @@ def test_live_wgc_browser_tap_drag_and_latency(browser, monkeypatch):
     # Paint only a temporary fixture. Verify WindowFromPoint before every
     # SendInput event so the real pointer cannot click an unrelated window.
     root = tk.Tk()
-    root.title("MOM TV Live Screen measurement")
+    root.title("Aethora Live Screen measurement")
     root.attributes("-topmost", True)
     canvas = tk.Canvas(root, highlightthickness=0, bg="#e92332")
     canvas.pack(fill="both", expand=True)

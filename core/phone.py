@@ -30,7 +30,7 @@ def certificate(root):
     file = root / "host.pem"
     if not file.exists():
         key = ec.generate_private_key(ec.SECP256R1())
-        name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "MOM TV")])
+        name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "Aethora")])
         now = dt.datetime.now(dt.timezone.utc)
         cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name)
                 .public_key(key.public_key()).serial_number(x509.random_serial_number())

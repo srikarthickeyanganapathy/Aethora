@@ -1,4 +1,4 @@
-"""Guard the installation and pairing contract used by existing MOM TV phones."""
+"""Guard the installation and pairing contract used by existing Aethora phones."""
 from pathlib import Path
 import xml.etree.ElementTree as ET
 

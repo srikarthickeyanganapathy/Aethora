@@ -69,12 +69,12 @@ class InputController:
         process = kiosk_supervisor.process
         if not pid or (remote.mode != "desktop" and (process is None or pid != process.pid)):
             self.release(remote)
-            raise InputError("focus_required", "Bring the MOM TV browser to the foreground")
+            raise InputError("focus_required", "Bring the Aethora browser to the foreground")
         if remote.held and remote.target_pid != pid:
             self.release(remote)
             raise InputError("focus_changed", "The foreground application changed")
         if pointer and remote.mode != "desktop" and native.cursor_window_pid() != pid:
-            raise InputError("focus_required", "Move the cursor onto the MOM TV browser")
+            raise InputError("focus_required", "Move the cursor onto the Aethora browser")
         return pid
 
     def _hold(self, remote, control, action, down, up):

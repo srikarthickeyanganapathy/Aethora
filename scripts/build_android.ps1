@@ -1,4 +1,4 @@
-param([string]$RegistrationFile, [switch]$Release, [switch]$Unsigned, [ValidateSet("current","legacy")][string]$Track="current", [ValidatePattern("^[a-zA-Z0-9_.-]+$")][string]$Name = "MOM-TV-2.0.0")
+param([string]$RegistrationFile, [switch]$Release, [switch]$Unsigned, [ValidateSet("current","legacy")][string]$Track="current", [ValidatePattern("^[a-zA-Z0-9_.-]+$")][string]$Name = "Aethora-3.0.0")
 $ErrorActionPreference = "Stop"
 Set-Location "$PSScriptRoot\.."
 New-Item -ItemType Directory -Force build,dist | Out-Null

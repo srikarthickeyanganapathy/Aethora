@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>MOM TV</title>
+  <title>Aethora</title>
   <style>
     :root {color-scheme:dark;--ink:#f5f5f7;--muted:#9a9ca6;--edge:5.6vw;--gap:1.6vw}
     * {box-sizing:border-box;scrollbar-width:none;-webkit-tap-highlight-color:transparent}
@@ -95,7 +95,7 @@
 <main class="tv-shell">
   <div id="ambient-glow"></div>
   <header>
-    <div class="brand"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="15" rx="4"/><path d="m10 9 5 3-5 3zM9 22h6"/></svg>MOM TV</div>
+    <div class="brand"><img src="/icon.svg" width="40" height="40" alt=""> Aethora</div>
     <div class="row"><span class="status-dot" id="ws-status-dot"></span><span id="ws-status-text">Connecting…</span></div>
     <nav>
       <button class="util-card" id="btn-qr-trigger">Pair Phone</button>
@@ -112,7 +112,7 @@
 </div>
 <div class="modal-overlay" id="qr-modal" role="dialog" aria-modal="true">
   <div class="sheet pair"><img id="qr-image" alt="Pairing QR code">
-    <section><h2>Pair your phone</h2><p>Open MOM TV on Android, match the laptop ID and enter this PIN.</p>
+    <section><h2>Pair your phone</h2><p>Open Aethora on Android, match the laptop ID and enter this PIN.</p>
       <strong id="app-pin"></strong><div id="host-id"></div><div class="subtle" id="qr-url-text"></div>
       <details id="desktop-pairing" hidden><summary>Advanced</summary>
         <label><input type="checkbox" id="desktop-pairing-check"> Allow Windows control and Live Screen</label>
@@ -454,7 +454,7 @@
           const res = await fetch('/api/apps', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload) });
           if (res.ok) {
             Audio.chime();
-            Launcher.showToast(`Saved ${payload.name} to MOM TV!`);
+            Launcher.showToast(`Saved ${payload.name} to Aethora!`);
             close();
             fetchApps();
             return;

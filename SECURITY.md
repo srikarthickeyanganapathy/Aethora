@@ -1,6 +1,6 @@
 # Security
 
-Use the [latest stable release](https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/latest) on a trusted private network. Do not expose MOM TV ports to the internet. Verify the laptop ID before pairing and revoke lost devices in the tray settings.
+Use the [latest stable release](https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/latest) on a trusted private network. Do not expose Aethora ports to the internet. Verify the laptop ID before pairing and revoke lost devices in the tray settings.
 
 ## Report privately
 

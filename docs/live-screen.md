@@ -18,7 +18,7 @@ Tap **Start preview**. Android turns the phone to landscape when the first frame
 
 Enable Windows access in the tray settings. Approve a previously TV-only phone by matching its ID on the laptop and phone. Android tries WebRTC first and switches to Compatibility mode if video stalls or negotiation fails. This requests one JPEG at a time over TLS. Select **Display settings → Compatibility mode** to use it immediately. Ordinary unencrypted LAN browsers cannot use the JPEG transport.
 
-Run `MOM-TV-1.7.exe --check-preview` to test three local frames of the primary display without storing or transmitting them. Run the test only when local capture is appropriate.
+Run `Aethora-3.0.0.exe --check-preview` to test three local frames of the primary display without storing or transmitting them. Run the test only when local capture is appropriate.
 
 ## Browser and source setup
 
@@ -84,4 +84,4 @@ Android Chrome negotiated WebRTC with the Windows laptop over the local Wi-Fi ne
 
 The separate Android timing run recorded 32 taps, including four warm-ups. The 28 measured samples had a median of **137.6 ms** and a p95 of **161.5 ms**. Timing runs from tap release in Android Chrome through Wi-Fi signaling, Windows input, Windows Graphics Capture and WebRTC to the receiving browser's expected frame display time. A phone camera or a photodiode would be needed to include physical panel scanout.
 
-The capture control and status now appear together above the preview. The opt-in `/remote?measure=1` link opens Live Screen and arms the fixture timer after the user starts the preview. Timing checkpoints are sent to the host during the run. The fixture can count only tagged MOM TV events so local mouse activity cannot contaminate its report.
+The capture control and status now appear together above the preview. The opt-in `/remote?measure=1` link opens Live Screen and arms the fixture timer after the user starts the preview. Timing checkpoints are sent to the host during the run. The fixture can count only tagged Aethora events so local mouse activity cannot contaminate its report.

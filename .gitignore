@@ -21,7 +21,7 @@ htmlcov/
 !.env.example
 apps.json
 
-# MOM TV local runtime data
+# Aethora local runtime data
 .brave_tv_profile/
 *.log
 logs/

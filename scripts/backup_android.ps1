@@ -12,7 +12,7 @@ if (!$Restore) {
     }
 }
 $form = [Windows.Forms.Form]::new()
-$form.Text = if ($Restore) {'Restore MOM TV signing identities'} else {'MOM TV signing backup'}
+$form.Text = if ($Restore) {'Restore Aethora signing identities'} else {'Aethora signing backup'}
 $form.ClientSize = [Drawing.Size]::new(510,290)
 $form.StartPosition = 'CenterScreen'
 $form.TopMost = $true

@@ -1,26 +1,26 @@
-# MOM TV
+# Aethora
 
 Use an Android phone as the remote for a Windows laptop connected to your TV. Point at a video or highlight it with the D-pad, then say **“இதை போடு”** to play it on supported sites. You can also browse with the trackpad, dictate into a search box or tap the Windows screen directly.
 
 [Website](https://srikarthickeyanganapathy.github.io/LaptopToSmartTV/) · [MIT license](LICENSE) · [Third-party notices](docs/third-party-notices.md) · [Code signing policy](docs/code-signing.md) · [Privacy policy](docs/privacy.md) · [Security](SECURITY.md)
 
-## Download v2.0.0
+## Download v3.0.0
 
-[Windows EXE][exe] · [Android APK][apk] · [Windows runtime source][source] · [SHA-256 checksums][sums] · [Release notes](docs/release-2.0.0.md)
+[Windows EXE][exe] · [Android APK][apk] · [Legacy Android APK](https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v3.0.0/Aethora-3.0.0-legacy.apk) · [Windows runtime source][source] · [SHA-256 checksums][sums] · [Release notes](docs/release-3.0.0.md)
 
 Windows 10 or 11 on a 64-bit laptop and Android 8 or newer are recommended. The Windows package is unsigned. The Android package uses the development signing key. Check the [release page][release] and compare the downloaded files with the published checksums before installing. The source ZIP contains the Windows runtime. Clone the repository for Android sources, tests and build tools.
 
-[release]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/tag/v2.0.0
-[exe]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0.exe
-[apk]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0.apk
-[source]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/MOM-TV-2.0.0-windows-source.zip
-[sums]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v2.0.0/SHA256SUMS.txt
+[release]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/tag/v3.0.0
+[exe]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v3.0.0/Aethora-3.0.0.exe
+[apk]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v3.0.0/Aethora-3.0.0.apk
+[source]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v3.0.0/Aethora-3.0.0-windows-source.zip
+[sums]: https://github.com/srikarthickeyanganapathy/LaptopToSmartTV/releases/download/v3.0.0/SHA256SUMS.txt
 
 ## Start here
 
-1. On the laptop, put **MOM-TV-2.0.0.exe** in a writable folder. Install Brave for the most predictable unpacked extension support. Connect the laptop to the TV and join the same private Wi-Fi as the phone.
-2. Install **MOM-TV-2.0.0.apk** on Android 8 or later.
-3. Open the EXE. Choose whether to start at Windows sign-in and whether to allow Windows control for approved phones. Choose **Save and start MOM TV**. The host runs in the tray near the clock.
+1. On the laptop, put **Aethora-3.0.0.exe** in a writable folder. Install Brave for the most predictable unpacked extension support. Connect the laptop to the TV and join the same private Wi-Fi as the phone.
+2. Install **Aethora-3.0.0.apk** on Android 8 or later.
+3. Open the EXE. Choose whether to start at Windows sign-in and whether to allow Windows control for approved phones. Choose **Save and start Aethora**. The host runs in the tray near the clock.
 4. Select **Pair Phone** on the TV launcher. For screen control, open **Advanced** and enable **Allow Windows control and Live Screen** before pairing.
 5. On Android, select the laptop, compare all four ID groups with the TV and enter the ten-digit code. If the IDs differ, stop. The code expires after 90 seconds.
 
@@ -42,7 +42,7 @@ The launcher has directional navigation. On external sites, the D-pad sends ordi
 
 ## Voice in Tamil, Tanglish and English
 
-Use **Watch → Speak** and tap **Done** after speaking. Pauses keep your transcript open. **Hands-free** sends after the pause you choose. The phone’s speech service may need internet access. MOM TV sends the final text to Windows and downloads no AI models.
+Use **Watch → Speak** and tap **Done** after speaking. Pauses keep your transcript open. **Hands-free** sends after the pause you choose. The phone’s speech service may need internet access. Aethora sends the final text to Windows and downloads no AI models.
 
 | Try saying | What happens |
 | --- | --- |
@@ -55,7 +55,7 @@ For a custom site, open **TV Home → Settings → Add website**. You can add vo
 
 ## Playback and privacy
 
-The Windows package includes **Aethvyr 2.10.6 only**. No player selection, companion ID or setup script is required. Use the website player for protected or unsupported streams. Live Screen mirrors the selected display, including notifications. Keep the laptop on a private network and never forward its control ports to the internet.
+The Windows package includes **Aethvyr 3.0.0**. No player selection, companion ID or setup script is required. Use the website player for protected or unsupported streams. Live Screen mirrors the selected display, including notifications. Keep the laptop on a private network and never forward its control ports to the internet.
 
 ## Guides
 

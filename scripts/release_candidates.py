@@ -38,7 +38,7 @@ def collect_mom_tv(version, *, unsigned=False, legacy=False):
     """Hash the final bytes of each intended track. Never mix CI and signed APKs."""
     if unsigned and legacy:
         raise ValueError("Unsigned CI review builds have no legacy signer")
-    name = f"MOM-TV-{version}"
+    name = f"Aethora-{version}"
     suffixes = [".exe", "-unsigned.apk" if unsigned else ".apk", "-windows-source.zip"]
     if legacy:
         suffixes.append("-legacy.apk")
@@ -46,11 +46,11 @@ def collect_mom_tv(version, *, unsigned=False, legacy=False):
 
 
 if __name__ == "__main__":
-    packages = [SOURCE / "dist" / f"aethvyr-{target}-2.10.6.zip" for target in ("chrome", "firefox")]
+    packages = [SOURCE / "dist" / f"aethvyr-{target}-3.0.0.zip" for target in ("chrome", "firefox")]
     for package in packages:
         with ZipFile(package) as archive:
             manifest = json.loads(archive.read("manifest.json"))
-            if manifest.get("version") != "2.10.6" or manifest.get("short_name") != "Aethvyr" or archive.testzip():
+            if manifest.get("version") != "3.0.0" or manifest.get("short_name") != "Aethvyr" or archive.testzip():
                 raise ValueError(f"Unexpected package {package}")
-    collect("Aethvyr-2.10.6", packages)
-    collect_mom_tv("2.0.0")
+    collect("Aethvyr-3.0.0", packages)
+    collect_mom_tv("3.0.0")

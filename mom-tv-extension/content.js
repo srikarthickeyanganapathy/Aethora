@@ -1,5 +1,5 @@
 /**
- * MOM TV LEANBACK COMPANION 3.1 — CONTENT ENGINE
+ * Aethora LEANBACK COMPANION 3.1 — CONTENT ENGINE
  * Turns any website into a 10-foot TV app driven by a D-pad.
  *
  *  - Shadow-DOM overlay (focus ring, HUD, player bar, exit dialog, cursor) that page CSS cannot break
@@ -222,10 +222,10 @@
       sh.innerHTML = `<style>${UI_CSS}</style>
         <div id="ring"></div><div id="dbg"></div>
         <div id="hud" class="glass"><div class="hud-h"><span id="hud-t"></span><span id="hud-time"></span></div><div id="hud-track"><div id="hud-fill"></div></div></div>
-        <div id="bar" class="glass"><div class="bar-title">MOM TV PLAYER CONTROLS</div><div class="bar-btns">${
+        <div id="bar" class="glass"><div class="bar-title">Aethora PLAYER CONTROLS</div><div class="bar-btns">${
           BAR_ACTIONS.map((a) => `<button class="abtn" type="button" data-action="${a.action}">${icon(a.icon)}<span>${a.label}</span></button>`).join('')
         }</div></div>
-        <div id="exit"><div class="dlg" role="dialog" aria-modal="true"><div class="dlg-icon">${ICONS.tv}</div><h2>Exit to MOM TV Home?</h2><p>Do you want to leave this app and return to Home?</p>
+        <div id="exit"><div class="dlg" role="dialog" aria-modal="true"><div class="dlg-icon">${ICONS.tv}</div><h2>Exit to Aethora Home?</h2><p>Do you want to leave this app and return to Home?</p>
           <div class="dlg-row"><button id="b-cancel" class="btn" type="button">${icon('close')}<span>Cancel</span></button><button id="b-exit" class="btn red" type="button">${icon('home')}<span>Exit to Home</span></button></div></div></div>
         <div id="cur"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M4 3L11.5 24L15.5 15.5L24 11.5L4 3Z" fill="#00f0ff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><circle cx="15.5" cy="15.5" r="2.5" fill="#fff"/></svg></div>`;
       sh.addEventListener('click', (e) => {
@@ -1204,7 +1204,7 @@
   // This historical fixture no longer forwards web-page messages to privileged code.
   const Zoom = { change: () => {} };
 
-  /* ---- devtools: opt-in only (localStorage 'momtv:debug' = '1'), loaded from the MOM TV server, never a public CDN ---- */
+  /* ---- devtools: opt-in only (localStorage 'momtv:debug' = '1'), loaded from the Aethora server, never a public CDN ---- */
   function toggleDevTools() {
     try {
       if (localStorage.getItem('momtv:debug') !== '1') return false;
@@ -1343,5 +1343,5 @@
   if (document.readyState === 'complete') setTimeout(boot, 350);
   else window.addEventListener('load', () => setTimeout(boot, 350), { once: true });
 
-  console.log('[MOM TV Companion 3.1] TV engine ready. window.MomTV is live.');
+  console.log('[Aethora Companion 3.1] TV engine ready. window.MomTV is live.');
 })();

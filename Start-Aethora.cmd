@@ -25,6 +25,6 @@ if errorlevel 1 goto :failed
 exit /b 0
 
 :failed
-echo MOM TV could not start. Review the error above.
+echo Aethora could not start. Review the error above.
 if not defined CI pause
 exit /b 1

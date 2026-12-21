@@ -29,7 +29,7 @@ def print_startup_banner():
     tv_url = f"{HTTP_SCHEME}://localhost:{HTTP_PORT}/tv"
 
     print("\n" + "═" * 65)
-    print("  📺  MOM TV 2.0 — SMART TV KIOSK & CDP REMOTE SERVER RUNNING")
+    print("  📺  Aethora 3.0 — SMART TV KIOSK & CDP REMOTE SERVER RUNNING")
     print("═" * 65)
     print(f"  ▶ Local LAN IP:        {LOCAL_IP}")
     print(f"  ▶ HTTP Web Server:     {HTTP_SCHEME}://localhost:{HTTP_PORT} (Port {HTTP_PORT})")
@@ -60,7 +60,7 @@ def print_startup_banner():
 # MAIN ENTRY POINT & LIFECYCLE SUPERVISOR
 # ==============================================================================
 async def main():
-    parser = argparse.ArgumentParser(description="MOM TV Server")
+    parser = argparse.ArgumentParser(description="Aethora Server")
     parser.add_argument("--no-kiosk", action="store_true", help="Skip starting the browser kiosk")
     args = parser.parse_args()
     from core.aethvyr import configured_extension
@@ -88,7 +88,7 @@ async def main():
     elif sys.stdout is not None:
         print("Use Pair Phone on the TV with the Android app. Browser access is local only.")
     if aethvyr:
-        print("Aethvyr 2.10.6")
+        print("Aethvyr 3.0.0")
 
     # 3. Launch Brave in SEB Kiosk Mode with Remote Debugging
     if not args.no_kiosk:
@@ -131,9 +131,9 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print("\n🛑 MOM TV Server stopped by user.")
+        print("\n🛑 Aethora Server stopped by user.")
     except Exception:
-        print("[-] MOM TV Server crashed:")
+        print("[-] Aethora Server crashed:")
         traceback.print_exc()
     finally:
         kiosk_supervisor.stop()

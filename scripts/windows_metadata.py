@@ -7,10 +7,10 @@ from check_upgrade import ROOT, verify
 
 
 def notices(player):
-    yield "MOM TV", ROOT / "LICENSE"
+    yield "Aethora", ROOT / "LICENSE"
     yield "Python", Path(sys.base_prefix) / "LICENSE.txt"
     for filename in ("LICENSE.txt", "lib/SHAKA-LICENSE.txt", "player/ANIME4K-LICENSE.txt"):
-        yield f"Aethvyr 2.10.6 / {filename}", player / filename
+        yield f"Aethvyr 3.0.0 / {filename}", player / filename
     for pin in (ROOT / "requirements-build.lock").read_text().splitlines():
         name, version = pin.split("==")
         package = distribution(name)
@@ -33,7 +33,7 @@ def prepare(player):
     if len(numbers) != 4:
         raise ValueError("Expected a three-part release version")
     build = ROOT / "build"
-    blocks = ["MOM TV and build dependencies (includes build-only tools)"]
+    blocks = ["Aethora and build dependencies (includes build-only tools)"]
     for label, path in notices(player):
         content = path.read_text(encoding="utf-8-sig")
         if label.startswith("pypng=="):
@@ -45,11 +45,11 @@ def prepare(player):
     resource = f"""VSVersionInfo(
   ffi=FixedFileInfo(filevers={numbers}, prodvers={numbers}),
   kids=[StringFileInfo([StringTable('040904B0', [
-    StringStruct('ProductName', 'MOM TV'),
-    StringStruct('FileDescription', 'MOM TV Windows host'),
+    StringStruct('ProductName', 'Aethora'),
+    StringStruct('FileDescription', 'Aethora Windows host'),
     StringStruct('ProductVersion', '{version}'),
     StringStruct('FileVersion', '{version}'),
-    StringStruct('OriginalFilename', 'MOM-TV-{version}.exe')
+    StringStruct('OriginalFilename', 'Aethora-{version}.exe')
   ])]), VarFileInfo([VarStruct('Translation', [1033, 1200])])])
 """
     (build / "windows-version.txt").write_text(resource, encoding="utf8")

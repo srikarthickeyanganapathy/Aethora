@@ -39,7 +39,7 @@ def test_phone_tls_restart_revoke_and_permissions(tmp_path, monkeypatch):
                                               "127.0.0.1", 0, ssl=ctx) as server:
             client = ssl.create_default_context(cafile=str(tmp_path/"host.pem"))
             reader, writer = await asyncio.open_connection(
-                "127.0.0.1", server.sockets[0].getsockname()[1], ssl=client, server_hostname="MOM TV", limit=2**20)
+                "127.0.0.1", server.sockets[0].getsockname()[1], ssl=client, server_hostname="Aethora", limit=2**20)
             cert = writer.get_extra_info("ssl_object").getpeercert(binary_form=True)
             assert hashlib.sha256(cert).hexdigest() == expected
             writer.write(json.dumps(data).encode()+b"\n")

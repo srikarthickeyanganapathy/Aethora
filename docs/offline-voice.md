@@ -1,11 +1,11 @@
-# Voice control in MOM TV 2.0.0
+# Voice control in Aethora 3.0.0
 
-Install the matching 2.0.0 APK and Windows EXE. MOM TV requires no voice folder or model installation. Streaming services can require sign-in or a subscription.
+Install the matching 3.0.0 APK and Windows EXE. Aethora requires no voice folder or model installation. Streaming services can require sign-in or a subscription.
 
 ## Speaking
 
 1. Open **Watch → Speak** and allow the phone microphone. Tamil (India) is the default for Tamil and Tanglish. Switch to English (India) for English requests. The phone remembers this choice.
-2. Speak at your own pace. **Done** sends one command. Pauses can end an individual phone recognition session. MOM TV starts another session and keeps your words together. Live partial text depends on the installed speech service.
+2. Speak at your own pace. **Done** sends one command. Pauses can end an individual phone recognition session. Aethora starts another session and keeps your words together. Live partial text depends on the installed speech service.
 3. Tap the transcript to edit it, or choose **Pause mic**, **Continue speaking**, **Clear** or **Cancel**. An unclear request stays on screen so you can add context.
 4. **Hands-free** is optional. Choose 2, 4, 7 or 10 seconds after the last completed phrase. Close the panel to stop. Hands-free also stops after 90 seconds of inactivity, on disconnect, or when hidden.
 5. **Speak replies on laptop** uses the default Windows speech voice when available. It is off by default. Visual feedback remains available. A search announcement confirms the request, not that playback has started.
@@ -16,7 +16,7 @@ Select a text box on the TV first. On the phone open **Type → Voice typing**, 
 
 ## Which app will respond?
 
-The assistant checks the active MOM TV browser page. Ask “what app is this?” or “இது என்ன ஆப்”. On TV Home include the app name in a play or search request. Inside a registered streaming service, “மலர் போடு” searches that service. Unrecognized speech does not start a YouTube search.
+The assistant checks the active Aethora browser page. Ask “what app is this?” or “இது என்ன ஆப்”. On TV Home include the app name in a play or search request. Inside a registered streaming service, “மலர் போடு” searches that service. Unrecognized speech does not start a YouTube search.
 
 | What you say | Requested action |
 | --- | --- |
@@ -41,7 +41,7 @@ The assistant checks the active MOM TV browser page. Ask “what app is this?”
 
 Android uses its installed speech service. Web recognition requires a supported browser, microphone permission and a secure context such as HTTPS. The provider can use the internet and may process audio remotely. Tamil and English recognition quality depends on that service. The laptop does no speech recognition.
 
-**Privacy** — Nearby voices can trigger actions. Use manual Done if other people are talking nearby. Do not speak sensitive information. The console logs raw and normalized transcripts, the intent and the command when running from source. The windowed EXE has no console. MOM TV does not store microphone recordings.
+**Privacy** — Nearby voices can trigger actions. Use manual Done if other people are talking nearby. Do not speak sensitive information. The console logs raw and normalized transcripts, the intent and the command when running from source. The windowed EXE has no console. Aethora does not store microphone recordings.
 
 ## Teach the phone an app name
 
@@ -60,17 +60,17 @@ For a new customer website, use **TV Home → Settings → Add website**. Give i
 
 ## Changing episodes
 
-While a show is playing, say **அடுத்தது போடு**, **முந்தைய எபிசோட் போடு**, “adutha episode podu” or “previous episode”. There is no need to repeat the app name. MOM TV checks the active TV page for a player button or a numbered list with a current episode. For Hotstar it can also load the current series list temporarily. Numbered navigation stays within the same season. Missing controls, gaps and ambiguous matches leave the current page alone. YouTube TV uses its own result row. A manually opened YouTube video may have no previous result.
+While a show is playing, say **அடுத்தது போடு**, **முந்தைய எபிசோட் போடு**, “adutha episode podu” or “previous episode”. There is no need to repeat the app name. Aethora checks the active TV page for a player button or a numbered list with a current episode. For Hotstar it can also load the current series list temporarily. Numbered navigation stays within the same season. Missing controls, gaps and ambiguous matches leave the current page alone. YouTube TV uses its own result row. A manually opened YouTube video may have no previous result.
 
 ## Search and play on other websites
 
-Say **“Hotstar la Pandian Stores podu”** or **“ஹாட்ஸ்டார் ல பாண்டியன் ஸ்டோர்ஸ் போடு”**. MOM TV looks for the matching series and follows its Latest Episode link. Hotstar currently lists the active series as Pandian Stores 2. The episode number comes from the site. To browse without playing, say **“Hotstar la Pandian Stores thedu”** instead.
+Say **“Hotstar la Pandian Stores podu”** or **“ஹாட்ஸ்டார் ல பாண்டியன் ஸ்டோர்ஸ் போடு”**. Aethora looks for the matching series and follows its Latest Episode link. Hotstar currently lists the active series as Pandian Stores 2. The episode number comes from the site. To browse without playing, say **“Hotstar la Pandian Stores thedu”** instead.
 
 ## Automatic Tanglish search
 
-Use Tamil (India) for Tamil and mixed speech. After identifying the command and app, MOM TV converts Tamil letters in the search title to Tanglish locally. For example, “மலர் season 2” becomes “malar season 2”. It works for new titles on YouTube TV, built-in services and customer websites. No setup or downloaded model is required. This changes spelling, not meaning. **Type** remains available for entering a particular spelling.
+Use Tamil (India) for Tamil and mixed speech. After identifying the command and app, Aethora converts Tamil letters in the search title to Tanglish locally. For example, “மலர் season 2” becomes “malar season 2”. It works for new titles on YouTube TV, built-in services and customer websites. No setup or downloaded model is required. This changes spelling, not meaning. **Type** remains available for entering a particular spelling.
 
-For website playback, MOM TV checks both Tamil and Latin result labels. If there is no matching title, it tries the original Tamil once. It stops at sign-in prompts. YouTube TV and search-only requests use a single search. Search URLs encode spaces as `%20`. A site can still display a plus in its own address bar.
+For website playback, Aethora checks both Tamil and Latin result labels. If there is no matching title, it tries the original Tamil once. It stops at sign-in prompts. YouTube TV and search-only requests use a single search. Search URLs encode spaces as `%20`. A site can still display a plus in its own address bar.
 
 A saved `title_aliases` spelling can override conversion on a customer site. This is optional. For example, `"title_aliases": {"மலர்": "Flower"}` helps if a site uses a translated title. The current Hotstar spelling for “பாண்டியன் ஸ்டோர்ஸ்” is “Pandian Stores”.
 
@@ -80,10 +80,10 @@ For a customer website, go to **TV Home → Settings → Add website**. Save the
 
 The assistant looks for a matching title and prefers a Latest Episode control. Otherwise it checks the matching title page for visible dates, season and episode numbers, or a movie Play control. It cannot see unloaded pages of episodes, closed season menus or some embedded players. The highest visible episode may differ from the latest released episode. Sites with different title spellings, private player controls or another domain may require the remote. The phone shows success only when playback time advances in an accessible player.
 
-If sign-in is required, complete it in the MOM TV kiosk once, then repeat the request. The assistant does not complete purchases, subscriptions or sign-in prompts.
+If sign-in is required, complete it in the Aethora kiosk once, then repeat the request. The assistant does not complete purchases, subscriptions or sign-in prompts.
 
 ## Routing
 
 The client sends a single authenticated `voice_text` command with a `text` field and an optional saved app ID verified against the current catalog. See [the rules](../core/voice_intents.py) and [the dispatch code](../core/ws_controller.py). No model files or download step are used. Voice actions use allowlisted controls. Windows access remains subject to laptop approval.
 
-Custom entries in apps.json can include an **aliases** array and a relative **search_path** with a **{query}** placeholder. For example, add `"aliases": ["படங்கள்", "my films"], "search_path": "/find?title={query}"` to an existing website entry. Without a template MOM TV looks for a visible search field. Website search routes, login and consent prompts vary. If a search fails, use **Type** on the remote.
+Custom entries in apps.json can include an **aliases** array and a relative **search_path** with a **{query}** placeholder. For example, add `"aliases": ["படங்கள்", "my films"], "search_path": "/find?title={query}"` to an existing website entry. Without a template Aethora looks for a visible search field. Website search routes, login and consent prompts vary. If a search fails, use **Type** on the remote.

@@ -1,4 +1,4 @@
-# MOM TV compatibility and performance
+# Aethora compatibility and performance
 
 ## Verification matrix
 

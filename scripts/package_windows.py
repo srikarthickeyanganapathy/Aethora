@@ -5,12 +5,12 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
-    "app.py", "windows_host.py", "Start-MOM-TV.cmd", "server.py", "requirements.txt", "requirements-live.txt", "README.md", "SECURITY.md", "LICENSE",
+    "app.py", "windows_host.py", "Start-Aethora.cmd", "server.py", "requirements.txt", "requirements-live.txt", "README.md", "SECURITY.md", "LICENSE",
 )
 
 
 def main():
-    output = ROOT / "dist" / "MOM-TV-2.0.0-windows-source.zip"
+    output = ROOT / "dist" / "Aethora-3.0.0-windows-source.zip"
     output.parent.mkdir(exist_ok=True)
     files = [ROOT / name for name in FILES]
     files += sorted((ROOT / "web").glob("*.*"))
@@ -24,7 +24,7 @@ def main():
         with ZipFile(temporary, "w", compression=ZIP_DEFLATED) as package:
             for path in files:
                 from zipfile import ZipInfo
-                name = (Path("mom-tv") / path.relative_to(ROOT)).as_posix()
+                name = (Path("Aethora") / path.relative_to(ROOT)).as_posix()
                 package.writestr(ZipInfo(name), path.read_bytes(), compress_type=ZIP_DEFLATED)
         temporary.replace(output)
     finally:

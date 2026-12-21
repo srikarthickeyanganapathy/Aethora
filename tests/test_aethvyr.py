@@ -21,8 +21,8 @@ def test_popup_only_accepts_supported_actions():
             aethvyr.popup_request(request)
 
 
-@pytest.mark.parametrize("version", ["2.10.5", "2.11.0", "2.11.1"])
-def test_only_2106_loads(monkeypatch, tmp_path, version):
+@pytest.mark.parametrize("version", ["2.10.6", "3.0.1", "3.1.0"])
+def test_rejects_other_player_versions(monkeypatch, tmp_path, version):
     monkeypatch.setenv("MOMTV_AETHVYR_PATH", str(tmp_path))
     (tmp_path / "popup").mkdir()
     (tmp_path / "popup/popup.html").touch()

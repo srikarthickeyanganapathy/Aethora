@@ -1,6 +1,6 @@
 {
-  "name": "MOM TV Remote",
-  "short_name": "Mom TV",
+  "name": "Aethora Remote",
+  "short_name": "Aethora",
   "description": "Studio-Grade Luxury Smart TV Remote Control",
   "start_url": "/",
   "scope": "/",
@@ -50,7 +50,7 @@
     {
       "name": "TV Home",
       "short_name": "Home",
-      "description": "Return to MOM TV Leanback Launcher",
+      "description": "Return to Aethora Leanback Launcher",
       "url": "/?cmd=home",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     },

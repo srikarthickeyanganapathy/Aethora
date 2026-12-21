@@ -1,6 +1,6 @@
 # Pairing, access and daily use
 
-1. Place MOM-TV-2.0.0.exe in a stable writable folder. Start the EXE. The first window lets you choose automatic launch at Windows sign-in and Windows access for approved phones. Both are optional. Click **Save and start MOM TV**.
+1. Place Aethora-3.0.0.exe in a stable writable folder. Start the EXE. The first window lets you choose automatic launch at Windows sign-in and Windows access for approved phones. Both are optional. Click **Save and start Aethora**.
 2. For an existing TV-only phone, compare the ID shown under its connection badge with the one listed in the window. Select **Windows + TV** only for the phone you want to approve.
 3. For a new phone, open **Pair Phone** on the TV. For Desktop and Live Screen, open **Advanced** and select **Allow Windows control and Live Screen** before pairing.
 4. Open the APK on the same private Wi-Fi. Select the laptop and compare all four groups of its ID with the TV before entering the 10 digits. Never enter the code if the ID differs. The PIN expires in 90 seconds. Browser QR is available only with trusted TLS. Remote Desktop and Live Screen require the Android app on a trusted private network. Eight wrong guesses require a fresh code.
@@ -14,15 +14,15 @@ Open **Laptop** for Trackpad, Desktop and Live Screen. **Desktop** provides a Wi
 
 The app searches private IPv4 networks on UDP 8767 and verifies the full saved certificate fingerprint over TLS on TCP 8767 before sending the phone credential. The first 16 hex digits identify the host on the TV. Discovery reveals that public ID to nearby devices. If broadcast is blocked, use **Find by IP address**. Allow the EXE on private networks only. Guest isolation, VPNs and firewalls can prevent discovery. Keep these ports off the internet.
 
-Android Keystore holds the key used to derive a separate credential per laptop. The Windows user profile stores the host key and hashed credentials in `%LOCALAPPDATA%\MOM-TV`. Keep that folder private. Android Back from Watch → **Forget laptop on this phone** clears the saved ID and removes the device key. If a phone is lost, stop MOM TV, run `.\MOM-TV-2.0.0.exe --forget-phones` from its folder, and restart. This revokes all Android pairings. A new laptop identity, cleared app data or expired pairing requires the code again.
+Android Keystore holds the key used to derive a separate credential per laptop. The Windows user profile stores the host key and hashed credentials in `%LOCALAPPDATA%\MOM-TV`. Keep that folder private. Android Back from Watch → **Forget laptop on this phone** clears the saved ID and removes the device key. If a phone is lost, stop Aethora, run `.\Aethora-3.0.0.exe --forget-phones` from its folder, and restart. This revokes all Android pairings. A new laptop identity, cleared app data or expired pairing requires the code again.
 
 ## Daily use
 
-On a dedicated family laptop, choose **Start MOM TV when I sign in to Windows** once. Windows launches this EXE for the current user after sign-in. Keep the EXE in place. If you move it, run the new copy to refresh the saved path. If you prefer manual startup, double-click the EXE. No console answers are needed. The development CMD launcher still uses terminal prompts.
+On a dedicated family laptop, choose **Start Aethora when I sign in to Windows** once. Windows launches this EXE for the current user after sign-in. Keep the EXE in place. If you move it, run the new copy to refresh the saved path. If you prefer manual startup, double-click the EXE. No console answers are needed. The development CMD launcher still uses terminal prompts.
 
-Right-click the MOM TV icon near the Windows clock and choose **Settings and phones**. Match the ID, then choose **TV only**, **Windows + TV**, or **Forget phone**. **Save and restart MOM TV** restarts the kiosk and drops existing connections so the changes apply. Close any unfinished work in the kiosk first. Choose **Quit MOM TV** to end the server and kiosk. Uncheck launch at sign-in and save before removing the app.
+Right-click the Aethora icon near the Windows clock and choose **Settings and phones**. Match the ID, then choose **TV only**, **Windows + TV**, or **Forget phone**. **Save and restart Aethora** restarts the kiosk and drops existing connections so the changes apply. Close any unfinished work in the kiosk first. Choose **Quit Aethora** to end the server and kiosk. Uncheck launch at sign-in and save before removing the app.
 
-The host-wide Windows switch and the individual device grant must both be enabled. Access includes shutdown. Disable it for a shared or unattended computer. The tray saves settings in %LOCALAPPDATA%\MOM-TV\preferences.json. Automatic startup uses the current user's Windows Run entry named MOM TV. Revoking an individual device is available in the tray.
+The host-wide Windows switch and the individual device grant must both be enabled. Access includes shutdown. Disable it for a shared or unattended computer. The tray saves settings in %LOCALAPPDATA%\MOM-TV\preferences.json. Automatic startup uses the current user's Windows Run entry named Aethora. Revoking an individual device is available in the tray.
 
 ## Watch and voice
 
@@ -43,4 +43,4 @@ Android Back closes the top dialog, dismisses Buttons, resets zoom or leaves ful
 
 ## Uninstall
 
-To remove MOM TV, disable automatic startup in the tray settings and revoke paired phones. Quit the host from the tray and delete the portable EXE. Only if you want to erase local settings, pairing and browser data, remove the MOM-TV data folder under `%LOCALAPPDATA%` after closing the kiosk. Uninstall the Android app in Android Settings. Leave your normal browser profile alone. Updates do not require these steps.
+To remove Aethora, disable automatic startup in the tray settings and revoke paired phones. Quit the host from the tray and delete the portable EXE. Only if you want to erase local settings, pairing and browser data, remove the MOM-TV data folder under `%LOCALAPPDATA%` after closing the kiosk. Uninstall the Android app in Android Settings. Leave your normal browser profile alone. Updates do not require these steps.

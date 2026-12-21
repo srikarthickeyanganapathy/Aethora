@@ -38,7 +38,7 @@ class MomTVConnection {
       this.pending.clear();
       this.onclose?.(event);
       for (const entry of waiting) {
-        entry.done?.({ status: 'error', error: { code: 'disconnected', message: 'MOM TV disconnected' } });
+        entry.done?.({ status: 'error', error: { code: 'disconnected', message: 'Aethora disconnected' } });
       }
     };
     this.ws.onerror = () => this.close();

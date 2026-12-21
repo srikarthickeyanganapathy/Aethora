@@ -8,9 +8,9 @@ Turn a Windows laptop into a TV media center with an Android remote, Wi-Fi pairi
 
 **Suggested release title**
 
-MOM TV v2.0.0 — Tamil and Tanglish Voice Control, Hands-Free Playback and Live Screen
+Aethora v3.0.0 — Tamil and Tanglish Voice Control, Hands-Free Playback and Live Screen
 
-Use [the release body](release-2.0.0.md) with tag `v2.0.0` on the reviewed MOM TV commit. Attach the EXE, APK, Windows runtime source ZIP and checksums after signing and device checks. Read the [Code signing policy](code-signing.md) and [signing runbook](signing-operations.md). Include links to the signing and privacy policies on future download pages.
+Use [the release body](release-3.0.0.md) with tag `v3.0.0` on the reviewed Aethora commit. Attach the EXE, APK, Windows runtime source ZIP and checksums after signing and device checks. Read the [Code signing policy](code-signing.md) and [signing runbook](signing-operations.md). Include links to the signing and privacy policies on future download pages.
 
 ## Package and verify
 

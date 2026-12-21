@@ -1,7 +1,7 @@
-"""MOM TV. Defer server imports until Windows access preferences have been loaded."""
+"""Aethora. Defer server imports until Windows access preferences have been loaded."""
 from importlib import import_module
 
-__version__ = "2.0.0"
+__version__ = "3.0.0"
 
 _EXPORTS = {
     "compare_token": "auth", "extract_token_from_headers": "auth",

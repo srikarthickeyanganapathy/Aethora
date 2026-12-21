@@ -1,6 +1,6 @@
 /**
- * MOM TV — background service worker
- * Applies a per-site browser zoom and tells the page what the zoom is, so the MOM TV
+ * Aethora — background service worker
+ * Applies a per-site browser zoom and tells the page what the zoom is, so the Aethora
  * overlay (exit dialog, HUD, player bar, cursor) can counter-scale and stay a fixed size.
  */
 const DEFAULT_ZOOM = 1.25; // change this to make websites larger/smaller by default

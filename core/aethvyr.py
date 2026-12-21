@@ -1,4 +1,4 @@
-"""Access Aethvyr 2.10.6 through its local popup."""
+"""Access Aethvyr 3.0.0 through its local popup."""
 
 
 import asyncio
@@ -45,12 +45,12 @@ def configured_extension(*, strict=False):
         manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8-sig"))
         version = tuple(int(part) for part in manifest["version"].split("."))
         if (manifest.get("short_name") != "Aethvyr" or manifest.get("manifest_version") != 3
-                or version != (2, 10, 6) or not (path / "popup" / "popup.html").is_file()):
+                or version != (3, 0, 0) or not (path / "popup" / "popup.html").is_file()):
             raise ValueError
         return Extension(path, extension_id(path, manifest))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         if strict:
-            raise ValueError("MOMTV_AETHVYR_PATH must point to an unpacked Chromium Aethvyr 2.10.6 build") from None
+            raise ValueError("MOMTV_AETHVYR_PATH must point to an unpacked Chromium Aethvyr 3.0.0 build") from None
         logging.getLogger(__name__).warning("Aethvyr unavailable. Using website playback.")
         return None
 
@@ -65,7 +65,7 @@ class AethvyrClient:
             raise InputError("unsupported-control", "Use the Remote tab for playback")
         extension = configured_extension()
         if not extension:
-            raise InputError("aethvyr_unavailable", "Enable Aethvyr 2.10.6 on the laptop")
+            raise InputError("aethvyr_unavailable", "Enable Aethvyr 3.0.0 on the laptop")
         async with self.lock:
             if cmd == "aethvyr_local":
                 return await self.open_local(extension)

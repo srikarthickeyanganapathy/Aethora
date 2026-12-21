@@ -49,11 +49,15 @@ def update_phones(root, changes):
 
 def startup(enabled):
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN) as key:
+        try:
+            winreg.DeleteValue(key, "MOM TV")
+        except FileNotFoundError:
+            pass
         if enabled:
-            winreg.SetValueEx(key, "MOM TV", 0, winreg.REG_SZ, '"' + sys.executable + '"')
+            winreg.SetValueEx(key, "Aethora", 0, winreg.REG_SZ, '"' + sys.executable + '"')
         else:
             try:
-                winreg.DeleteValue(key, "MOM TV")
+                winreg.DeleteValue(key, "Aethora")
             except FileNotFoundError:
                 pass
 
@@ -74,11 +78,12 @@ def run(*, smoke=False):
     ctypes.set_last_error(0)
     mutex = kernel.CreateMutexW(None, False, "Local\\MOM-TV-Host" + ("-Test" if smoke else ""))
     if not mutex or ctypes.get_last_error() == 183:
-        messagebox.showinfo("MOM TV", "MOM TV is already running. Open its icon near the clock.")
+        messagebox.showinfo("Aethora", "Aethora is already running. Open its icon near the clock.")
         return
     root = tk.Tk()
     root.withdraw()
-    root.title("MOM TV")
+    root.title("Aethora")
+    root.iconbitmap(str(Path(__file__).parents[1] / "web/aethora.ico"))
     root.resizable(False, False)
     root.configure(bg="#f3f6fa")
     events = queue.Queue()
@@ -87,9 +92,9 @@ def run(*, smoke=False):
     stop = threading.Event()
     restart = False
     pending = None
-    icon = Icon("MOM TV", Image.open(Path(__file__).parents[1] / "web/icon-192.png"),
-                "MOM TV", Menu(MenuItem("Settings and phones", lambda: events.put("settings"), default=True),
-                               MenuItem("Quit MOM TV", lambda: events.put("quit"))))
+    icon = Icon("Aethora", Image.open(Path(__file__).parents[1] / "web/icon-192.png"),
+                "Aethora", Menu(MenuItem("Settings and phones", lambda: events.put("settings"), default=True),
+                               MenuItem("Quit Aethora", lambda: events.put("quit"))))
 
     def serve():
         async def host():
@@ -125,13 +130,13 @@ def run(*, smoke=False):
             tk.Label(body, text=text, wraplength=430, justify="left", bg="#f3f6fa",
                      fg="#162435", font=("Segoe UI", size, weight)).pack(anchor="w", pady=5)
 
-        label("MOM TV", 22, "bold")
+        label("Aethora", 22, "bold")
         label("Settings and phones" if worker else "Set up this laptop", 15, "bold")
         label("Use your phone on the same private Wi-Fi. Press Q on the TV to pair. "
-              "Open the MOM TV icon near the clock to change these settings.")
+              "Open the Aethora icon near the clock to change these settings.")
         access = tk.BooleanVar(value=bool(settings and settings["desktop"]))
         auto = tk.BooleanVar(value=bool(settings and settings["startup"]))
-        for var, title in [(auto, "Start MOM TV when I sign in to Windows"),
+        for var, title in [(auto, "Start Aethora when I sign in to Windows"),
                            (access, "Allow Windows control for approved phones")]:
             tk.Checkbutton(body, variable=var, text=title, bg="#f3f6fa",
                            font=("Segoe UI", 11, "bold")).pack(anchor="w", pady=5)
@@ -185,7 +190,7 @@ def run(*, smoke=False):
             except OSError as error:
                 messagebox.showerror("Could not save", str(error))
 
-        tk.Button(body, text="Save and restart MOM TV" if worker else "Save and start MOM TV",
+        tk.Button(body, text="Save and restart Aethora" if worker else "Save and start Aethora",
                   font=("Segoe UI", 12, "bold"), bg="#175bd6", fg="white", relief="flat",
                   pady=9, command=save).pack(fill="x", pady=(15, 2))
         if smoke:
@@ -207,7 +212,7 @@ def run(*, smoke=False):
             elif event == "quit":
                 quit_host()
             else:
-                messagebox.showerror("MOM TV stopped", event)
+                messagebox.showerror("Aethora stopped", event)
                 quit_host()
         root.after(150, poll)
 

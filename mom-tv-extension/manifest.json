@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "MOM TV Aethvyr bridge",
+  "name": "Aethora Aethvyr bridge",
   "version": "4.0.0",
   "minimum_chrome_version": "111",
-  "description": "Local playback connection for the MOM TV kiosk.",
+  "description": "Local playback connection for the Aethora kiosk.",
   "action": {
-    "default_title": "MOM TV Leanback Companion",
+    "default_title": "Aethora Leanback Companion",
     "default_icon": {
       "192": "icon-192.png",
       "512": "icon-512.png"

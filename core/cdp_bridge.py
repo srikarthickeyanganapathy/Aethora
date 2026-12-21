@@ -81,7 +81,7 @@ class CDPControllerBridge:
         """Fetch open targets from http://127.0.0.1:CDP_PORT/json."""
         url = f"http://127.0.0.1:{self.cdp_port}/json"
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "MOM-TV-Bridge/2.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "Aethora-Bridge/3.0"})
             with _loopback_opener().open(req, timeout=1.0) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except Exception:
@@ -104,7 +104,7 @@ class CDPControllerBridge:
                 return next((t for t in targets if t.get("type") == "page" and t.get("url", "").split("#")[0] in {base+"player/player.html?mode=local", base+"popup/library.html"}), None)
             return None
 
-        # Prefer page whose URL matches MOM TV or non-blank page
+        # Prefer page whose URL matches Aethora or non-blank page
         for p in pages:
             url = p.get("url", "")
             if f":{self.http_port}" in url:
@@ -274,7 +274,7 @@ class CDPControllerBridge:
         if primary_id:
             try:
                 activate_url = f"http://127.0.0.1:{self.cdp_port}/json/activate/{primary_id}"
-                req = urllib.request.Request(activate_url, headers={"User-Agent": "MOM-TV-Bridge/2.0"})
+                req = urllib.request.Request(activate_url, headers={"User-Agent": "Aethora-Bridge/3.0"})
                 with _loopback_opener().open(req, timeout=1.0) as resp:
                     resp.read()
             except Exception:
@@ -287,7 +287,7 @@ class CDPControllerBridge:
             if pid and pid != primary_id:
                 try:
                     url = f"http://127.0.0.1:{self.cdp_port}/json/close/{pid}"
-                    req = urllib.request.Request(url, headers={"User-Agent": "MOM-TV-Bridge/2.0"})
+                    req = urllib.request.Request(url, headers={"User-Agent": "Aethora-Bridge/3.0"})
                     with _loopback_opener().open(req, timeout=1.0) as resp:
                         resp.read()
                     closed += 1
@@ -334,7 +334,7 @@ class CDPControllerBridge:
         return True
 
     async def home(self) -> bool:
-        """Navigate in-place back to MOM TV Leanback Launcher and clean up extra tabs."""
+        """Navigate in-place back to Aethora Leanback Launcher and clean up extra tabs."""
         return await self.navigate(TV_URL)
 
     async def reload(self, ignore_cache: bool = True) -> bool:

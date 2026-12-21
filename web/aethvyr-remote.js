@@ -1,4 +1,4 @@
-/* Aethvyr 2.10.6 popup controls. */
+/* Aethvyr 3.0.0 popup controls. */
 (() => {
   const panel = document.getElementById('aethvyr-controls');
   const status = panel.querySelector('[data-aethvyr-status]');
@@ -34,7 +34,7 @@
       controls();
     })) return;
     busy = false;
-    status.textContent = 'Connect to MOM TV first';
+    status.textContent = 'Connect to Aethora first';
     controls();
   }
 
@@ -104,8 +104,8 @@
         status.textContent = {resume:'Opened on TV',library:'Library opened on TV',download:'Download requested',
           clear:'Stream list cleared',close:'Player closed',link:'Opening video',toggle:'Playback toggled',mute:'Mute toggled'}[action];
       } else {
-        status.textContent = action === 'launch' ? 'Opened in Aethvyr 2.10.6. Use Remote to control playback.' :
-          'Aethvyr 2.10.6 · ' + (videos.options.length ? 'Choose a video.' : 'Play a video on the website, then scan again.');
+        status.textContent = action === 'launch' ? 'Opened in Aethvyr 3.0.0. Use Remote to control playback.' :
+          'Aethvyr 3.0.0 · ' + (videos.options.length ? 'Choose a video.' : 'Play a video on the website, then scan again.');
       }
     });
   }
@@ -139,7 +139,7 @@
       fields.replaceChildren();
       generation++;
       busy = false;
-      status.textContent = enabled ? 'Scan to find videos' : 'Enable Aethvyr on this MOM TV host';
+      status.textContent = enabled ? 'Scan to find videos' : 'Enable Aethvyr on this Aethora host';
       send = enabled ? transport : null;
       panel.open = true;
       controls();
